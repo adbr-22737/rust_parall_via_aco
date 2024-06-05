@@ -7,6 +7,7 @@ use sparse_csr::SparseCSR;
 fn main() {
     basic_test();
     test_build_from_dense();
+    test_row_access();
 }
 
 fn basic_test() {
@@ -63,3 +64,36 @@ fn test_build_from_dense() {
     println!("======================");
     println!("");
 }
+
+fn test_row_access() {
+    println!("TEST ROW ACCESS:");
+    println!("----------------");
+
+    let dense = [
+        1, 0, 0, 2,
+        3, 4, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 5, 0,
+        0, 6, 7, 8
+    ];
+
+    let mut csr = SparseCSR::build_from_dense_matrix(dense, 4, 5);
+    
+    println!("{:?}", csr);
+
+    println!("row 1: {:?}", csr.row(1));
+
+    let (_col, val) = csr.row_mut(1).unwrap();
+    val[1] += 1;
+
+    println!("After row_mut: {:?}", csr);
+
+    match csr.row(2) {
+        Ok(v) => println!("Got unexpected value in row 2: {:?}", v),
+        Err(e) => println!("Got expected error {:?}", e),
+    } 
+
+    println!("================");
+    println!("");
+}
+
