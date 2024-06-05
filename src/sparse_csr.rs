@@ -23,6 +23,9 @@ where T: HasZeroValue,
 
 impl<T: HasZeroValue> SparseCSR<T> {
 
+    /// # Returns
+    /// - the zero value of the value type of the matrix
+    /// - just calls T::get_zero() where T implements HasZeroValue
     pub fn get_zero(&self) -> T {
         T::get_zero()
     }
@@ -173,6 +176,45 @@ impl<T: HasZeroValue> SparseCSR<T> {
             },
             Err(e) => Err(e),
         }        
+    }
+
+    /// # Returns
+    /// - Ok((colidx, val)) if row is not out of bounds and if there is non-zero data in this row
+    ///     - read-only
+    /// - Err(e) where e is #[CsrAccessError::OutOfBounds] if row was out of bounds or #[CsrAccessError::IndexNotFound] if there are only zeros in the row
+    pub fn row(&self, row: usize) -> Result<(&[usize], &[T]), CsrAccessError> {
+        if row >= self.height {
+            return Err(CsrAccessError::OutOfBounds);
+        }
+
+        let row_begin = self.row_ptr[row];
+        let row_end = self.row_ptr[row+1];
+
+        if row_begin == row_end {
+            return Err(CsrAccessError::IndexNotFound);
+        }
+
+        Ok((&self.col_idx[row_begin..row_end], &self.val[row_begin..row_end]))
+    }
+
+    /// # Returns
+    /// - Ok((colidx, val)) if row is not out of bounds and if there is non-zero data in this row
+    ///     - colidx is read only because some properties could be destroyed otherwise
+    ///     - val is mutable
+    /// - Err(e) where e is #[CsrAccessError::OutOfBounds] if row was out of bounds or #[CsrAccessError::IndexNotFound] if there are only zeros in the row
+    pub fn row_mut(&mut self, row: usize) -> Result<(&[usize], &mut [T]), CsrAccessError> {
+        if row >= self.height {
+            return Err(CsrAccessError::OutOfBounds);
+        }
+
+        let row_begin = self.row_ptr[row];
+        let row_end = self.row_ptr[row+1];
+
+        if row_begin == row_end {
+            return Err(CsrAccessError::IndexNotFound);
+        }
+
+        Ok((&self.col_idx[row_begin..row_end], &mut self.val[row_begin..row_end]))
     }
 }
 
