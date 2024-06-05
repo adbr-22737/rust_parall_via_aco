@@ -1,0 +1,65 @@
+pub mod sparse_csr;
+pub mod has_zero_value;
+
+use sparse_csr::SparseCSR;
+
+
+fn main() {
+    basic_test();
+    test_build_from_dense();
+}
+
+fn basic_test() {
+    println!("BASIC TEST:");
+    println!("-----------");
+
+    let mut m = SparseCSR::<f32>::new(10, 5);
+
+    println!("{:?}", m);
+
+    m.set(1, 1, 1.0).unwrap();
+
+    if let Err(e) = m.set(6, 9, 1.0) {
+        println!("Got expected error {:?}", e);
+    } else {
+        println!("Unexpected behaviour for setting (6,9) in matrix with (5,10): Got a value");
+    }
+
+    m.set(3, 7, 2.0).unwrap();
+
+    println!("{:?}", m);
+
+    m[[3,7]] = 3.0;
+
+    println!("After m[[3,7]] = 3.0;");
+    println!("{:?}", m);
+
+    if let Err(e) = m.get(2,1) {
+        println!("Got expected error {:?}", e);
+    } else {
+        println!("Unexpected behaviour for getting (2,1) in matrix with (1,1) and (3,7) set: Got a value");
+    }
+
+    println!("===========");
+    println!("");
+}
+
+fn test_build_from_dense() {
+    println!("TEST BUILD FROM DENSE:");
+    println!("----------------------");
+
+    let dense = [
+        1, 0, 0, 2,
+        3, 4, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 5, 0,
+        0, 6, 7, 8
+    ];
+
+    let csr = SparseCSR::build_from_dense_matrix(dense, 4, 5);
+    
+    println!("{:?}", csr);
+
+    println!("======================");
+    println!("");
+}
