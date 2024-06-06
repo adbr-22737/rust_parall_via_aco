@@ -1,5 +1,6 @@
 pub mod sparse_csr;
 pub mod has_zero_value;
+pub mod basic_directed_weighted_graph;
 
 use sparse_csr::SparseCSR;
 
@@ -23,7 +24,7 @@ fn basic_test() {
     if let Err(e) = m.set(6, 9, 1.0) {
         println!("Got expected error {:?}", e);
     } else {
-        println!("Unexpected behaviour for setting (6,9) in matrix with (5,10): Got a value");
+        println!("ERROR: Unexpected behaviour for setting (6,9) in matrix with (5,10): Got a value");
     }
 
     m.set(3, 7, 2.0).unwrap();
@@ -38,7 +39,7 @@ fn basic_test() {
     if let Err(e) = m.get(2,1) {
         println!("Got expected error {:?}", e);
     } else {
-        println!("Unexpected behaviour for getting (2,1) in matrix with (1,1) and (3,7) set: Got a value");
+        println!("ERROR: Unexpected behaviour for getting (2,1) in matrix with (1,1) and (3,7) set: Got a value");
     }
 
     println!("===========");
@@ -89,7 +90,7 @@ fn test_row_access() {
     println!("After row_mut: {:?}", csr);
 
     match csr.row(2) {
-        Ok(v) => println!("Got unexpected value in row 2: {:?}", v),
+        Ok(v) => println!("ERROR: Got unexpected value in row 2: {:?}", v),
         Err(e) => println!("Got expected error {:?}", e),
     } 
 

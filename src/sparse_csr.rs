@@ -30,6 +30,10 @@ impl<T: HasZeroValue> SparseCSR<T> {
         T::get_zero()
     }
 
+    pub fn dimensions(&self) -> (usize, usize) {
+        (self.width, self.height)
+    }
+
     /// # Description
     /// - creates an empty SparseCSR Matrix with dimensions width (_num columns_) and height (_num rows_)
     pub fn new(width: usize, height: usize) -> Self {
@@ -49,9 +53,9 @@ impl<T: HasZeroValue> SparseCSR<T> {
     /// 
     /// # Parameter
     /// _**matrix**_ - is expected to be in format \[T; nxm\] -> flattened (_row wise_) dense matrix
-    pub fn build_from_dense_matrix<U>(matrix: U, width: usize, height: usize) -> Self 
+    pub fn build_from_dense_matrix<I>(matrix: I, width: usize, height: usize) -> Self 
     where 
-        U: IntoIterator<Item = T>,
+        I: IntoIterator<Item = T>,
     {
         let mut csr = Self::new(width, height);
 
@@ -84,6 +88,41 @@ impl<T: HasZeroValue> SparseCSR<T> {
         }
 
         csr
+    }
+
+    /// - triplets needs to yield triplets in the form (row, col, val) and in a **row wise manner** (flattening a matrix row-wise) so that it can be efficient
+    pub fn build_from_row_col_val_triplets<I>(triplets: I, width: usize, height: usize) -> Self 
+    where
+        I: IntoIterator<Item = (usize, usize, T)>
+    {
+        let mut csr = SparseCSR::new(width, height);
+        let mut last_row = 0usize;
+        let mut current_idx = 0usize;
+
+        for (row, col, val) in triplets.into_iter() {
+            if row > last_row {
+                // update the indices in row_ptr until we reach the new row
+                for i in last_row..row {
+                    csr.row_ptr[i+1] = current_idx;
+                }
+                last_row = row;
+            }
+            csr.val.push(val);
+            csr.col_idx.push(col);
+            current_idx += 1;
+        }
+
+        csr
+    }
+
+    /// - clears all values -> only zero values contained in the matrix
+    /// - width and height stay the same
+    pub fn reset(&mut self) {
+        self.col_idx.clear();
+        self.val.clear();
+        for p in self.row_ptr.iter_mut() {
+            *p = 0;
+        }
     }
 
     /// # Returns
