@@ -49,7 +49,7 @@ impl<T: HasZeroValue> SparseCSR<T> {
 
     /// # Description
     /// - builds a SparseCSR Matrix from a dense matrix
-    /// - no need to use #[Self::set] all the time which would be really inefficient
+    /// - no need to use [Self::set] all the time which would be really inefficient
     /// 
     /// # Parameter
     /// _**matrix**_ - is expected to be in format \[T; nxm\] -> flattened (_row wise_) dense matrix
@@ -111,6 +111,10 @@ impl<T: HasZeroValue> SparseCSR<T> {
             csr.col_idx.push(col);
             current_idx += 1;
         }
+        // update the last row_ptr elements that where not yet updated because the iterator stopped
+        for i in last_row..height {
+            csr.row_ptr[i+1] = current_idx;
+        }
 
         csr
     }
@@ -157,7 +161,7 @@ impl<T: HasZeroValue> SparseCSR<T> {
     /// 
     /// # Returns
     /// - Ok(()) if everysthign works fine
-    /// - Err(#[CsrAccessError::OutOfBounds]) if row or col was out of bounds
+    /// - Err([CsrAccessError::OutOfBounds]) if row or col was out of bounds
     pub fn set(&mut self, row: usize, col: usize, val: T) -> Result<(), CsrAccessError> {
         if val.is_zero() {
             return Ok(());
@@ -185,9 +189,9 @@ impl<T: HasZeroValue> SparseCSR<T> {
 
     /// # Returns
     /// - Ok(&T) if an element exists at point (row,col) -> the data can only be read
-    /// - Err(#[CsrAccessError]) 
-    ///     - if row or col was out of bounds -> (#[CsrAccessError::OutOfBounds]) 
-    ///     - _or_ if there is no element at (row,col) -> (#[CsrAccessError::IndexNotFound])
+    /// - Err([CsrAccessError]) 
+    ///     - if row or col was out of bounds -> ([CsrAccessError::OutOfBounds]) 
+    ///     - _or_ if there is no element at (row,col) -> ([CsrAccessError::IndexNotFound])
     pub fn get(&self, row: usize, col: usize) -> Result<&T, CsrAccessError> {
         match self.calc_idx_from_row_col(row, col) {
             Ok(res) => {
@@ -202,9 +206,9 @@ impl<T: HasZeroValue> SparseCSR<T> {
 
     /// # Returns
     /// - Ok(&mut T) if an element exists at point (row,col) -> the data can be changed
-    /// - Err(#[CsrAccessError]) 
-    ///     - if row or col was out of bounds -> (#[CsrAccessError::OutOfBounds]) 
-    ///     - _or_ if there is no element at (row,col) -> (#[CsrAccessError::IndexNotFound])
+    /// - Err([CsrAccessError]) 
+    ///     - if row or col was out of bounds -> ([CsrAccessError::OutOfBounds]) 
+    ///     - _or_ if there is no element at (row,col) -> ([CsrAccessError::IndexNotFound])
     pub fn get_mut(&mut self, row: usize, col: usize) -> Result<&mut T, CsrAccessError> {
         match self.calc_idx_from_row_col(row, col) {
             Ok(res) => {
@@ -220,7 +224,7 @@ impl<T: HasZeroValue> SparseCSR<T> {
     /// # Returns
     /// - Ok((colidx, val)) if row is not out of bounds and if there is non-zero data in this row
     ///     - read-only
-    /// - Err(e) where e is #[CsrAccessError::OutOfBounds] if row was out of bounds or #[CsrAccessError::IndexNotFound] if there are only zeros in the row
+    /// - Err(e) where e is [CsrAccessError::OutOfBounds] if row was out of bounds or [CsrAccessError::IndexNotFound] if there are only zeros in the row
     pub fn row(&self, row: usize) -> Result<(&[usize], &[T]), CsrAccessError> {
         if row >= self.height {
             return Err(CsrAccessError::OutOfBounds);
@@ -240,7 +244,7 @@ impl<T: HasZeroValue> SparseCSR<T> {
     /// - Ok((colidx, val)) if row is not out of bounds and if there is non-zero data in this row
     ///     - colidx is read only because some properties could be destroyed otherwise
     ///     - val is mutable
-    /// - Err(e) where e is #[CsrAccessError::OutOfBounds] if row was out of bounds or #[CsrAccessError::IndexNotFound] if there are only zeros in the row
+    /// - Err(e) where e is [CsrAccessError::OutOfBounds] if row was out of bounds or [CsrAccessError::IndexNotFound] if there are only zeros in the row
     pub fn row_mut(&mut self, row: usize) -> Result<(&[usize], &mut [T]), CsrAccessError> {
         if row >= self.height {
             return Err(CsrAccessError::OutOfBounds);

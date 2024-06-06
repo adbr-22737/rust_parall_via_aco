@@ -2,6 +2,7 @@ pub mod sparse_csr;
 pub mod has_zero_value;
 pub mod basic_directed_weighted_graph;
 
+use basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use sparse_csr::SparseCSR;
 
 
@@ -9,6 +10,7 @@ fn main() {
     basic_test();
     test_build_from_dense();
     test_row_access();
+    test_random_basic_graph();
 }
 
 fn basic_test() {
@@ -95,6 +97,22 @@ fn test_row_access() {
     } 
 
     println!("================");
+    println!("");
+}
+
+fn test_random_basic_graph() {
+    println!("TEST RANDOM BASIC GRAPH:");
+    println!("------------------------");
+
+    let weight_interval = (1.0, 10.0);
+
+    for a in (0..=10).into_iter().map(|x| x as f32 / 10.0) {
+        let g = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;5], weight_interval, a).unwrap();
+
+        println!("{:?}: {:?}", a, g);
+    }
+    
+    println!("========================");
     println!("");
 }
 
