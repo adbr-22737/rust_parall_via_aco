@@ -1,3 +1,5 @@
+use std::fmt::Debug;
+
 use super::sparse_csr::SparseCSR;
 use rand::{self, Rng};
 
@@ -8,12 +10,16 @@ pub enum BasicDirectedWeightedGraphError {
 
 /// N is the Node type
 #[derive(Debug, Clone)]
-pub struct BasicDirectedWeightedGraph<N> {
+pub struct BasicDirectedWeightedGraph<N> 
+where N: Debug
+{
     pub nodes: Vec<N>,
     pub edges: SparseCSR<f32>,
 }
 
-impl<N> BasicDirectedWeightedGraph<N> {
+impl<N> BasicDirectedWeightedGraph<N> 
+where N: Debug
+{
     pub fn new<I>(nodes: I) -> Self 
     where 
         I: IntoIterator<Item = N>
@@ -75,5 +81,21 @@ impl<N> BasicDirectedWeightedGraph<N> {
 
 
         Ok(())
+    }
+
+    /// prints a digraph that can be copied to for example [viz-js](https://viz-js.com/)
+    pub fn print_digraph(&self) -> String {
+        let mut str = "digraph {\n".to_string();
+        for (i, name) in self.nodes.iter().enumerate() {
+            str = str + &format!("\t{} [label={:?}]\n", i, name);
+        }
+        for i in 0..self.nodes.len() {
+            let Ok((col_indices, vals)) = self.edges.row(i) else {continue;};
+            for (colidx, val) in col_indices.iter().zip(vals) {
+                str = str + &format!("\t{} -> {} [label=\"{}\"]\n", i, *colidx, *val);
+            }
+        }
+        str = str + "}";
+        str
     }
 }

@@ -2,6 +2,7 @@ use crate::data_structures::{basic_directed_weighted_graph::BasicDirectedWeighte
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashSet};
+use std::fmt::Debug;
 
 /// structure for saving the nodes inside the priority queue
 #[derive(Copy, Clone, PartialEq)]
@@ -40,7 +41,8 @@ impl PartialOrd for State {
 /// 
 /// # Notes
 /// - N is the type of the node
-pub fn dijkstra<N>(graph: &BasicDirectedWeightedGraph<N>, start_idx: usize, goal_idx: usize) -> Option<GraphPath> {
+pub fn dijkstra<N: Debug>(graph: &BasicDirectedWeightedGraph<N>, start_idx: usize, goal_idx: usize) -> Option<GraphPath> 
+{
     let mut frontier = BinaryHeap::<State>::new();
     frontier.push(State{cost: 0.0, position: start_idx});
     let mut expanded = HashSet::<usize>::new();

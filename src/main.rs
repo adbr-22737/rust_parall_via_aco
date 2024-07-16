@@ -16,6 +16,7 @@ fn main() {
     time_random_basic_graph();
     test_dijkstra();
     test_dijkstra_random_graph();
+    test_basic_graph_digraph();
 }
 
 fn basic_test() {
@@ -193,6 +194,17 @@ fn test_dijkstra_random_graph() {
 
     let p = dijkstra(&graph, 0, 5);
     println!("Path (0->5) = {:?}", p);
+    
+    println!("========================");
+    println!("");
+}
+
+fn test_basic_graph_digraph() {
+    println!("TEST BASIC GRAPH DIGRAPH:");
+    println!("------------------------");
+
+    let graph = BasicDirectedWeightedGraph::build_with_random_connections((0..10).collect::<Vec<usize>>(), (1.0, 3.0), 0.3).unwrap();
+    println!("{}", graph.print_digraph());
     
     println!("========================");
     println!("");
