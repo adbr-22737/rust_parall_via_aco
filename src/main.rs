@@ -3,6 +3,7 @@ pub mod algorithms;
 
 use std::time::Instant;
 
+use algorithms::dijkstra::dijkstra;
 use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use data_structures::sparse_csr::SparseCSR;
 
@@ -13,6 +14,8 @@ fn main() {
     test_row_access();
     test_random_basic_graph();
     time_random_basic_graph();
+    test_dijkstra();
+    test_dijkstra_random_graph();
 }
 
 fn basic_test() {
@@ -126,11 +129,70 @@ fn time_random_basic_graph() {
 
     let amount = 0.5;
 
-    for n in [10, 100, 1000, 10000] {
+    for n in [10, 100, 1000/* , 10000*/] {
         let start = Instant::now();
-        let g = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;n], weight_interval, amount).unwrap();
+        let _g = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;n], weight_interval, amount).unwrap();
         println!("N={}\t\t{} µs", n, start.elapsed().as_micros());
     }
+    
+    println!("========================");
+    println!("");
+}
+
+fn test_dijkstra() {
+    println!("TEST DIJKSTRA:");
+    println!("------------------------");
+
+    //   4
+    //  / 
+    // 2 --3
+    // | / |
+    // 0 - 1
+
+    let mut graph = BasicDirectedWeightedGraph::new(vec![0;5]);
+    let connections = [
+        0., 1.5, 1., 3., 0.,
+        1.5, 0., 0., 1.5, 0.,
+        1., 0., 0., 2., 1.,
+        3., 1.5, 2., 0., 0.,
+        0., 0., 1., 0., 0.
+    ];
+    graph.edges = SparseCSR::build_from_dense_matrix(connections, 5, 5);
+
+    if let Some(p) = dijkstra(&graph, 0, 4) {
+        assert!(p.path == [0,2,4], "Wrong path from node 0 to 4");
+        println!("{:?}", p.path);
+    } else { 
+        eprintln!("No graph found, but should find one"); 
+    };
+    
+    if let Some(p) = dijkstra(&graph, 1, 4) {
+        assert!(p.path == [1,0,2,4], "Wrong path from node 1 to 4");
+        println!("{:?}", p.path);
+    } else { 
+        eprintln!("No graph found, but should find one"); 
+    };
+
+    if let Some(p) = dijkstra(&graph, 2, 3) {
+        assert!(p.path == [2,3], "Wrong path from node 2 to 3");
+        println!("{:?}", p.path);
+    } else { 
+        eprintln!("No graph found, but should find one"); 
+    };
+    
+    println!("========================");
+    println!("");
+}
+
+fn test_dijkstra_random_graph() {
+    println!("TEST DIJKSTRA RANDOM GRAPH:");
+    println!("------------------------");
+
+    let graph = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;6], (1.0, 3.0), 0.7).unwrap();
+    println!("Edges = {:?}", graph.edges);
+
+    let p = dijkstra(&graph, 0, 5);
+    println!("Path (0->5) = {:?}", p);
     
     println!("========================");
     println!("");
