@@ -1,4 +1,4 @@
-use crate::sparse_csr::SparseCSR;
+use super::sparse_csr::SparseCSR;
 use rand::{self, Rng};
 
 #[derive(Debug, Clone)]

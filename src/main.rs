@@ -1,9 +1,10 @@
-pub mod sparse_csr;
-pub mod has_zero_value;
-pub mod basic_directed_weighted_graph;
+pub mod data_structures;
+pub mod algorithms;
 
-use basic_directed_weighted_graph::BasicDirectedWeightedGraph;
-use sparse_csr::SparseCSR;
+use std::time::Instant;
+
+use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
+use data_structures::sparse_csr::SparseCSR;
 
 
 fn main() {
@@ -11,6 +12,7 @@ fn main() {
     test_build_from_dense();
     test_row_access();
     test_random_basic_graph();
+    time_random_basic_graph();
 }
 
 fn basic_test() {
@@ -110,6 +112,24 @@ fn test_random_basic_graph() {
         let g = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;5], weight_interval, a).unwrap();
 
         println!("{:?}: {:?}", a, g);
+    }
+    
+    println!("========================");
+    println!("");
+}
+
+fn time_random_basic_graph() {
+    println!("TIME RANDOM BASIC GRAPH:");
+    println!("------------------------");
+
+    let weight_interval = (1.0, 10.0);
+
+    let amount = 0.5;
+
+    for n in [10, 100, 1000, 10000] {
+        let start = Instant::now();
+        let g = BasicDirectedWeightedGraph::build_with_random_connections(vec![0;n], weight_interval, amount).unwrap();
+        println!("N={}\t\t{} µs", n, start.elapsed().as_micros());
     }
     
     println!("========================");

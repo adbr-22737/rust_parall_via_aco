@@ -1,6 +1,6 @@
 use std::ops::{Index, IndexMut};
 
-use crate::has_zero_value::HasZeroValue;
+use super::has_zero_value::HasZeroValue;
 
 
 #[derive(Debug, Clone, Copy)]
