@@ -1,22 +1,27 @@
 pub mod data_structures;
 pub mod algorithms;
+pub mod tsplib_test;
 
 use std::time::Instant;
 
 use algorithms::dijkstra::dijkstra;
 use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use data_structures::sparse_csr::SparseCSR;
+use tsplib_test::tsplib_test::{tsplib_converter_test1, tsplib_test1};
 
 
 fn main() {
-    basic_test();
-    test_build_from_dense();
-    test_row_access();
-    test_random_basic_graph();
-    time_random_basic_graph();
-    test_dijkstra();
-    test_dijkstra_random_graph();
-    test_basic_graph_digraph();
+    tsplib_test1();
+    tsplib_converter_test1();
+
+    // basic_test();
+    // test_build_from_dense();
+    // test_row_access();
+    // test_random_basic_graph();
+    // time_random_basic_graph();
+    // test_dijkstra();
+    // test_dijkstra_random_graph();
+    // test_basic_graph_digraph();
 }
 
 fn basic_test() {
