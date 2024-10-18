@@ -7,12 +7,13 @@ use std::time::Instant;
 use algorithms::dijkstra::dijkstra;
 use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use data_structures::sparse_csr::SparseCSR;
-use tsplib_test::tsplib_test::{tsplib_converter_test1, tsplib_test1};
+use tsplib_test::tsplib_test::{tsplib_all_valid_instances, tsplib_converter_test1, tsplib_test1};
 
 
 fn main() {
-    tsplib_test1();
-    tsplib_converter_test1();
+    // tsplib_test1();
+    // tsplib_converter_test1();
+    tsplib_all_valid_instances();
 
     // basic_test();
     // test_build_from_dense();

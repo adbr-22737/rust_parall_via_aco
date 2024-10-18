@@ -1,3 +1,5 @@
+use std::fs;
+
 use tsplib::*;
 
 use super::tsplib_matrix_converter::matrix_from_tsplib_instance;
@@ -309,7 +311,31 @@ pub fn tsplib_test1() {
 pub fn tsplib_converter_test1() {
     let instance = tsplib::read("../TSPLIB/eil51.tsp").expect("IO-Error while reading a tsp file");
 
-    let matrix = matrix_from_tsplib_instance(instance).unwrap();
+    let matrix = matrix_from_tsplib_instance(&instance).unwrap();
 
     println!("{:?}", matrix);
+}
+
+pub fn tsplib_all_valid_instances() {
+    for (name, dim, type_) in fs::read_dir("../TSPLIB/")
+        .expect("Error while reading files in TSPLIB folder")
+        .into_iter()
+        .filter_map(|p| p.ok())
+        .filter(|p| p.path().extension().is_some_and(|x| x == "tsp"))
+        .filter_map(|p| tsplib::read(p.path()).ok())
+        .filter_map(|i| 
+            if i.dimension > 40000 {
+                None
+            } else {
+                if let Ok(_) = matrix_from_tsplib_instance(&i) {
+                    Some((i.name, i.dimension, i.type_))
+                } else {
+                    None
+                }
+            }
+        ) 
+    {
+        println!("{}, {}, {:?}", name, dim, type_);
+    }
+
 }

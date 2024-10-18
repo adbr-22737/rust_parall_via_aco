@@ -9,8 +9,6 @@ pub struct UpperRowMatrix<T: Clone> {
     dim: usize
 }
 
-const ZERO: f32 = 0.0;
-
 impl<T: Clone> UpperRowMatrix<T> {
     pub fn new(data: Vec<T>, dim: usize) -> Self {
         UpperRowMatrix {data, dim}
