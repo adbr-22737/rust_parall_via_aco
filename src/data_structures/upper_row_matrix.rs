@@ -20,6 +20,10 @@ impl<T: Clone> UpperRowMatrix<T> {
             dim
         }
     }
+
+    pub fn dim(&self) -> usize {
+        self.dim
+    }
 }
 
 /// access in row, column format
