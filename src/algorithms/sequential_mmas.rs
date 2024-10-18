@@ -1,4 +1,6 @@
-use std::usize;
+use std::{cmp::Ordering, usize};
+
+use rand::{thread_rng, Rng};
 
 use crate::data_structures::upper_row_matrix::UpperRowMatrix;
 
@@ -32,6 +34,25 @@ pub fn default_schedule(iteration: usize) -> bool {
     }   
 }
 
+pub fn check_bounds(pheromone: &mut f32, tmin: &f32, tmax: &f32) {
+    if *pheromone < *tmin {
+        *pheromone = *tmin;
+    } else if *pheromone > *tmax {
+        *pheromone = *tmax;
+    }
+}
+
+pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones: &mut UpperRowMatrix<f32>, tmin: &f32, tmax: &f32) {
+    let amt = 1.0/tour_cost as f32;
+    for i in 0..tour.len() {
+        pheromones[[tour[i], tour[i+1]]] += amt;
+        check_bounds(&mut pheromones[[tour[i], tour[i+1]]], tmin, tmax);
+    }
+    // update the last connection from last node to first node
+    pheromones[[tour[tour.len()-1], tour[0]]] += amt;
+    check_bounds(&mut pheromones[[tour[tour.len()-1], tour[0]]], tmin, tmax);
+}
+
 /// performs sequential MMAS
 /// 
 /// **Formulas used for the pheromone range**:
@@ -53,7 +74,7 @@ pub fn default_schedule(iteration: usize) -> bool {
 /// - _beta_: control influence of heuristic
 /// - _schedule_: function for determining if iteration-best (returns false) or global-best (true) should be used given the current iteration
 /// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\]
-/// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation)
+/// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation) -> is at most dim-1
 /// 
 /// # Result
 /// - the optimal/found roundtrip as node indices 
@@ -71,6 +92,12 @@ pub fn seq_mmas(
     evaporation: f32,
     len_candidate_list: usize,
 ) -> Vec<usize> {
+    let n = problem.dim();
+
+    // calculate original pheromone range
+    let mut tmax = 1f32;
+    let two_n = (2*n) as f32;
+    let mut tmin = tmax / two_n;
 
     // initalize with t_max
     // what to use bc we don't have a gloabl best yet?
@@ -78,15 +105,31 @@ pub fn seq_mmas(
     // but, when tour length is big, 1/f(s^gb) is really close to zero
     // since we don't want t_max = t_min = 0, we choose a quite small value...
     // let's just use 1
-    let pheromones = UpperRowMatrix::<f32>::init(1.0, problem.dim());
+    let mut pheromones = UpperRowMatrix::<f32>::init(1.0, n);
 
-    // define the candidate lists
-    
-    // TODO
+    // define the candidate lists (indices of closest neighbors)
+    let len_candidate_list = usize::min(len_candidate_list, n-1);
+    let mut candidate_lists = vec![vec![0usize; len_candidate_list]; n];
+
+    for i in 0..n {
+        let mut v = vec![];
+        v.reserve_exact(len_candidate_list);
+        for j in 0..n {
+            if i == j {continue;}
+
+            v.push((j,problem[[i,j]]));
+        }
+        // sort by ascending distances, but distance of zero means no connection -> should be greater than everything else
+        v.sort_by(|(_, ad), (_, bd)| if *ad == 0 && *bd == 0 {Ordering::Equal} 
+            else if *ad == 0 {Ordering::Greater} else if *bd == 0 {Ordering::Less} else {ad.cmp(bd)});
+        v.truncate(len_candidate_list);
+        // set the candiodate list of node i
+        candidate_lists[i] = v.into_iter().map(|(j,_)| j).collect();
+    }
 
     // declare global best
     let mut global_best: Vec<usize> = vec![];
-    global_best.reserve_exact(problem.dim());
+    global_best.reserve_exact(n);
     let mut global_best_cost = usize::MAX;
 
     // start the iterations
@@ -94,34 +137,58 @@ pub fn seq_mmas(
 
         // declare iteration best
         let mut iteration_best: Vec<usize> = vec![];
-        iteration_best.reserve_exact(problem.dim());
+        iteration_best.reserve_exact(n);
         let mut iteration_best_cost = usize::MAX;
 
         // for each ant
         for _ in 0..num_ants {
 
             // place in random start node
+            let node = thread_rng().gen_range(0..n);
 
             // wander around until all nodes visited (dim-times)
             // track travelled distance (tour length) and the tour
             let mut tour: Vec<usize> = vec![];
-            tour.reserve_exact(problem.dim());
+            tour.reserve_exact(n);
+            let mut tour_cost = 0usize;
 
-            for _ in 0..problem.dim() {
-
+            for _ in 0..n {
+                // TODO
             }
 
             // check if found tour is better than iteration_best
+            if tour_cost < iteration_best_cost {
+                iteration_best = tour;
+                iteration_best_cost = tour_cost;
+            }
 
         }
 
-        // check if iteration-best is better than global-best and update if necessary
-        // -> update t_min and t_max in this case
-
         // evaporate
+        for (i,clist) in candidate_lists.iter().enumerate() {
+            for j in clist {
+                pheromones[[i,*j]] *= evaporation;
+                check_bounds(&mut pheromones[[i,*j]], &tmin, &tmax);
+            }
+        }
 
         // update pheromone matrix based on schedule
+        if schedule_use_global(iteration) && ! global_best.is_empty() {
+            update_pheromones_on_tour(&global_best, global_best_cost, &mut pheromones, &tmin, &tmax);
+        } else {
+            update_pheromones_on_tour(&iteration_best, iteration_best_cost, &mut pheromones, &tmin, &tmax);
+        }
 
+        // DO THIS HERE BECAUSE OTHERWISE YOU HAVE TO DEAL WITH MOVED VALUES ETC
+        // check if iteration-best is better than global-best and update if necessary
+        // -> update t_min and t_max in this case
+        if iteration_best_cost < global_best_cost {
+            global_best = iteration_best;
+            global_best_cost = iteration_best_cost;
+
+            tmax = 1.0/((1.0-evaporation) * global_best_cost as f32);
+            tmin = tmax / two_n;
+        }
 
     }
 
