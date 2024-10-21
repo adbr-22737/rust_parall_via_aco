@@ -4,7 +4,7 @@ pub mod tsplib_test;
 
 use std::time::Instant;
 
-use algorithms::{dijkstra::dijkstra, sequential_mmas::check_bounds};
+use algorithms::{dijkstra::dijkstra, seq_mmas_test::test_seq_mmas, sequential_mmas::check_bounds};
 use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use data_structures::sparse_csr::SparseCSR;
 use tsplib_test::tsplib_test::{tsplib_all_valid_instances, tsplib_converter_test1, tsplib_test1};
@@ -15,9 +15,11 @@ fn main() {
     // tsplib_converter_test1();
     // tsplib_all_valid_instances();
 
-    let mut x = 2.0;
-    check_bounds(&mut x, &1.0, &1.5);
-    println!("{}", x);
+    // let mut x = 2.0;
+    // check_bounds(&mut x, &1.0, &1.5);
+    // println!("{}", x);
+
+    test_seq_mmas();
 
     // basic_test();
     // test_build_from_dense();

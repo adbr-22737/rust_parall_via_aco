@@ -1,6 +1,6 @@
 use std::{cmp::Ordering, usize};
 
-use rand::{thread_rng, Rng};
+use rand::{seq::SliceRandom, thread_rng, Rng};
 
 use crate::data_structures::upper_row_matrix::UpperRowMatrix;
 
@@ -44,7 +44,7 @@ pub fn check_bounds(pheromone: &mut f32, tmin: &f32, tmax: &f32) {
 
 pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones: &mut UpperRowMatrix<f32>, tmin: &f32, tmax: &f32) {
     let amt = 1.0/tour_cost as f32;
-    for i in 0..tour.len() {
+    for i in 0..(tour.len()-1) {
         pheromones[[tour[i], tour[i+1]]] += amt;
         check_bounds(&mut pheromones[[tour[i], tour[i+1]]], tmin, tmax);
     }
@@ -71,7 +71,7 @@ pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones
 /// - _problem_: the problem (distance matrix) of a symmetric TSP
 /// - _num_ants_: number of ants used to tackle the problem
 /// - _alpha_: control influence of pheromone
-/// - _beta_: control influence of heuristic
+/// - _beta_: control influence of heuristic (local problem information e.g. distances)
 /// - _schedule_: function for determining if iteration-best (returns false) or global-best (true) should be used given the current iteration
 /// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\]
 /// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation) -> is at most dim-1
@@ -91,7 +91,9 @@ pub fn seq_mmas(
     schedule_use_global: impl Fn(usize)->bool, 
     evaporation: f32,
     len_candidate_list: usize,
-) -> Vec<usize> {
+) -> Result<(Vec<usize>, usize), &'static str> {
+    let mut rng = thread_rng();
+
     let n = problem.dim();
 
     // calculate original pheromone range
@@ -144,17 +146,54 @@ pub fn seq_mmas(
         for _ in 0..num_ants {
 
             // place in random start node
-            let node = thread_rng().gen_range(0..n);
+            let node = rng.gen_range(0..n);
 
             // wander around until all nodes visited (dim-times)
             // track travelled distance (tour length) and the tour
-            let mut tour: Vec<usize> = vec![];
+            let mut tour: Vec<usize> = vec![node];
             tour.reserve_exact(n);
             let mut tour_cost = 0usize;
 
-            for _ in 0..n {
-                // TODO
+            for i in 0..(n-1) {
+                let current_node = tour[i];
+                let new_node = if candidate_lists[current_node].iter()    
+                    .all(|neighbor| tour.contains(neighbor)) 
+                {
+                    // special case: if all from candidate list are done -> choose deterministically the one with highest prob
+                    let mut max_j = 0usize;
+                    let mut max_prob = 0f32;
+                    // denom not necessary because it's the same for all and we only care about the maximum
+                    for j in 0..n {
+                        if current_node == j {continue;}
+
+                        let new_prob = pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f32).powf(beta);
+                        if new_prob > max_prob {
+                            max_prob = new_prob;
+                            max_j = j;
+                        }
+                    }
+                    max_j
+                } else {
+                    // denominator
+                    // let denom = candidate_lists[current_node].iter()    
+                    //     .filter(|neighbor| ! tour.contains(*neighbor))
+                    //     .map(|neighbor| (pheromones[[current_node, *neighbor]], problem[[current_node, *neighbor]]))
+                    //     .fold(0f32, |acc, (e_ph, e_d)| acc + (e_ph.powf(alpha) * (e_d as f32).powf(beta)));
+                    // probabilities
+                    let probs = candidate_lists[current_node].iter()    
+                        .filter(|neighbor| ! tour.contains(*neighbor))
+                        .map(|neighbor| (*neighbor, pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f32).powf(beta)/* / denom*/))
+                        .collect::<Vec<(usize, f32)>>();
+                    // choose randomly
+                    let Ok((next_node, _)) = probs.choose_weighted(&mut rng, |(_, prob)| *prob) else {return Err("Error while choosing randomly the next node.");};
+                    *next_node
+                };
+                // update the tour
+                tour_cost += problem[[current_node, new_node]];
+                tour.push(new_node);
             }
+            // add the cost for returning to the start node
+            tour_cost += problem[[tour[n-1], tour[0]]];
 
             // check if found tour is better than iteration_best
             if tour_cost < iteration_best_cost {
@@ -193,6 +232,6 @@ pub fn seq_mmas(
     }
 
     // return global-best
-    global_best
+    Ok((global_best, global_best_cost))
 
 }
