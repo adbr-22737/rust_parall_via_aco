@@ -4,7 +4,7 @@ pub mod tsplib_test;
 
 use std::time::Instant;
 
-use algorithms::{dijkstra::dijkstra, seq_mmas_test::{test_seq_mmas, test_seq_mmas_on_paper_instances_tab5, test_seq_mmas_on_paper_instances_tab7}, sequential_mmas::check_bounds};
+use algorithms::{dijkstra::dijkstra, seq_mmas_test::{test_eil51_extreme_iterations, test_seq_mmas, test_seq_mmas_on_paper_instances_tab5, test_seq_mmas_on_paper_instances_tab7}, sequential_mmas::check_bounds};
 use data_structures::basic_directed_weighted_graph::BasicDirectedWeightedGraph;
 use data_structures::sparse_csr::SparseCSR;
 use tsplib_test::tsplib_test::{tsplib_all_valid_instances, tsplib_converter_test1, tsplib_test1};
@@ -20,7 +20,8 @@ fn main() {
     // println!("{}", x);
 
     // test_seq_mmas();
-    test_seq_mmas_on_paper_instances_tab5();
+    // test_seq_mmas_on_paper_instances_tab5();
+    test_eil51_extreme_iterations();
 
     // basic_test();
     // test_build_from_dense();
