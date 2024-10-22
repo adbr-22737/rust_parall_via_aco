@@ -15,10 +15,90 @@ pub fn test_seq_mmas() {
     let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
     let t3 = SystemTime::now();
     println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
-    let (tour, cost) = seq_mmas(10000, &problem, 16, 2.0, 1.0, default_schedule, 0.9, 16).expect("Error during seq_mmas");
+    let (tour, cost) = seq_mmas(10000, &problem, 16, 2.0, 1.0, default_schedule, 0.9, 10).expect("Error during seq_mmas");
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs", t4.duration_since(t3).unwrap().as_micros());
     println!("");
     println!("Tour:      {:?} ({})", tour.into_iter().map(|x| x+1).collect::<Vec<usize>>(), cost);
     println!("Should be: {:?} ({})", vec![1,14,13,12,7,6,15,5,11,9,10,16,3,2,4,8], 6859)
+}
+
+pub fn test_seq_mmas_on_paper_instances_tab5() {
+    println!("test_seq_mmas_on_paper_instances_tab5");
+    println!("=====================================");
+
+    let instances = [
+        ("eil51",   428,   750),
+        ("kroA100", 21337, 1000),
+        ("d198",    15953, 1100),
+        ("lin318",  42347, 1200),
+    ];
+
+    for (name, best, iterations) in instances {
+        println!("");
+        println!("{}", name);
+        println!("");
+
+        let t1 = SystemTime::now();
+        let instance = tsplib::read(format!("../TSPLIB/MMAS_problems_tab5/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
+        let t2 = SystemTime::now();
+        println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
+
+        let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
+        let t3 = SystemTime::now();
+        println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
+
+        // actually used parameters in paper: alpha=1, beta=2, rho=0.98, candidate_list=20, only iteration_best, iterations of probably up to 100000
+        // > here I used some that work way better
+        // alpha should be almost always higher than beta, evaporation needs to be lower (> higher exploitation meaning earlier convergence)
+        // smaller candidate lsits seem to do way better
+        let Ok((_, cost)) = seq_mmas(iterations, &problem, instance.dimension, 2.0, 1.0, schedule_use_only_iteration_best, 0.8, 10) else {
+            println!("FAILED");
+            continue;
+        };
+        let t4 = SystemTime::now();
+        println!("Seq. MMAS:            {} µs, {} iterations", t4.duration_since(t3).unwrap().as_micros(), iterations);
+        println!("cost:   {}    vs. best from paper:   {}", cost, best);
+        println!("");
+    }
+}
+
+pub fn test_seq_mmas_on_paper_instances_tab7() {
+    println!("test_seq_mmas_on_paper_instances_tab7");
+    println!("=====================================");
+
+    let instances = [
+        ("d198", 15780, 107),
+        ("lin318", 42029, 78),
+        ("pcb442", 50778, 450),
+        ("att532", 27686, 290),
+        ("rat783", 8806, 806),
+        ("pcb1173", 56892, 1139),
+        ("d1291", 50801, 670),
+        ("fl1577", 22261, 1410),
+    ];
+
+    for (name, best, iterations) in instances {
+        println!("");
+        println!("{}", name);
+        println!("");
+
+        let t1 = SystemTime::now();
+        let instance = tsplib::read(format!("../TSPLIB/MMAS_problems_tab7/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
+        let t2 = SystemTime::now();
+        println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
+
+        let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
+        let t3 = SystemTime::now();
+        println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
+
+        let Ok((_, cost)) = seq_mmas(iterations, &problem, 25, 1.0, 2.0, default_schedule, 0.8, 20) else {
+            println!("FAILED");
+            continue;
+        };
+        let t4 = SystemTime::now();
+        println!("Seq. MMAS:            {} µs, {} iterations", t4.duration_since(t3).unwrap().as_micros(), iterations);
+        println!("cost:   {}    vs. best from paper:   {}", cost, best);
+        println!("");
+    }
 }

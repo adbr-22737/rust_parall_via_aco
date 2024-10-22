@@ -91,7 +91,7 @@ pub fn seq_mmas(
     schedule_use_global: impl Fn(usize)->bool, 
     evaporation: f32,
     len_candidate_list: usize,
-) -> Result<(Vec<usize>, usize), &'static str> {
+) -> Result<(Vec<usize>, usize), String> {
     let mut rng = thread_rng();
 
     let n = problem.dim();
@@ -164,15 +164,20 @@ pub fn seq_mmas(
                     let mut max_prob = 0f32;
                     // denom not necessary because it's the same for all and we only care about the maximum
                     for j in 0..n {
-                        if current_node == j {continue;}
+                        // can't go to the node I am currently on and not to the ones I already visited
+                        if current_node == j || tour.contains(&j) {continue;}
 
                         let new_prob = pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f32).powf(beta);
                         if new_prob > max_prob {
                             max_prob = new_prob;
-                            max_j = j;
+                            max_j = j+1;
                         }
                     }
-                    max_j
+                    if max_j == 0 {
+                        return Err(format!("Couldn't find a next node outside the already visited nodes in the candidate list that wasn't visited. node={}, nth_visited_node={}, current_node={}", node, i, current_node));
+                    } else {
+                        max_j - 1
+                    }
                 } else {
                     // denominator
                     // let denom = candidate_lists[current_node].iter()    
@@ -185,7 +190,7 @@ pub fn seq_mmas(
                         .map(|neighbor| (*neighbor, pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f32).powf(beta)/* / denom*/))
                         .collect::<Vec<(usize, f32)>>();
                     // choose randomly
-                    let Ok((next_node, _)) = probs.choose_weighted(&mut rng, |(_, prob)| *prob) else {return Err("Error while choosing randomly the next node.");};
+                    let Ok((next_node, _)) = probs.choose_weighted(&mut rng, |(_, prob)| *prob) else {return Err("Error while choosing randomly the next node.".to_string());};
                     *next_node
                 };
                 // update the tour
