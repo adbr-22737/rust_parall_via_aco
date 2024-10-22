@@ -91,6 +91,7 @@ pub fn seq_mmas(
     schedule_use_global: impl Fn(usize)->bool, 
     evaporation: f32,
     len_candidate_list: usize,
+    mut use_callback: Option<&mut Vec<(f32, f32, usize)>>,
 ) -> Result<(Vec<usize>, usize), String> {
     let mut rng = thread_rng();
 
@@ -232,6 +233,11 @@ pub fn seq_mmas(
 
             tmax = 1.0/((1.0-evaporation) * global_best_cost as f32);
             tmin = tmax / two_n;
+        }
+
+        // save variable parameters
+        if let Some(ref mut v) = use_callback {
+            v.push((tmin, tmax, global_best_cost));
         }
 
     }
