@@ -53,6 +53,58 @@ pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones
     check_bounds(&mut pheromones[[tour[tour.len()-1], tour[0]]], tmin, tmax);
 }
 
+/// constructs a nearest neighbor tour starting at a random node
+/// this is mainly needed for computing the initial tmax
+/// # Returns
+/// the cost of the nearest_neighbor tour
+pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
+    let mut rng = thread_rng();
+    let n = problem.dim();
+    let start = rng.gen_range(0..n);
+
+    let mut nearest_d = usize::MAX;
+    let mut nearest_neighbor = 0usize;
+
+    let mut cost = 0usize;
+    let mut node = start;
+    let mut visited = Vec::from_iter((0..n).map(|_| false));
+    visited[start] = true;
+    // iterate (n-1) times because after being on the start node we have n-1 left to be visited
+    for _ in 0..(n-1) {
+        // find nearest neighbor
+        nearest_d = usize::MAX;
+        for j in 0..n {
+            // node == j not necessary to check because then visited[j] will be true and we skip it
+            if /*node == j ||*/ visited[j] {continue;}
+            // check if nearer
+            if problem[[node,j]] < nearest_d {
+                nearest_neighbor = j;
+                nearest_d = problem[[node,j]]
+            }
+        }
+        // update cost and node and set visited
+        cost += nearest_d;
+        node = nearest_neighbor;
+        visited[nearest_neighbor] = true;
+    }
+    // add cost for returning to the start node
+    cost += problem[[node, start]];
+
+    cost
+}
+
+/// p_x = exp(log(0.05)/n);   
+/// trail_min = 1. * (1. - p_x) / (p_x * (double)((nn_ants + 1) / 2));  
+/// trail_max = 1. / ( (rho) * best_so_far_ant->tour_length );  
+/// trail_0 = trail_max;  
+/// trail_min = trail_max * trail_min; 
+pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evaporation: f32, tmin: &mut f32, tmax: &mut f32) {
+    let p_x = f32::exp(f32::ln(0.05/n as f32));
+    *tmin = 1.0 * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f32);
+    *tmax = 1.0 / (evaporation * cost as f32);
+    *tmin *= *tmax;
+}
+
 /// performs sequential MMAS
 /// 
 /// **Formulas used for the pheromone range**:
@@ -99,24 +151,19 @@ pub fn seq_mmas(
     let n = problem.dim();
 
     // calculate original pheromone range
-    let mut tmax = 1f32;
+    // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
+    let mut tmax = 1.0/(evaporation * nn_tour(problem) as f32);
     let two_n = (2*n) as f32;
     let mut tmin = tmax / two_n;
 
     // initalize with t_max
-    // what to use bc we don't have a gloabl best yet?
-    // -> tour length should be the maximum possible -> we can't find this easily
-    // but, when tour length is big, 1/f(s^gb) is really close to zero
-    // since we don't want t_max = t_min = 0, we choose a quite small value...
-    // let's just use 1
-
-    // TODO: in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
-    let mut pheromones = UpperRowMatrix::<f32>::init(1.0, n);
+    let mut pheromones = UpperRowMatrix::<f32>::init(tmax, n);
 
     // define the candidate lists (indices of closest neighbors)
     let len_candidate_list = usize::min(len_candidate_list, n-1);
     let mut candidate_lists = vec![vec![0usize; len_candidate_list]; n];
 
+    // TODO: candidate lists are sorted 
     for i in 0..n {
         let mut v = vec![];
         v.reserve_exact(len_candidate_list);
@@ -158,6 +205,7 @@ pub fn seq_mmas(
             tour.reserve_exact(n);
             let mut tour_cost = 0usize;
 
+            // TODO: original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
             for i in 0..(n-1) {
                 let current_node = tour[i];
                 let new_node = if candidate_lists[current_node].iter()    
@@ -213,13 +261,14 @@ pub fn seq_mmas(
         }
 
         // evaporate
-        // TODO: original implementation evaporates everything and only evaporates the nn_list when local search is used
-        for (i,clist) in candidate_lists.iter().enumerate() {
-            for j in clist {
-                pheromones[[i,*j]] *= evaporation;
-                check_bounds(&mut pheromones[[i,*j]], &tmin, &tmax);
-            }
-        }
+        // original implementation evaporates everything and only evaporates the nn_list when local search is used
+        pheromones.mult_scalar(evaporation);
+        // for (i,clist) in candidate_lists.iter().enumerate() {
+        //     for j in clist {
+        //         pheromones[[i,*j]] *= evaporation;
+        //         check_bounds(&mut pheromones[[i,*j]], &tmin, &tmax);
+        //     }
+        // }
 
         // update pheromone matrix based on schedule
         if schedule_use_global(iteration) && ! global_best.is_empty() {
@@ -235,14 +284,7 @@ pub fn seq_mmas(
             global_best = iteration_best;
             global_best_cost = iteration_best_cost;
 
-            // TODO: original implementation uses 1/(rho * cost)
-            // p_x = exp(log(0.05)/n); 
-            // trail_min = 1. * (1. - p_x) / (p_x * (double)((nn_ants + 1) / 2));
-            // trail_max = 1. / ( (rho) * best_so_far_ant->tour_length );
-            // trail_0 = trail_max;
-            // trail_min = trail_max * trail_min; 
-            tmax = 1.0/((1.0-evaporation) * global_best_cost as f32);
-            tmin = tmax / two_n;
+            update_tmin_tmax(n, len_candidate_list, global_best_cost, evaporation, &mut tmin, &mut tmax);
         }
 
         // save variable parameters

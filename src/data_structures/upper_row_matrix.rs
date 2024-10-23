@@ -26,6 +26,14 @@ impl<T: Clone> UpperRowMatrix<T> {
     }
 }
 
+impl UpperRowMatrix<f32> {
+    pub fn mult_scalar(&mut self, scalar: f32) {
+        for x in self.data.iter_mut() {
+            *x *= scalar;
+        }
+    }
+}
+
 /// access in row, column format
 impl<T: Clone> Index<[usize;2]> for UpperRowMatrix<T> {
     type Output = T;
