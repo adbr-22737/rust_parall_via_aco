@@ -157,8 +157,8 @@ pub fn test_seq_mmas_callback() {
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs", t4.duration_since(t3).unwrap().as_micros());
     println!("");
-    println!("iter,tmin,tmax,global_best_cost");
-    for (i, (tmin, tmax, cost)) in data.into_iter().enumerate() {
-        println!("{},{},{},{}", i, tmin, tmax, cost);
+    println!("iter,tmin,tmax,global_best_cost,iteration_best_cost");
+    for (i, (tmin, tmax, cost, i_cost)) in data.into_iter().enumerate() {
+        println!("{},{},{},{},{}", i, tmin, tmax, cost, i_cost);
     }
 }

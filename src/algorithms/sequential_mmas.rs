@@ -75,6 +75,7 @@ pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones
 /// - _schedule_: function for determining if iteration-best (returns false) or global-best (true) should be used given the current iteration
 /// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\]
 /// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation) -> is at most dim-1
+/// - _use_callback_: vector where variables of interest are stored each iteration (tmin, tmax, global_best_cost, iteration_best_cost)
 /// 
 /// # Result
 /// - the optimal/found roundtrip as node indices 
@@ -91,7 +92,7 @@ pub fn seq_mmas(
     schedule_use_global: impl Fn(usize)->bool, 
     evaporation: f32,
     len_candidate_list: usize,
-    mut use_callback: Option<&mut Vec<(f32, f32, usize)>>,
+    mut use_callback: Option<&mut Vec<(f32, f32, usize, usize)>>,
 ) -> Result<(Vec<usize>, usize), String> {
     let mut rng = thread_rng();
 
@@ -108,6 +109,8 @@ pub fn seq_mmas(
     // but, when tour length is big, 1/f(s^gb) is really close to zero
     // since we don't want t_max = t_min = 0, we choose a quite small value...
     // let's just use 1
+
+    // TODO: in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
     let mut pheromones = UpperRowMatrix::<f32>::init(1.0, n);
 
     // define the candidate lists (indices of closest neighbors)
@@ -210,6 +213,7 @@ pub fn seq_mmas(
         }
 
         // evaporate
+        // TODO: original implementation evaporates everything and only evaporates the nn_list when local search is used
         for (i,clist) in candidate_lists.iter().enumerate() {
             for j in clist {
                 pheromones[[i,*j]] *= evaporation;
@@ -231,13 +235,19 @@ pub fn seq_mmas(
             global_best = iteration_best;
             global_best_cost = iteration_best_cost;
 
+            // TODO: original implementation uses 1/(rho * cost)
+            // p_x = exp(log(0.05)/n); 
+            // trail_min = 1. * (1. - p_x) / (p_x * (double)((nn_ants + 1) / 2));
+            // trail_max = 1. / ( (rho) * best_so_far_ant->tour_length );
+            // trail_0 = trail_max;
+            // trail_min = trail_max * trail_min; 
             tmax = 1.0/((1.0-evaporation) * global_best_cost as f32);
             tmin = tmax / two_n;
         }
 
         // save variable parameters
         if let Some(ref mut v) = use_callback {
-            v.push((tmin, tmax, global_best_cost));
+            v.push((tmin, tmax, global_best_cost, iteration_best_cost));
         }
 
     }
