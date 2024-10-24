@@ -24,11 +24,11 @@ fn main() {
     // test_eil51_extreme_iterations();
     // test_seq_mmas_callback();
 
-    // let p_x = f32::exp(f32::ln(0.05 / 100 as f32));
+    // let p_x = f64::exp(f64::ln(0.05 / 100 as f64));
     // println!("{}", p_x);
-    // let mut tmin = (1.0 - p_x) / (p_x * ((20 + 1)/2) as f32);
+    // let mut tmin = (1.0 - p_x) / (p_x * ((20 + 1)/2) as f64);
     // println!("{}", tmin);
-    // let tmax = 1.0 / (0.8 * 30000 as f32);
+    // let tmax = 1.0 / (0.8 * 30000 as f64);
     // println!("{}", tmax);
     // tmin *= tmax;
     // println!("{}", tmin);
@@ -47,7 +47,7 @@ fn basic_test() {
     println!("BASIC TEST:");
     println!("-----------");
 
-    let mut m = SparseCSR::<f32>::new(10, 5);
+    let mut m = SparseCSR::<f64>::new(10, 5);
 
     println!("{:?}", m);
 

@@ -26,8 +26,8 @@ impl<T: Clone> UpperRowMatrix<T> {
     }
 }
 
-impl UpperRowMatrix<f32> {
-    pub fn mult_scalar(&mut self, scalar: f32) {
+impl UpperRowMatrix<f64> {
+    pub fn mult_scalar(&mut self, scalar: f64) {
         for x in self.data.iter_mut() {
             *x *= scalar;
         }

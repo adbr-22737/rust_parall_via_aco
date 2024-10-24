@@ -34,7 +34,7 @@ pub fn default_schedule(iteration: usize) -> bool {
     }   
 }
 
-pub fn check_bounds(pheromone: &mut f32, tmin: &f32, tmax: &f32) {
+pub fn check_bounds(pheromone: &mut f64, tmin: &f64, tmax: &f64) {
     if *pheromone < *tmin {
         *pheromone = *tmin;
     } else if *pheromone > *tmax {
@@ -42,8 +42,8 @@ pub fn check_bounds(pheromone: &mut f32, tmin: &f32, tmax: &f32) {
     }
 }
 
-pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones: &mut UpperRowMatrix<f32>, tmin: &f32, tmax: &f32) {
-    let amt = 1.0/tour_cost as f32;
+pub fn update_pheromones_on_tour(tour: &Vec<usize>, tour_cost: usize, pheromones: &mut UpperRowMatrix<f64>, tmin: &f64, tmax: &f64) {
+    let amt = 1.0/tour_cost as f64;
     for i in 0..(tour.len()-1) {
         pheromones[[tour[i], tour[i+1]]] += amt;
         check_bounds(&mut pheromones[[tour[i], tour[i+1]]], tmin, tmax);
@@ -98,10 +98,10 @@ pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
 /// trail_max = 1. / ( (rho) * best_so_far_ant->tour_length );  
 /// trail_0 = trail_max;  
 /// trail_min = trail_max * trail_min; 
-pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evaporation: f32, tmin: &mut f32, tmax: &mut f32) {
-    let p_x = f32::exp(f32::ln(0.05) / n as f32);
-    *tmax = 1.0 / (evaporation * cost as f32);
-    *tmin = *tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f32);
+pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evaporation: f64, tmin: &mut f64, tmax: &mut f64) {
+    let p_x = f64::exp(f64::ln(0.05) / n as f64);
+    *tmax = 1.0 / (evaporation * cost as f64);
+    *tmin = *tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f64);
 }
 
 /// performs sequential MMAS
@@ -138,12 +138,12 @@ pub fn seq_mmas(
     num_iterations: usize,
     problem: &UpperRowMatrix<usize>, 
     num_ants: usize,
-    alpha: f32, 
-    beta: f32, 
+    alpha: f64, 
+    beta: f64, 
     schedule_use_global: impl Fn(usize)->bool, 
-    evaporation: f32,
+    evaporation: f64,
     len_candidate_list: usize,
-    mut use_callback: Option<&mut Vec<(f32, f32, usize, usize)>>,
+    mut use_callback: Option<&mut Vec<(f64, f64, usize, usize)>>,
 ) -> Result<(Vec<usize>, usize), String> {
     let mut rng = thread_rng();
 
@@ -151,12 +151,14 @@ pub fn seq_mmas(
 
     // calculate original pheromone range
     // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
-    let mut tmax = 1.0/(evaporation * nn_tour(problem) as f32);
-    let two_n = (2*n) as f32;
-    let mut tmin = tmax / two_n;
+    let mut tmax = 1.0/(evaporation * nn_tour(problem) as f64);
+    // let two_n = (2*n) as f64;
+    // let mut tmin = tmax / two_n;
+    let p_x = f64::exp(f64::ln(0.05) / n as f64);
+    let mut tmin = tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f64);
 
     // initalize with t_max
-    let mut pheromones = UpperRowMatrix::<f32>::init(tmax, n);
+    let mut pheromones = UpperRowMatrix::<f64>::init(tmax, n);
 
     // define the candidate lists (indices of closest neighbors)
     let len_candidate_list = usize::min(len_candidate_list, n-1);
@@ -174,6 +176,7 @@ pub fn seq_mmas(
         // sort by ascending distances, but distance of zero means no connection -> should be greater than everything else
         v.sort_by(|(_, ad), (_, bd)| if *ad == 0 && *bd == 0 {Ordering::Equal} 
             else if *ad == 0 {Ordering::Greater} else if *bd == 0 {Ordering::Less} else {ad.cmp(bd)});
+        // keep only the nn best candidates
         v.truncate(len_candidate_list);
         // set the candiodate list of node i
         candidate_lists[i] = v.into_iter().map(|(j,_)| j).collect();
@@ -213,13 +216,14 @@ pub fn seq_mmas(
                 {
                     // special case: if all from candidate list are done -> choose deterministically the one with highest prob
                     let mut max_j = 0usize;
-                    let mut max_prob = 0f32;
+                    let mut max_prob = 0f64;
                     // denom not necessary because it's the same for all and we only care about the maximum
                     for j in 0..n {
                         // can't go to the node I am currently on and not to the ones I already visited
                         if current_node == j || tour.contains(&j) {continue;}
 
-                        let new_prob = pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f32).powf(beta);
+                        // use f64::MIN_POSITIVE so that it is definitly > 0
+                        let new_prob = f64::MIN_POSITIVE + pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f64).powf(beta);
                         if new_prob > max_prob {
                             max_prob = new_prob;
                             max_j = j+1;
@@ -235,16 +239,17 @@ pub fn seq_mmas(
                     // let denom = candidate_lists[current_node].iter()    
                     //     .filter(|neighbor| ! tour.contains(*neighbor))
                     //     .map(|neighbor| (pheromones[[current_node, *neighbor]], problem[[current_node, *neighbor]]))
-                    //     .fold(0f32, |acc, (e_ph, e_d)| acc + (e_ph.powf(alpha) * (e_d as f32).powf(beta)));
+                    //     .fold(0f64, |acc, (e_ph, e_d)| acc + (e_ph.powf(alpha) * (e_d as f64).powf(beta)));
                     // probabilities
                     let probs = candidate_lists[current_node].iter()    
                         .filter(|neighbor| ! tour.contains(*neighbor))
-                        .map(|neighbor| (*neighbor, pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f32).powf(beta)/* / denom*/))
-                        .collect::<Vec<(usize, f32)>>();
+                        // adding f64::MIN_POSITIVE to avoid WeightedError::AllWeightsZero
+                        .map(|neighbor| (*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)/* / denom*/))
+                        .collect::<Vec<(usize, f64)>>();
                     // choose randomly
                     let next_node = match probs.choose_weighted(&mut rng, |(_, prob)| *prob) {
                         Ok((node, _)) => node, 
-                        Err(e) => {return Err(format!("Error while choosing randomly the next node: {}", e));}
+                        Err(e) => {return Err(format!("Error while choosing randomly the next node: {}, probs={:?}", e, probs));}
                     };
                     *next_node
                 };
