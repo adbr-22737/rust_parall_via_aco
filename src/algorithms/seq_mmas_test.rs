@@ -97,7 +97,7 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
             2.0, 
             1.0, 
             schedule_use_only_iteration_best, 
-            0.8, 
+            0.9, 
             20, 
             None
         ) {

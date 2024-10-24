@@ -100,7 +100,7 @@ pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
 /// trail_min = trail_max * trail_min; 
 pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evaporation: f64, tmin: &mut f64, tmax: &mut f64) {
     let p_x = f64::exp(f64::ln(0.05) / n as f64);
-    *tmax = 1.0 / (evaporation * cost as f64);
+    *tmax = 1.0 / ((1.0 - evaporation) * cost as f64);
     *tmin = *tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f64);
 }
 
@@ -151,7 +151,7 @@ pub fn seq_mmas(
 
     // calculate original pheromone range
     // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
-    let mut tmax = 1.0/(evaporation * nn_tour(problem) as f64);
+    let mut tmax = 1.0/((1.0 - evaporation) * nn_tour(problem) as f64);
     // let two_n = (2*n) as f64;
     // let mut tmin = tmax / two_n;
     let p_x = f64::exp(f64::ln(0.05) / n as f64);
