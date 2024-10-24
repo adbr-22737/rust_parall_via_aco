@@ -20,9 +20,18 @@ fn main() {
     // println!("{}", x);
 
     // test_seq_mmas();
-    // test_seq_mmas_on_paper_instances_tab5();
+    test_seq_mmas_on_paper_instances_tab5();
     // test_eil51_extreme_iterations();
-    test_seq_mmas_callback();
+    // test_seq_mmas_callback();
+
+    // let p_x = f32::exp(f32::ln(0.05 / 100 as f32));
+    // println!("{}", p_x);
+    // let mut tmin = (1.0 - p_x) / (p_x * ((20 + 1)/2) as f32);
+    // println!("{}", tmin);
+    // let tmax = 1.0 / (0.8 * 30000 as f32);
+    // println!("{}", tmax);
+    // tmin *= tmax;
+    // println!("{}", tmin);
 
     // basic_test();
     // test_build_from_dense();

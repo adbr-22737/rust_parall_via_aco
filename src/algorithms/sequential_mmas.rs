@@ -99,10 +99,9 @@ pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
 /// trail_0 = trail_max;  
 /// trail_min = trail_max * trail_min; 
 pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evaporation: f32, tmin: &mut f32, tmax: &mut f32) {
-    let p_x = f32::exp(f32::ln(0.05/n as f32));
-    *tmin = 1.0 * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f32);
+    let p_x = f32::exp(f32::ln(0.05) / n as f32);
     *tmax = 1.0 / (evaporation * cost as f32);
-    *tmin *= *tmax;
+    *tmin = *tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f32);
 }
 
 /// performs sequential MMAS
@@ -163,7 +162,7 @@ pub fn seq_mmas(
     let len_candidate_list = usize::min(len_candidate_list, n-1);
     let mut candidate_lists = vec![vec![0usize; len_candidate_list]; n];
 
-    // TODO: candidate lists are sorted 
+    // candidate lists are sorted 
     for i in 0..n {
         let mut v = vec![];
         v.reserve_exact(len_candidate_list);
@@ -187,6 +186,7 @@ pub fn seq_mmas(
 
     // start the iterations
     for iteration in 0..num_iterations {
+        // TODO: quit early when no improvements
 
         // declare iteration best
         let mut iteration_best: Vec<usize> = vec![];
@@ -242,7 +242,10 @@ pub fn seq_mmas(
                         .map(|neighbor| (*neighbor, pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f32).powf(beta)/* / denom*/))
                         .collect::<Vec<(usize, f32)>>();
                     // choose randomly
-                    let Ok((next_node, _)) = probs.choose_weighted(&mut rng, |(_, prob)| *prob) else {return Err("Error while choosing randomly the next node.".to_string());};
+                    let next_node = match probs.choose_weighted(&mut rng, |(_, prob)| *prob) {
+                        Ok((node, _)) => node, 
+                        Err(e) => {return Err(format!("Error while choosing randomly the next node: {}", e));}
+                    };
                     *next_node
                 };
                 // update the tour

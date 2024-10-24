@@ -90,9 +90,22 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
         // > here I used some that work way better
         // alpha should be almost always higher than beta, evaporation needs to be lower (> higher exploitation meaning earlier convergence)
         // smaller candidate lsits seem to do way better
-        let Ok((_, cost)) = seq_mmas(iterations, &problem, instance.dimension, 2.0, 1.0, schedule_use_only_iteration_best, 0.8, 10, None) else {
-            println!("FAILED");
-            continue;
+        let cost = match seq_mmas(
+            iterations, 
+            &problem, 
+            instance.dimension, 
+            2.0, 
+            1.0, 
+            schedule_use_only_iteration_best, 
+            0.8, 
+            20, 
+            None
+        ) {
+            Ok((_, cost)) => cost,
+            Err(e) => {
+                println!("FAILED: {}", e);
+                continue;
+            }
         };
         let t4 = SystemTime::now();
         println!("Seq. MMAS:            {} µs, {} iterations", t4.duration_since(t3).unwrap().as_micros(), iterations);
