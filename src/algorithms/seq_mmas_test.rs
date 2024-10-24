@@ -90,8 +90,6 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
         // > here I used some that work way better
         // alpha should be almost always higher than beta, evaporation needs to be lower (> higher exploitation meaning earlier convergence)
         // smaller candidate lsits seem to do way better
-        let mut v = vec![];
-
         let cost = match seq_mmas(
             iterations, 
             &problem, 
@@ -101,14 +99,11 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
             schedule_use_only_iteration_best, 
             0.8, 
             20, 
-            Some(&mut v)
+            None
         ) {
             Ok((_, cost)) => cost,
             Err(e) => {
                 println!("FAILED: {}", e);
-                // for (i, (a,b,c,d)) in v.iter().enumerate() {
-                //     println!("{},{},{},{},{}", i, a,b,c,d);
-                // }
                 continue;
             }
         };

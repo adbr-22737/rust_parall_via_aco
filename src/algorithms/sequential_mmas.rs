@@ -207,31 +207,36 @@ pub fn seq_mmas(
             let mut tour: Vec<usize> = vec![node];
             tour.reserve_exact(n);
             let mut tour_cost = 0usize;
+            let mut visited = (0..n).map(|i| i == node).collect::<Vec<bool>>();
 
-            // TODO: original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
+            // original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
             for i in 0..(n-1) {
                 let current_node = tour[i];
                 let new_node = if candidate_lists[current_node].iter()    
-                    .all(|neighbor| tour.contains(neighbor)) 
+                    .all(|neighbor| visited[*neighbor]) 
                 {
                     // special case: if all from candidate list are done -> choose deterministically the one with highest prob
+                    // reserve index 0 for NOT_FOUND -> subtract -1 at the end
                     let mut max_j = 0usize;
                     let mut max_prob = 0f64;
                     // denom not necessary because it's the same for all and we only care about the maximum
                     for j in 0..n {
                         // can't go to the node I am currently on and not to the ones I already visited
-                        if current_node == j || tour.contains(&j) {continue;}
+                        // current_node == j not necessary because we already visited the current_node
+                        if /*current_node == j || */visited[j] {continue;}
 
                         // use f64::MIN_POSITIVE so that it is definitly > 0
                         let new_prob = f64::MIN_POSITIVE + pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f64).powf(beta);
                         if new_prob > max_prob {
                             max_prob = new_prob;
+                            // add 1 because 0 is reserved for NOT_FOUND
                             max_j = j+1;
                         }
                     }
                     if max_j == 0 {
                         return Err(format!("Couldn't find a next node outside the already visited nodes in the candidate list that wasn't visited. node={}, nth_visited_node={}, current_node={}", node, i, current_node));
                     } else {
+                        // subtract minus one because 0 is reserved for NOT_FOUND
                         max_j - 1
                     }
                 } else {
@@ -242,9 +247,13 @@ pub fn seq_mmas(
                     //     .fold(0f64, |acc, (e_ph, e_d)| acc + (e_ph.powf(alpha) * (e_d as f64).powf(beta)));
                     // probabilities
                     let probs = candidate_lists[current_node].iter()    
-                        .filter(|neighbor| ! tour.contains(*neighbor))
+                        // filter out the visited candidates
+                        //.filter(|neighbor| ! visited[**neighbor])
                         // adding f64::MIN_POSITIVE to avoid WeightedError::AllWeightsZero
-                        .map(|neighbor| (*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)/* / denom*/))
+                        //.map(|neighbor| (*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)/* / denom*/))
+                        .filter_map(|neighbor| if visited[*neighbor] {None} else {
+                            Some((*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)))
+                        })
                         .collect::<Vec<(usize, f64)>>();
                     // choose randomly
                     let next_node = match probs.choose_weighted(&mut rng, |(_, prob)| *prob) {
@@ -256,6 +265,7 @@ pub fn seq_mmas(
                 // update the tour
                 tour_cost += problem[[current_node, new_node]];
                 tour.push(new_node);
+                visited[new_node] = true;
             }
             // add the cost for returning to the start node
             tour_cost += problem[[tour[n-1], tour[0]]];
