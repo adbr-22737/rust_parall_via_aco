@@ -16,7 +16,7 @@ fn main() {
     // println!("{}", x);
 
     // test_seq_mmas();
-    test_seq_mmas_on_paper_instances_tab5();
+    // test_seq_mmas_on_paper_instances_tab5();
     // test_eil51_extreme_iterations();
     // test_seq_mmas_callback();
 
@@ -28,4 +28,6 @@ fn main() {
     // println!("{}", tmax);
     // tmin *= tmax;
     // println!("{}", tmin);
+
+    test_seq_mmas_early_stopping();
 }

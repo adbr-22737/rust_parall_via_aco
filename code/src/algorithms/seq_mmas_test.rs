@@ -15,7 +15,7 @@ pub fn test_seq_mmas() {
     let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
     let t3 = SystemTime::now();
     println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
-    let (tour, cost) = seq_mmas(10000, &problem, 16, 2.0, 1.0, default_schedule, 0.9, 10, None).expect("Error during seq_mmas");
+    let (tour, cost) = seq_mmas(10000, &problem, 16, 2.0, 1.0, default_schedule, 0.9, 10, None, None).expect("Error during seq_mmas");
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs", t4.duration_since(t3).unwrap().as_micros());
     println!("");
@@ -52,7 +52,7 @@ pub fn test_eil51_extreme_iterations() {
     // > here I used some that work way better
     // alpha should be almost always higher than beta, evaporation needs to be lower (> higher exploitation meaning earlier convergence)
     // smaller candidate lsits seem to do way better
-    let Ok((_, cost)) = seq_mmas(1000, &problem, instance.dimension, 2.0, 1.0, schedule_use_only_iteration_best, 0.8, 10, None) else {
+    let Ok((_, cost)) = seq_mmas(1000, &problem, instance.dimension, 2.0, 1.0, schedule_use_only_iteration_best, 0.8, 10, None, None) else {
         println!("FAILED");
         return;
     };
@@ -99,6 +99,7 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
             schedule_use_only_iteration_best, 
             0.9, 
             20, 
+            None,
             None
         ) {
             Ok((_, cost)) => cost,
@@ -143,7 +144,7 @@ pub fn test_seq_mmas_on_paper_instances_tab7() {
         let t3 = SystemTime::now();
         println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
 
-        let Ok((_, cost)) = seq_mmas(iterations, &problem, 25, 1.0, 2.0, default_schedule, 0.8, 20, None) else {
+        let Ok((_, cost)) = seq_mmas(iterations, &problem, 25, 1.0, 2.0, default_schedule, 0.8, 20, None, None) else {
             println!("FAILED");
             continue;
         };
@@ -166,9 +167,33 @@ pub fn test_seq_mmas_callback() {
     let t3 = SystemTime::now();
     println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
     let mut data = vec![];
-    let (_, _) = seq_mmas(1000, &problem, 16, 2.0, 1.0, default_schedule, 0.8, 16, Some(&mut data)).expect("Error during seq_mmas");
+    let (_, _) = seq_mmas(1000, &problem, 16, 2.0, 1.0, default_schedule, 0.8, 16, Some(&mut data), None).expect("Error during seq_mmas");
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs", t4.duration_since(t3).unwrap().as_micros());
+    println!("");
+    println!("iter,tmin,tmax,global_best_cost,iteration_best_cost");
+    for (i, (tmin, tmax, cost, i_cost)) in data.into_iter().enumerate() {
+        println!("{},{},{},{},{}", i, tmin, tmax, cost, i_cost);
+    }
+}
+
+pub fn test_seq_mmas_early_stopping() {
+    println!("test_seq_mmas_early_stopping");
+    println!("============================");
+    println!("");
+    let t1 = SystemTime::now();
+    let instance = tsplib::read("../../TSPLIB/supported_tsp/ulysses16.tsp").expect("Error while loading ulysses16");
+    let t2 = SystemTime::now();
+    println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
+    let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
+    let t3 = SystemTime::now();
+    println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
+    let mut data = vec![];
+    let early = 50usize;
+    let (_, cost) = seq_mmas(1000, &problem, 16, 2.0, 1.0, default_schedule, 0.98, 16, Some(&mut data), Some(early)).expect("Error during seq_mmas");
+    let t4 = SystemTime::now();
+    println!("Seq. MMAS:            {} µs, found {}, optimal {}", t4.duration_since(t3).unwrap().as_micros(), cost, 6859);
+    println!("  using early stopping after {} iterations without global best improvement", early);
     println!("");
     println!("iter,tmin,tmax,global_best_cost,iteration_best_cost");
     for (i, (tmin, tmax, cost, i_cost)) in data.into_iter().enumerate() {

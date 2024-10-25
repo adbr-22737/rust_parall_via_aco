@@ -107,9 +107,8 @@ pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evapor
 /// performs sequential MMAS
 /// 
 /// **Formulas used for the pheromone range**:
-/// - tmax = 1/(1-p) * 1/f(s^gb) is used (-> updates when new global best is found) where p is the evaporation factor
-/// - tmin = tmax/2n where n is the dimension (numbe rof nodes) instead of tmax (1-nthroot(p_best)) / ((n/2 - 1) (nthroot(p_best)))
-/// (correlates roughly to p_best=0.005)
+/// - tmax = 1/(1-p) * 1/f(s^gb) is used (-> updates when new global best is found) where p is the evaporation factor (meaning during evaporation we calculate x *= evaporation)
+/// - tmin = tmax (1-nthroot(p_best)) / ((n/2 - 1) (nthroot(p_best))) where for now p_best=0.05 instead of tmax/2n (correlates roughly to p_best=0.005) where n is the dimension (number of nodes) which is only used when local search is enabled which we don't support yet
 /// 
 /// dropped pheromone by best ant is 1/L where L is the tour length
 /// 
@@ -124,12 +123,14 @@ pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evapor
 /// - _alpha_: control influence of pheromone
 /// - _beta_: control influence of heuristic (local problem information e.g. distances)
 /// - _schedule_: function for determining if iteration-best (returns false) or global-best (true) should be used given the current iteration
-/// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\]
+/// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\] otherwise an Err is returned
 /// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation) -> is at most dim-1
-/// - _use_callback_: vector where variables of interest are stored each iteration (tmin, tmax, global_best_cost, iteration_best_cost)
+/// - _use_callback_: optional vector where variables of interest are stored each iteration (tmin, tmax, global_best_cost, iteration_best_cost)
+/// - _use_early_stopping_: optional parameter, if Some(k) then after k iterations without improvement of global_best_cost we stop even if we haven't reached _num_iterations_
 /// 
 /// # Result
-/// - the optimal/found roundtrip as node indices 
+/// - Ok(_): the global best found roundtrip as node indices 
+/// - Err(_): if some errors occure 
 /// 
 /// # Recommended parameters (from paper)
 /// 1. beta=2, alpha=1, m=n, evaporation=0.98 (0.9 also okay), schedule_use_only_iteration_best, p_best=0.05 (not quite tmin=tmax/2n), candidate lsits of length 20
@@ -144,7 +145,10 @@ pub fn seq_mmas(
     evaporation: f64,
     len_candidate_list: usize,
     mut use_callback: Option<&mut Vec<(f64, f64, usize, usize)>>,
+    use_early_stopping: Option<usize>,
 ) -> Result<(Vec<usize>, usize), String> {
+    if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
+
     let mut rng = thread_rng();
 
     let n = problem.dim();
@@ -187,9 +191,16 @@ pub fn seq_mmas(
     global_best.reserve_exact(n);
     let mut global_best_cost = usize::MAX;
 
+    let mut iters_without_improvement = 0usize;
+
     // start the iterations
     for iteration in 0..num_iterations {
-        // TODO: quit early when no improvements
+        // quit early when no improvements
+        if let Some(k) = use_early_stopping {
+            if iters_without_improvement >= k {
+                break;
+            }
+        }
 
         // declare iteration best
         let mut iteration_best: Vec<usize> = vec![];
@@ -303,6 +314,11 @@ pub fn seq_mmas(
             global_best_cost = iteration_best_cost;
 
             update_tmin_tmax(n, len_candidate_list, global_best_cost, evaporation, &mut tmin, &mut tmax);
+
+            // found new best -> reset counter
+            iters_without_improvement = 0;
+        } else {
+            iters_without_improvement += 1;
         }
 
         // save variable parameters
