@@ -9,7 +9,7 @@ pub fn test_seq_mmas() {
     println!("=============");
     println!("");
     let t1 = SystemTime::now();
-    let instance = tsplib::read("../TSPLIB/supported_tsp/ulysses16.tsp").expect("Error while loading ulysses16");
+    let instance = tsplib::read("../../TSPLIB/supported_tsp/ulysses16.tsp").expect("Error while loading ulysses16");
     let t2 = SystemTime::now();
     println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
     let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
@@ -40,7 +40,7 @@ pub fn test_eil51_extreme_iterations() {
     println!("");
 
     let t1 = SystemTime::now();
-    let instance = tsplib::read("../TSPLIB/supported_tsp/eil51.tsp").expect("Error while loading eil51");
+    let instance = tsplib::read("../../TSPLIB/supported_tsp/eil51.tsp").expect("Error while loading eil51");
     let t2 = SystemTime::now();
     println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
 
@@ -78,7 +78,7 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
         println!("");
 
         let t1 = SystemTime::now();
-        let instance = tsplib::read(format!("../TSPLIB/MMAS_problems_tab5/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
+        let instance = tsplib::read(format!("../../TSPLIB/MMAS_problems_tab5/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
         let t2 = SystemTime::now();
         println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
 
@@ -135,7 +135,7 @@ pub fn test_seq_mmas_on_paper_instances_tab7() {
         println!("");
 
         let t1 = SystemTime::now();
-        let instance = tsplib::read(format!("../TSPLIB/MMAS_problems_tab7/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
+        let instance = tsplib::read(format!("../../TSPLIB/MMAS_problems_tab7/{}.tsp", name)).expect(format!("Error while loading {}", name).as_str());
         let t2 = SystemTime::now();
         println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
 
@@ -159,7 +159,7 @@ pub fn test_seq_mmas_callback() {
     println!("======================");
     println!("");
     let t1 = SystemTime::now();
-    let instance = tsplib::read("../TSPLIB/supported_tsp/ulysses16.tsp").expect("Error while loading ulysses16");
+    let instance = tsplib::read("../../TSPLIB/supported_tsp/ulysses16.tsp").expect("Error while loading ulysses16");
     let t2 = SystemTime::now();
     println!("Loading instance:     {} µs", t2.duration_since(t1).unwrap().as_micros());
     let problem = matrix_from_tsplib_instance(&instance).expect("Error while converting instance to matrix");
