@@ -1,0 +1,820 @@
+\documentclass[
+	fontsize=12pt, 
+	paper=a4, 
+	headinclude, 
+	twoside=false, 
+	parskip=half, 
+	pagesize=auto, 
+	headsepline, 
+	%footsepline, 
+	open=right, 
+	toc=listof, 
+	toc=bibliography,
+	twoside
+]{scrreprt}
+
+% font encoding
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Style, math graphics
+\usepackage{lmodern}
+\usepackage{setspace}
+\usepackage[labelfont=bf]{caption} % font=small,  ?
+\usepackage{acronym}
+\usepackage{amsmath}
+\usepackage{marvosym}
+\usepackage[pdftex]{graphicx}
+\usepackage[table]{xcolor} % table argument allows color cells
+%\usepackage{luximono}
+\usepackage{geometry}
+
+% Landscape pages
+%\usepackage{lscape}
+
+% Standard unity
+%\usepackage[binary-units=true]{siunitx}
+
+% table stuff
+%\usepackage{multirow}	% Multirow in tables
+%\usepackage{booktabs}	% Special lines in tables
+%\usepackage{diagbox}	% Box with diagonal in tables
+%\usepackage{makecell}	% Multiline cells and more
+
+% Caption setup.
+\captionsetup{margin=0pt}
+\captionsetup{labelfont=bf}
+
+% Text floating around figure
+%\usepackage{wrapfig}
+% Subfigures
+\usepackage{subcaption}
+
+% Easy use of list (alternative to itemize)
+%\usepackage[sharp]{easylist}
+
+\definecolor{ovgu-blue}{HTML}{0068B4}
+\definecolor{ovgu-darkgray}{HTML}{606060}
+\definecolor{ovgu-lightgray}{HTML}{C0C0C0}
+\definecolor{ovgu-orange}{HTML}{F39100}
+\definecolor{ovgu-purple}{HTML}{7A003F}
+\definecolor{ovgu-red}{HTML}{D13F58}
+
+% Links/URLs in proper colors
+\usepackage[hidelinks,pagebackref]{hyperref}
+%\definecolor{dark-red}{rgb}{0.4,0.15,0.15}
+%\definecolor{dark-blue}{rgb}{0.15,0.15,0.4}
+%\definecolor{medium-blue}{rgb}{0,0,0.6}
+\hypersetup{
+    colorlinks, linkcolor={ovgu-purple},
+    citecolor={ovgu-darkgray}, urlcolor={ovgu-blue}
+}
+\urlstyle{same}	% Use same font for urls as for everything else
+
+% Redfine some autoref macros for proper caseing.
+\renewcommand*{\chapterautorefname}{Chapter}
+\renewcommand*{\sectionautorefname}{Section}
+\renewcommand*{\subsectionautorefname}{Subsection}
+\renewcommand*{\subsubsectionautorefname}{Subsubsection}
+
+% Citeing
+\usepackage[numbers]{natbib}
+
+% Use subfiles instead of includes
+%\usepackage{subfiles}
+
+\usepackage{listings}
+% Required for listings's upquote
+\usepackage{textcomp}
+\usepackage{upquote}
+\usepackage{xcolor}
+
+\lstset{
+	basicstyle=\ttfamily,
+	commentstyle=\color{ovgu-darkgray},
+	keywordstyle=\color{ovgu-blue},
+	numberstyle=\ttfamily\color{ovgu-darkgray},
+	stringstyle=\color{ovgu-purple},
+	rulecolor=\color{ovgu-lightgray},
+	frame=single,
+	numbers=left,
+	language=C,
+	breaklines=true,
+	breakatwhitespace=true,
+	postbreak=\hbox{$\hookrightarrow$ },
+	showlines=true,
+	showstringspaces=false,
+	upquote=true,
+	tabsize=4,
+	gobble=0,
+	captionpos=b,
+	abovecaptionskip=\medskipamount,
+}
+
+\renewcommand*{\backref}[1]{}
+\renewcommand*{\backrefalt}[4]{%
+	\ifcase #1%
+	{\color{ovgu-darkgray}(\color{ovgu-red}Not~cited\color{ovgu-darkgray})}%
+	\or%
+	{\color{ovgu-darkgray}(Cited~on~page~#2)}%
+	\else%
+	{\color{ovgu-darkgray}(Cited~on~pages~#2)}%
+	\fi%
+}
+
+\usepackage[acronyms]{glossaries}
+
+% ========== Abbreviations ===========
+
+\makenoidxglossaries
+
+\newacronym{gls:aco}{$ACO$}{Ant Colony Optimization}
+\newacronym{gls:mmas}{$MMAS$}{Max-Min Ant System}
+\newacronym{gls:pts}{$PTS$}{pheromone trail smoothing}
+\newacronym{gls:acs}{$ACS$}{Ant Colony System}
+
+\newacronym{gls:papi}{$PAPI$}{Partially Asynchronous Parallel Implementation}
+
+\newacronym{gls:spp}{$SPP$}{Structured Parallel Programming}
+\newacronym{gls:psp}{$PSP$}{Parallel Stream Processing}
+\newacronym{gls:ssp}{$SSP$}{Structured Stream Parallelism}
+\newacronym{gls:ilp}{$ILP$}{instruction-level parallelism}
+\newacronym{gls:tbb}{$TBB$}{thread building block}
+\newacronym{gls:loc}{$LOC$}{lines of code}
+
+\newacronym{gls:tsp}{$TSP$}{Travelling Salesman Problem}
+
+% ====================================
+
+\usepackage[inkscapeformat=png]{svg}
+
+% C/C++ programming languages
+%\lstloadlanguages{C,C++}
+
+% GLSL programming language
+%\usepackage{listings}
+%\input{glsl.tex}
+
+% Formatting for datasets.
+%\newcommand{\dataset}[1]{\textsc{#1}}
+
+% paper format
+\geometry{a4paper,left=30mm,right=20mm, top=2cm, bottom=3cm} 
+
+% todo note command
+%\usepackage[disable]{todonotes} % DISABLED
+
+% Shorthand for including bibliography information to subfiles. This way each subfile will have access to the bibliography
+%\def\subfilebib{\bibliographystyle{alphaurl}\bibliography{bibliography}}
+
+% Where all graphics to be found
+\graphicspath{ {./pictures/} }
+\DeclareGraphicsExtensions{.png,.jpg}
+
+% Easy insertion of pdf_tex
+%\newcommand\includepdftex[1] { \input{../pictures/#1.pdf_tex} }
+% Image size for half page
+%\newcommand{\halfpageimage}{0.496\textwidth}
+
+% ======== TITLE ========
+\titlehead{\centering\includegraphics[width=0.66\textwidth]{facultylogo}}
+
+\subject{Bachelor Thesis}
+\title{
+	%Analysing strength and weaknesses of parallelization libraries for Rust by exploring different ACO parallelization techniques
+	%Analyzing strength and weaknesses as well as usability of parallelization libraries for Rust by implementing different parallelization techniques for ant colony optimization
+	Evaluating Rust parallelization libraries via implementation of parallel ant colony optimization algorithms
+}
+
+\author{
+	Adrian Bremer\\
+	{\large\href{mailto:adrian.bremer@st.ovgu.de}{\nolinkurl{adrian.bremer@st.ovgu.de}}}
+}
+
+\date{\today}
+
+\publishers{
+	First Reviewer:\\
+	Prof. Dr. Michael Kuhn
+	
+	\medskip
+	
+	Second Reviewer:\\
+	M.Sc. Michael Blesel
+	
+	\medskip
+	
+	Supervisor:\\
+	M.Sc. Michael Blesel
+}
+
+\begin{document}
+
+% Undef subfilebib for main file, so there is only one bibliography when compiling the whole thesis.
+%\def\subfilebib{}
+
+% Title
+
+% turn off pagenumbering
+\pagenumbering{gobble}
+
+\maketitle
+%\cleardoublepage
+
+%Abstract
+\chapter*{Abstract}
+
+abstract...
+
+%\cleardoublepage
+
+% TOC
+\pagestyle{headings}
+\tableofcontents
+%\newpage
+
+% List of Abbreviations
+\printnoidxglossary[type=\acronymtype, title=List of Abbreviations]
+\clearpage
+
+% Make Pagenumbering available again
+\pagenumbering{arabic}
+\setcounter{page}{4} % Ignore titel page in numbering.
+
+% The Thesis itself
+% Introduction
+\chapter{Introduction}
+\label{cha:introduction}
+
+\textit{In this chapter, ...}
+
+Test \gls{gls:aco}
+
+%\section{Motivation}
+
+% \begin{figure}[ht]
+	% 	\centering
+	% 	\begin{subfigure}{0.45\textwidth}
+		% 		\centering
+		% 		\includegraphics[width=0.9\textwidth]{OVGU-INF}
+		% 		\caption{Left}
+		% 		\label{fig:left}
+		% 	\end{subfigure}
+	% 	\begin{subfigure}{0.45\textwidth}
+		% 		\centering
+		% 		\includegraphics[width=0.9\textwidth]{OVGU-INF}
+		% 		\caption{Right}
+		% 		\label{fig:right}
+		% 	\end{subfigure}
+	% 	\caption{Caption}
+	% 	\label{fig:both}
+	% \end{figure}
+
+% You can refer to the subfigures (\cref{fig:left,fig:right}) or the figure (\cref{fig:both}).
+
+%\section*{Summary}
+
+%\lipsum[2]
+
+\chapter{Background}
+\label{cha:background}
+
+\textit{In this chapter, ...}
+
+\section{Rust}
+\subsection{Rust}
+
+\subsection{Parallelization in Rust}
+
+\subsubsection{Standard Library}
+
+\subsubsection{Rayon}
+
+\subsubsection{Crossbeam}
+
+\subsubsection{Tokio}
+
+\subsubsection{Rust-SSP}
+
+Paper on Structured Stream Parallelism for Rust by Pieper et al. from 2019 \cite{bib:rust_ssp}
+
+\begin{itemize}
+	\item \gls{gls:spp} in several programming languages -> good for abstracting low-level -> target is to implement high-level API for Rust targeting \gls{gls:psp} for multi-core servers
+	\item Rust lacks parallel programming abstractions espacially for \gls{gls:psp} 
+	\item they use throughput and speedup as metrics
+	\item for data parallelism there are \textit{map} (function applied to each element) and \textit{reduce} (associative function to reduce to one value)
+	\item for \gls{gls:ssp} there are \textit{Farmer} (emitter, workers, collector) and \textit{pipeline} patterns (sequence of stages, like assembly line)
+	\item nesting and composing data parallelism and \gls{gls:ssp} is possible
+	\item \gls{gls:psp} since data is offen produced continously and irregulary -> additional challenges
+	\item Rust
+	\begin{itemize}
+		\item no garbage collection but ownership instead -> compiler can ensure many things e.g. that programs are data race free
+		\item APIs for data parallelism: \textit{Rayon} and \textit{Tokio} -> they miss abstractions for stream parallelism
+		\item designed for reliability, performance, ergonomics
+		\item struct, traits, closures (lambda fucntions) and modules as central elements
+		\item ownership and borrowing similar to RAII in C++ but simpler for the programmer -> prevents most common errors (use-after-free, data-races, ...) -> valid programms can be rejected by the compiler
+		\item only one mutable reference or immutable multiple times
+		\item pointer-types (e.g. Rc that check borrowing at runtime) and low-level-pointers and unsafe Rust exist to make code run, that otherwise would be rejected
+		\item Makros -> processed after building AST -> powerful for abstractions
+		\item Rust nice for parallelism because no data races
+	\end{itemize}
+	\item What they do in the paper?: API for \gls{gls:ssp}, runtime system for linear and non-linear pipeline patterns, experiments for performance
+	\item three walls for improvements in clock rate and \gls{gls:ilp}: power wall, \gls{gls:ilp} wall, memory wall
+	\item task distribution and synchronization as solution -> may introduce deadlocks and data races, non-deterministic -> harder to reason about
+	\item "algorithmic sceletons" by Cole (2): first high level abstractions
+	\item Related work
+	\begin{itemize}
+		\item Sydow (16): graphical programming model and runtime made to run in IntelliJ IDEA
+		\item Rayon: for data-parallelism, work-stealing threadpools, parallel iterators (easy to change existing serial Rust), no parallelism for iterators of unknown size, pipelines possible with chained map functions
+		\item Tokio: for asynchronous programming, based on futures, work stealing thread pool, for \gls{gls:psp} it uses asynchronous streams (traits Stream (stage), connect linearly, spawn futures and create channels), not \gls{gls:spp} approach because of low level control
+		\item work stealing very good in ressource usage, may have drawbacks in stream processing, because not dedicated to stages
+	\end{itemize}
+	\item memory safety, thread safety, LLVM optimizations -> make it good for HPC -> essential to build pipelines easily
+	\item principles: \gls{gls:tbb} (15), FastFlow (1), SPar (4)
+	\item avoid unsafe rust, no exposure of synchronization, task scheduling or other system related stuff, application programmers must be able to use it and choose if order of received items needs to be kept
+	\item process of parallelization
+	\begin{enumerate}
+		\item identify code regions that could run in parallel
+		\item isolate into functions with inputs and outputs defined
+		\item wrap functions using api
+		\item indentify primary input of data
+		\item should program wait for all items to be processed
+	\end{enumerate}
+	\item MAKROS: pipeline! (setup), parallel! sequential" and sequential\_ordered! (stages), post (give values to pipeline) collect (collect results) and end\_and\_wait (no value returned) to control execution, In (only takes values from stream) InOut (outputs new value for each processed item) traits to define code executed by stage (for stateless stages function or closure)
+	\item last stage has to be sequential or sequential\_ordered that receives an In trait object
+	\item In and InOut trait objects become PipelineBlock (InBlock (enqueue to work queue) and InOutBlock (also call next stage)) 
+	\item to avoid manual Boxing macros are used, that box the objects automatically (necessary to overcome rusts ownership rules)
+	\item and macros allow to define stages in intuitive order
+	\item ordering by using the tag (given by post method) and storing in ordered set
+	\item first test: 1000x1000 Mandelbrot set, each line in parallel
+	\begin{itemize}
+		\item this is data-parallelism -> can be used here too
+		\item Tokio and Rayon for reference
+		\item Rayon varies the most, but in general all are roughly equally good, \gls{gls:ssp}-Rust has the biggest speedup
+		\item \gls{gls:loc} added: Rayon (4), Tokio (14), \gls{gls:ssp}-Rust (7) -> Rayon the lowest because it follows Rust iterator design, Tokio the most comes form spawning futures and creating oneshot channels (7 \gls{gls:loc})
+	\end{itemize}
+	\item second test: stream of images and apply 6 filters with unequal load
+	\begin{itemize}
+		\item Tokio for reference, Rayon has no pipeline parallelism
+		\item to test if library can handle unequal loads in different stages
+		\item throughput roughly the same for both, \gls{gls:ssp}-Rust starts better but Tokio catches up
+		\item \gls{gls:loc} added: Tokio (68), \gls{gls:ssp}-Rust (30)
+		\item with macros for setup still 46 lines changed for Tokio -> \gls{gls:ssp}-Rust is really good for \gls{gls:psp}
+	\end{itemize}
+	\item conclusion: similar performance, but more research needed
+	\item additions: non-blocking queues, support arbitrary nesting of stream and data parallelism, more advanced techniques such as sliding window, support for other architectures
+\end{itemize}
+
+
+\section{Ant Colony Optimization (ACO)}
+\subsection{Serial ACO}
+
+\includesvg[width=0.9\textwidth]{Ants}
+
+\includesvg[width=0.9\textwidth]{Basic_Idea_ACO_MultAntsOneColony}
+
+\subsection{Parallelization Techniques}
+
+Taxonomy from \cite{bib:survey_parallel_aco}
+\begin{itemize}
+	\item parallel implementations to improve efficiency of population absed metaheuristics; side-effect: improve result quality bc new exploration pattern introduced (\textit{5181})
+	\item introduces taxanomy fpr software-based parallel ACO algorithms; Sota on parallel ACO; current trends
+	\item first idea for parallel ACO from Dorigo (39,40)
+	\item basic ACO algorithm: initial pheromone trails and heuristic values of solution components (visibility); iterate until stop condition (1. stage: concurrent construction per ant (experience via pheromone and heuristic information through visibility), 2. stage: optionally local search, 3. stage: update pheromons (evaporation and depositing new), 4. stage: best-so-far-solution is updated) (\textit{5182--5183})
+	\item see also the pseudo code at page 5183
+	\item variants (1. ant system (AS): proportional state transition rule and pheromons according to solution quality, 2. ant colony system (ACS): pheromons only in best solution deposited, 3. max-min ant system (MMAS): ACS with lower and upper limits on pheromones) (\textit{5183})
+	\item Parallel Performance metrics: speedup and \textbf{efficiency}
+	\item previous taxonomies: Janson (57): parallelized standard aco and specifically designed
+	\item taxonomy
+	\begin{itemize}
+		\item master-slave: coarse-grain (master with pheromone matrix and slaves with complete solutions); medium-grain (domain decomposition); fine-grained (slaves minimal actions -> a lot communication)
+		\item cellular model: single colony in small neighborhoods, own pheromone matrix, overlapping neighborhoods, only implementation by Pedemonte \cite{bib:cellular_aco_for_gsp}
+		\item Parallel independent runs (PIR): sequential concurrently -> no communication
+		\item multi colony: several colonies with own pheromone matrix, exchanging information periodically
+	\end{itemize}
+	\item different implicit parallelism techniques: implicit-parallel aco, distributed agent-based aco, ant based optimization, hardware-parallel aco (\textit{5185})
+	\item Dorigo (40): first suggestion for parallelization -> improve quality of search and efficiency
+	\item master-slave
+	\begin{itemize}
+		\item coarse-grain: one ant per slave (builds and evaluates single solution), master manages pheromone matrix, best-so-far etc.;
+			Li et al. (64): standard CGMSACO for quantization codebook design (4 ant on each processor and modified pheromone update rule) -> better than sequential ACS and PIR;
+			Lv et al. \cite{bib:parallel_aco_one_matrix}: using shared memory with P ant groups distributed over P processors;
+			multithreading e.g. from Tsutsui and Fujimoto (97): asynchronous implementation gave superlinear speedup;
+			(some examples for GPUs)
+		\item medium-grain: designed for grid environment, master splits problem in clusters -> slaves find partial solutions for each cluster using independent ant groups and non-overlapping pheromone matrices, master builds complete solution from partial ones
+			(36): improved work from (38) D-ant, outperformed others in VRP
+		\item fine-grain: slaves send each new component to master -> lot of communication -> poor scaling behaviour
+			very first aco parallelization from Bolondi and Bodanza (14)
+	\end{itemize}
+	conclusion: \textbf{coarse-grain is easy, has good scalability and used by a lot of people}
+	\item cellular model: single implementation by Pedemonte and Cancela (78) -> high efficiency but quality deteriorated (\textit{5188})
+	\item PIR: really high efficiency and good quality
+		Stützle (90): PIR for MMAS with local search for TSP;
+		Alba (4): compared PIR, Multi Colony and coarse-grain for MTTP;
+		(5): communication finds better solutions, but PIR has better efficiency;
+		conclusion: \textbf{PIR has really good efficiency, but solution quality often similar to sequential ACO and frequently outperformed by communication models}
+	\item Multicolony: optains superior results and simple for clusters;
+		Janson et al. (57): studied communication frequency and topology; 
+		\textbf{Michel and Mittendorf (73,74): became standard}, synchronous, structured neighborhood, \textbf{fixed communication frequency, sharing best-so-far solution};
+		Middendorf (75): 4 exchange strategies studied, best was \textbf{uni-directional ring with set exchange frequency};
+		Piriyakumar and Levi (82): they used several metrics (\textbf{cost of best solution, total computing time, single processor time, rates between communication and idle times, total computation time});
+		Chu and Zomaya (26): used \textbf{number of CPU ticks as a metric}, again circular exchange was best;
+		Xiong et al. (100): used MMAS, efficiency dropped for more than 8 nodes;
+		better than PIR and sequential ACO, increasing number of colonies not always good for solution quality, sometimes low speedup (\textit{5190});
+		adaptive multicolony found better results, but at cost of larger execution time;
+		Chen at al. (22): each colony dynamically determines destination colony -> keeps diversity;
+		Ellabib et al. (46): MACS -> sharing solutions through exchange module -> encapsulates communication issues and many topologies easy to implement / change -> star was best here;
+		Manfrin et al. \cite{bib:parallel_aco_for_tsp}: in-depth analysis of parallel ACOs for TSP -> \textbf{multicolony MMAS identified to be the best, better results when reducing frequency of communication};
+		Lucka and Piecka (69): multicore architecture, \textbf{one thread for each colony};
+		more colonies reduce time required to find optimal solution, exchange frequency affects too;
+		\textbf{conclusion}: increasing communication frequency emphasizes exploiting good solutions (good for problems of increasing size), but could have negative impact on efficiency
+	\item hybrid models: e.g. Queen Ant strategy, not important here
+	\item other problems for ACO: Vehicle Routing Problem (VRP), standard cancer dataset, vector quantization codebook design, Target assignment problem, Orienteering problem (OP), Minimum Tardy Task problem (MTTP), problems in network routing and design, quadratic assignment problem (QAP)
+	\item Analysis
+	\begin{itemize}
+		\item computational efficiency: coarse-grain and multicolony, \textbf{especially MC has good scalability} and easy for multiple computing platforms;
+			\textbf{speedup of coarse-grain might deteriorate with a lot of slaves} because the master gets too much communication;
+			medium-grain is novel approach, good for very large instances that would otherwise not be doable because of memory, acceptable speedup in clusters, good speedup in grid environments;
+			\textbf{PIR is best in terms of efficiency};
+			cellular model potential in modern GPUs etc., asynchronous communication suggested
+		\item quality of results: coarse-grain, fine-grain and PIR similar to sequential because no other algorithmic behaviour is introduced (\textit{5193});
+			\textbf{MC is superior bc of multiple search mechanism and improved diversity and handling large problem instances};
+			Twomey et al. (98): studied affect of communication -> preventing high communication promotes exploration what in turn improves the results;
+			cellular model needs further study, the one implementation showed slight deterioration
+	\end{itemize}
+	conclusion: MC is best choice, coarse-grain is robust, PIR is simple and cellular not consolidated yet
+	\item software: no one framework, only exception is \textbf{MALLBA library (6)}, C and C++ most used, clusters, multiprocessors and multicore most often used
+\end{itemize}
+
+In-depth analysis \cite{bib:parallel_aco_for_tsp} of different models for ACO (\textit{reference 71 in \cite{bib:survey_parallel_aco}})
+
+\begin{itemize}
+	\item given fixed time increase solution quality OR given fixed quality decrease time needed
+	\item clusters quite cheap compared to n-times faster processor -> island model really good for that
+	\item solutions, pheromone-matrices or parameters have been tested for exchange
+	\item (6): exchange of best-so-far and elite solutions produces best quality, while exchange of pheromone matrices to poor quality
+	\item \textbf{implementation}: synchronous and asynchronous, exchange of best-so-far every r iterations after initial period of solitary, \textbf{basis is MMAS based on ACOTSP code} (\url{http://www.aco-metaheuristic.org/aco-code/public-software.html});
+		expanded by quadrant nearest neighbor list and removed pheromone re-initialization for easier parallelization, use only best-so-far pheromone update and 3-opt local search;
+		colony injects in his solution-pool if received solution is better than its own current best
+	\item \textbf{topologies}: Fully-connected (one colony is master, collects all best-so-fars and broadcasts best to all);
+		replace-worst (master sends identifier of worst colony to best colony -> best colony sends to worst);
+		hypercube (colonies on hypercube, sending only to neighbors);
+		uni-directional ring (only sending to successor);
+		Parallel Independent Runs (same sequential MMAS concurrently executed with different random seeds, result is best of the k runs)
+	\item k=8 colonies with 25 ants each, exchange every 25 iterations except for first 100
+	\item TSPLIB \cite{bib:tsplib} with termination based on runtime
+	\item sequential for reference (SEQ: overall wall-clock (k-times of a parallel), SEQ2: same wall-clock)
+	\item same parameters for MMAS as proposed in \cite{bib:mmas} except for re-initialization and best-so-far update
+	\item for comparison: normalize distance to optimum with optimum
+	\item \textbf{results}: all parallel better than sequential except for synchronous fully-connected, PIR the best and replace-worst, hypercube, ring about equally good, but ring the simplest;
+		run-times rather high -> PIR can profit;
+		when reducing run-time PIR best under the parallel models, but now replace worst and hyper cube after that;
+		for quite small run times SEQ is the best (but it still runs k-times the others in reality)
+	\item communication too frequent -> reducing to n/4 iterations except for first n/2 iterations where n is problem size -> really positive impact (almost as good as PIR)
+	\item better than PIR maybe with restarting feature or communication schemes that prevent early convergence
+	\item \textbf{do statistical tests!!! e.g. Wilcoxon rank sum}
+\end{itemize}
+
+\textbf{original article for \gls{gls:mmas} \cite{bib:mmas} (8 in \cite{bib:parallel_aco_for_tsp})}
+
+\begin{itemize}
+	\item first ACO algorithm was Ant System (promising but rather poor on larger instances) -> algorithmic variants often using greedier search (stronger exploitation of good solutions found)
+	\item \gls{gls:mmas} allows only best solution (iteration or global best, but iteration best seems to work better, or hybrid approach) to drop pheromone, upper limit to avoid permature stagnation, lower limit for influencing exploration, optionally local search
+	\item \gls{gls:aco}: solution components to construct solution -> deposit pheromone on used components -> better components are used more and have higher pheromone values
+	\item \gls{gls:tsp}: distance matrix $d_{ij}$, visiting every node excatly once in closed tour, m ants placed on random start cities, local heuristic information $\mu_{ij} = d_{ij}$ and pheromone trail from previous iterations (this is the global information)
+	\item equation: 2 on page 892 -> parameters $\alpha and \beta$ to control influence of pheromone and heuristic
+	\item update: evaporation, deposit new pheromone on visited arcs (here: only the (iteration)-best ant) -> equation 3
+	\item amount of dropped pheromone = 1 / L where L is the tour length -> shorter tours more pheromone
+	\item \textit{\textbf{improvements over ant system}}
+	\begin{description}
+		\item[elitist Ant System] reinforce the global best solution by adding $\frac{e}{f(s^{gb})}$ where e is number of elitist ants
+		\item[Ant Colony System] only one ant is allowed to update trails
+		\item[rank-based Ant System] fixed number of ants can update, but they are ordered by their fitness
+	\end{description}
+ 	\item[stagnation:] all ants follow the same path over and over so that better solutions can't be found
+ 	\item ...there comes a search space analysis... -> in TSP around good solutions there are other good solutions -> exploration a bit less important than for example in QAP where it is quite discrete -> for ACO: reinforcing better solutions needs to be possible to find global optima; if no such correlation, ACO can't be used
+ 	\item \gls{gls:mmas}
+ 	\begin{itemize}
+ 		\item[goal:] combine improved exploitation with avoiding early stagnation
+ 		\item[key aspects:] (1) only one single ant adds pheromone (\textbf{iteration-best} or gloabl-best or hybrid) (2) to avoid stagnation pheromons have lower and upper limit (3) initialize trails to $t_{max}$ for higher exploration since relative differences in first iterations are low due to high absolute values
+ 		\item iteration vs gloabl best -> choice how search history is exploited -> best strategy is to increase frequency of using global-best solution
+ 		\item avoid stagnation by changing the probabilities -> can be done via pheromone trails -> limits prevent from being too extreme
+ 		\item[additionally:] if $t_{min} > 0$ and $\mu_{ij} < \infty$ then choosing specific solution component is never zero
+ 		\item has converged if for each choice point one component has $t_{max}$ and all others have $t_{min}$
+ 		\item maximum possible pheromone trail asymptotically bounded -> $t_{max}$ is actually a dynamic value -> updated when new gloabl best solution is found: $t_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}$
+ 		\item for minimum trail limit we can observe probability for constructing best solution when it has converged -> $t_{min} = \frac{t_{max} (1 - \sqrt[n]{p_{best}})}{(avg - 1) \sqrt[n]{p_{best}}}$ where avg = n/2
+ 		\item[->] if $p_{best} = 1$ then $t_{min} = 0$; if too small maybe $t_{min} > t_{max}$ in which case $t_{min} = t_{max}$ -> only heuristic information is used 
+ 		\item $p_{best}$ relates directly to exploration
+ 		\item[parameters:] $\beta = 2, \alpha = 1, m = n, \rho = 0.98$ (but $\rho = 0.9$ converges way faster and final solution quality is almost equal), iteration-best ant, $p_{best} = 0.05$ and start by randomly chosen city where candidate lists of length 20 are used (\textit{decreases amount of pheromone update done to O(n) instead of O(n²)}) -> contain nearest neighbors ordered according to nondecreasing distances
+ 		\item if all items of candidate list have been visited, choose deterministically remaining city that has highest probability
+ 		\item average solution quality is better when lower trail limits are used (so if $t_{min} > 0$) -> needs to be higher for bigger instances
+ 		\item iteration-best with limits is the best performing variant
+ 		\item \gls{gls:pts} is used to decrease relative differences in pheromones -> increase exploration; is done when close to converged (\textit{average branching factor}): $t_{ij}(t) := t_{ij}(t) + \delta (t_{max}(t) - t_{ij}(t))$ -> $\delta = 0$ \gls{gls:pts} switched of, $\delta < 1$ weaken relative differences, $\delta = 1$ reinitialization
+ 	\end{itemize}
+	 \item[experiments:] \textit{ceteris paribus} was used -> vary only one parameter
+	 \item schedule for using $s^{gb}$ instead of $s^{ib}$: first 25 iterations nothing, every 5 for 25 to 75, every 3 for 75 to 125, every 2 for 125 to 250, and every 1 for over 250
+	 \item parameters for this: $m = 25, \rho = 0.8, \alpha = 1, \beta = 2, t_{min} = t_{max} / 2n$ (roughly $p_{best} = 0.005$) and candidate lists of 20, and using reinitialization ($\delta = 1$) when 50 iterations no improvements
+	 \item local search performs way better and has lower computation time
+	 \item using reinitialization vs using it not has little influence... no reinitialization is even a bit better
+	 \item[conclusion:] e.g. adaptive parameters may make this even robuster
+\end{itemize}
+
+\subsubsection{Parallel Independent Runs}
+
+\includesvg[width=0.9\textwidth]{PIR_Idea}
+
+one ant/colony per process, no communication, at the end: best solution is taken
+
+\subsubsection{Island Model}
+
+\includesvg[width=0.9\textwidth]{Island_Idea}
+
+one colony per process, one pheromone matrix per colony, different communication topologies (uni-directional ring pops up the most for a really good topology), not too much communication (less is more)\\
+per colony there can be multiple ants 
+
+\gls{gls:mmas} is the best found version, but Hypercube Framework that was used in \cite{bib:cellular_aco_for_gsp} also nice and builds on \gls{gls:mmas}
+
+\subsubsection{Server/Client Models}
+
+different flavours: coarse, medium and fine-grained\\
+coarse-grained easiest to implement and quite effective and robust
+
+coarse-grain: one master and N slaves, master holds pheromone matrix and best-so-far, slaves produce complete solutions and communicate it to master
+
+\includesvg[width=0.9\textwidth]{CoarseGrainMasterSlave_Idea}
+
+\textbf{\textit{coarse-grain by using shared memory as an implicit master}} \cite{bib:parallel_aco_one_matrix} (\textit{a bit hard to understand sometimes bc written weird})
+\begin{itemize}
+	\item also distinguishes coarse-grain and fine-grain -> says that coarse-grain works much better -> fits to \cite{bib:survey_parallel_aco} 
+	\item to reduce communication they follow \gls{gls:papi} -> after fixed number of iterations multi-colony exchanges pheromone
+	\item also talks about PIR from Stützle (3) ((90) in \cite{bib:survey_parallel_aco})
+	\item Talbi et al.: Master-slave  where master collects solutions from parallel colonies and broadcasts update information
+	\item in all previous works: each colony has own pheromone matrix
+	\item[approach:] p ant colonies run on p processors with same pheromone matrix
+	\item \textbf{on \gls{gls:mmas}}: each colony on one thread; 
+		after getting feasible solution, colony updates common matrix (-> synchronize with other colonies);
+		\textbf{master thread} for initialization;
+		all colonies have same parameter settigns as in \gls{gls:mmas} (but not necessary);
+		each search thread updates matrix each iteration once -> ideal: update speed of pheromones is p-times the sequential version;
+		3-opt local search is used (like in \gls{gls:mmas})
+	\item alternative pheromone update: pheromone update thread, colony-best-so-far, colony-iteration-best;
+		iteration-best will be responsible for update;
+		following a schedule the global-best will be used for update -> follows original \gls{gls:mmas}
+	\item for evaporation: use of adjacency lists -> only evaporate on nearer adjacent edges of the nodes of colony-best-so-far -> avoid unnecessary evaporation (\textbf{try this out, what's the difference})
+	\item use of $t_{min} = t_{max} / 2n$ but $t_{max} = 1/(\rho L_{cb})$ where $\rho$ is the evaporation factor
+	\item use of re-initialization -> record best-so-far when one colony has converged, re-initialize colony-best-so-far and matrix; if other colonies finish but have worse best result than global-best, \textit{restart by updating new inital pheromone value produced by other colonies}
+	\item \textbf{PACS} (parallelizing \gls{gls:acs} with their idea) (ants update pheromones while they explore (like in reality)) and \textbf{Hybrid} between PACS and PMMAS, but those are a bit weird and don't seem to work so well
+	\item[experiments:] focus on solution quality in fixed amount of time;
+		used only two colonies bc they had only 2 processors...;
+		quite large instances;
+		PMMAS better on large scale, for smaller MMAS was best;
+		\textbf{memory sense task (10)} (something with superlinear speedup...);
+		they have no clue why this is better, but think it's because of their strategy
+	\item they lock the whole matrix -> improvements
+\end{itemize}
+
+\subsubsection{Cellular Model}
+
+\includesvg[width=0.9\textwidth]{Cellular_Idea}
+
+one ant per cell, a cell has a neighborhood e.g. Moore neighborhood, each neighborhood / cell has a pheromone matrix, used by ant in center, each neighborhood takes best solution in neighborhood to update matrix -> indirect solution propagation\\
+parallelization via splitting the grid in regions and one region per process -> exchange on edge cells
+
+-> probably bad for large instances bc of memory... (we have a lot of matrices)
+
+first proposal of cellular \gls{gls:aco} by \cite{bib:cellular_aco_for_gsp}
+
+\begin{itemize}
+	\item parallelized metaheuristics have emerged because existing algorithms and even sequential metaheuristics are too slow or not capable to solve large instances
+	\item Generalised Steiner Problem (GSP): find minimal cost subnetwork that satisfies connectivity requirements
+	\item describes sequential ACO again (page 4, section 3.1)
+	\item \textbf{Hypercube-Framework for ACO} (Blum and Dorigo (2004)): pheromone trails have scaled values between 0 and 1, usually applied to \gls{gls:mmas} -> ${\theta}_{min}$ and ${\theta}_{max}$ don't need to be recalculated bc a priori 0 and 1;
+		rule to add components to partial solutions (page 5, equation 1);
+		initalize pheromone trails with 0.5
+	\item \textbf{Janson et al. (2005)}: aspects when designing multicolony ACO
+	\item \textbf{cellular ACO}: cellular well known in Evolutionary Algorithms
+	\begin{itemize}
+		\item single population structured in neighborhoods each with own pheromone matrix
+		\item each ant in cell in toroidal grid and belongs to several neighborhoods
+		\item pheromone update considers only best solution in neighborhood
+		\item each ant considers pheromone matrix from neighborhood where it occupies center cell for solution building process
+		\item best solution of neighborhood affects pheromone matrix used to construct solutions -> not directly solutions themselves;
+			-> a bit like multicolony on hypercube where each colony consists of one ant;
+			-> the grid is the communication topology
+		\item Von neumann neighborhood or moore neighborhood -> both quite similar so Von Neumann was used more bc easier
+		\item each process has group of continous cells -> builds solutions -> in cells of edges send data to neighboring processes
+		\item \textbf{my thought}: parallelize cellular ACO itself -> so kind of PIR and after each iteration neighborhood update is performed
+		\item \textbf{parameters}: $\alpha = 5, \beta = 5, \rho = 0.1, {\theta}_{init} = 0.5$ (see also Pedemonte (2009))
+		\item e.g. 60 ants distributed on 6x10 grid; parallel split in 6x5, 2x10 or 3x5 for 2, 3 and 4 processors
+		\item local search leads to better solution quality, but way higher execution times
+		\item efficiency without local search close to 1 and sometimes a bit above; with local search degredation with 4 processors
+		\item 100 iterations was good for a specific GSP instance
+	\end{itemize}
+	\item \textbf{ideas for further improvement}: 1. sent solution to neighbors and replace if inferior OR consider more information (\textit{this is probably worse bc many other studies found that communicating less improves performance bc exploration is promoted}); 2. allow asynchronous communication; 3. apply to TSP or QAP to validate generality
+\end{itemize}
+
+
+\section{Metrics}
+
+\subsection{Literature}
+
+for comparing \gls{gls:aco} parallelization techniques
+\begin{itemize}
+	\item speedup \& efficiency \cite{bib:survey_parallel_aco}
+	\item solution quality
+	\item two possibilities: achieve less execution time for equal solution quality OR achieve higher quality in same time/number of iterations \cite{bib:parallel_aco_for_tsp}
+\end{itemize}
+
+for comparing Rust's parallelization libraries
+\begin{itemize}
+	\item peer-reviews/popularity -> based on this: Rayon and Tokio, a bit of Crossbeam
+	\item \url{https://crates.io/crates} -> Tokio on place 79, crossbeam-utils on place 78, Rayon on place 195, Rust-SSP for now not on crates.io (checked on 23.10.2024) 
+	\item \url{https://lib.rs/std} -> Tokio on place 7, Rayon on place 41, crossbeam-channel on place 89
+	\item \textbf{TODO}
+\end{itemize}
+
+
+\subsection{Own thoughts}
+
+for comparing \gls{gls:aco} parallelization techniques
+\begin{itemize}
+	\item quality of the solution
+	\item convergence speed
+	\item needed amount of memory
+	\item amount of communication (e.g. measured in number of sends and receives)
+	\item number of executed operations (because execution time depends on so much factors)
+	\item execution time OR amount CPU was running 
+\end{itemize}
+
+for comparing Rust's parallelization libraries
+\begin{itemize}
+	\item lines of code
+	\item lines of code that were needed to be changed
+	\item performance comparison based on the stuff for comparing parallelization techniques
+\end{itemize}
+
+
+% \section{Citations}
+
+% You can comfortably reference literature~\cite{DBLP:journals/superfri/DuweLMSF0B020} or websites~\cite{WWW:ParCIO-Blog}.\footnote{This is a footnote.}
+% BibTeX entries for a large number of publications can be found at \url{https://dblp.org/}.
+
+% \section{Tables}
+
+% \begin{table}[ht]
+	% 	\centering
+	% 	\begin{tabular}{|l|c|r|}
+		% 		\hline
+		% 		\textbf{Header 1} & \textbf{Header 2} & \textbf{Header 3} \\
+		% 		\hline
+		% 		\hline
+		% 		Row 1 & Row 1 & Row 1 \\
+		% 		Row 2 & Row 2 & Row 2 \\
+		% 		\hline
+		% 	\end{tabular}
+	% 	\caption{Caption}
+	% 	\label{tab:table}
+	% \end{table}
+
+% You can also refer to tables (\cref{tab:table}).
+
+% \section{Math}
+
+% \[
+% 	E = m c^2
+% \]
+
+% \section*{Summary}
+
+% \lipsum[2]
+
+\chapter{Methodology}
+\label{cha:methodology}
+
+acotsp code (\cite{bib:acotsp_implementation}) has implementations for MMAS, ACS, ...
+
+made my own version in Rust, but it is totally different in the parameters
+
+now: looking at the MMAS implementation there -> \textbf{TODO}
+
+\section{Analyzing Algorithms and Libraries}
+
+\textbf{TODO}: analysing the algorithms and libraries -> what is best suited for what and so on
+
+
+\chapter{Evaluation}
+\label{cha:evaluation}
+
+\textit{In this chapter, ...}
+
+% \section{Listings}
+
+% \begin{lstlisting}[caption=Caption,label=lst:hello-world]
+	% printf("Hello world!\n");
+	
+	% // Comment
+	% for (int i = 0; i < m; i++) {
+		% 	for (int j = 0; j < n; j++) {
+			% 		sum += 'a';
+			% 	}
+		% }
+	% \end{lstlisting}
+
+% You can also refer to listings (\cref{lst:hello-world}).
+
+% \section*{Summary}
+
+% \lipsum[2]
+
+\chapter{Conclusion}
+\label{cha:conclusion}
+
+\textit{In this chapter, ...}
+
+% \section{Todos}
+
+% \todo[inline]{FIXME}
+
+% \lipsum[1-2]
+% \todo{FIXME: remove this}
+
+% \section*{Summary}
+
+% \lipsum[2]
+
+\bibliographystyle{plainnat}
+\bibliography{thesis}
+
+% \backmatter
+
+\appendix
+\pagenumbering{Roman}
+
+\chapter{Appendix}
+\label{cha:appendix}
+
+\begin{lstlisting}[caption=Caption]
+	printf("Hello world!\n");
+	
+	// Comment
+	for (int i = 0; i < m; i++) {
+		for (int j = 0; j < n; j++) {
+			sum += 'a';
+		}
+	}
+\end{lstlisting}
+
+
+\chapter{Statement of Authorship}
+
+I herewith assure that I wrote the present thesis independently, that the thesis has not been partially or fully submitted as graded academic work and that I have used no other means than the ones indicated.
+I have indicated all parts of the work in which sources are used according to their wording or to their meaning.
+
+I am aware of the fact that violations of copyright can lead to injunctive relief and claims for damages of the author as well as a penalty by the law enforcement agency.
+
+\bigskip
+
+Magdeburg, \today
+
+\bigskip
+\bigskip
+
+\rule{0.5\textwidth}{0.5pt}\\
+\hspace*{0.25em}Signature
+
+
+%\newcommand{\doublesignature}[3]{%
+%	\parbox{\textwidth}{
+%		\parbox{7cm}{
+%			%\centering
+%			\rule{6cm}{1pt}\\
+%			#1 
+%		}
+%		\hfill
+%		\parbox{7cm}{
+%			%\centering
+%			\rule{6cm}{1pt}\\
+%			#2
+%		}
+%	}
+%}
+
+%Statement of Authership
+%\addchap{Selbstständigkeitserklärung}
+%
+%% ATTENTION: Here are some manual word breaks.
+%
+%Hiermit erkläre ich, dass ich die vorliegende Arbeit selbstständig und außschließlich unter Verwendung der angegebenen Literatur und Hilfsmittel angefertigt habe.\\
+%Die aus fremden Quellen direkt oder indirekt übernommenen Stellen sind als solche kenntlich gemacht.\\
+%
+%Die Arbeit wurde bisher in gleicher oder ähnlicher Form weder einer anderen Prüfungsbehörde vorgelegt oder noch anderweitig veröffentlicht.
+%\vspace{100pt}
+%
+%\doublesignature{Unterschrift}{Datum}
+%
+%\newpage
+
+% List of figures. Quite useless I think atm, but maybe I'll come back to it. Note that currently there are no short captions - it is possible to define both short and long captions.
+%\listoffigures
+
+\end{document}
