@@ -155,11 +155,9 @@ pub fn seq_mmas(
 
     // calculate original pheromone range
     // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
-    let mut tmax = 1.0/((1.0 - evaporation) * nn_tour(problem) as f64);
-    // let two_n = (2*n) as f64;
-    // let mut tmin = tmax / two_n;
-    let p_x = f64::exp(f64::ln(0.05) / n as f64);
-    let mut tmin = tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f64);
+    let mut tmax = 1f64;
+    let mut tmin = 0f64;
+    update_tmin_tmax(n, len_candidate_list, nn_tour(problem), evaporation, &mut tmin, &mut tmax);
 
     // initalize with t_max
     let mut pheromones = UpperRowMatrix::<f64>::init(tmax, n);

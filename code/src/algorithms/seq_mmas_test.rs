@@ -189,7 +189,7 @@ pub fn test_seq_mmas_early_stopping() {
     let t3 = SystemTime::now();
     println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
     let mut data = vec![];
-    let early = 50usize;
+    let early = 100usize;
     let (_, cost) = seq_mmas(1000, &problem, 16, 2.0, 1.0, default_schedule, 0.98, 16, Some(&mut data), Some(early)).expect("Error during seq_mmas");
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs, found {}, optimal {}", t4.duration_since(t3).unwrap().as_micros(), cost, 6859);
