@@ -2,11 +2,256 @@ pub mod data_structures;
 pub mod algorithms;
 pub mod tsplib_test;
 
-use algorithms::{seq_mmas_test::*, sequential_mmas::check_bounds};
-use tsplib_test::tsplib_test::*;
+use core::panic;
+use std::{env, time::SystemTime};
 
+use algorithms::{seq_mmas_test::*, sequential_mmas::*};
+use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
+
+const DEF_ITER: usize = 1000;
+const DEF_ALPHA: f64 = 2.0;
+const DEF_BETA: f64 = 1.0;
+const DEF_ANTS: usize = 20;
+const DEF_SCHEDULE: usize = 0;
+const DEF_EVAP: f64 = 0.9;
+const DEF_CANDIDATES: usize = 20;
+const DEF_CALLBACK: bool = false;
+const DEF_EARLYSTOP: usize = 0;
 
 fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() < 2 || args.iter().any(|x| x == "-h" || x == "-?" || x == "--help") {
+        print_help();
+    } 
+    else if args.iter().any(|x| x == "-t" || x == "--test") {
+        test_main();
+    }
+    else {
+        let mut iterations = DEF_ITER;
+        let mut alpha = DEF_ALPHA;
+        let mut beta = DEF_BETA;
+        let mut num_ants = DEF_ANTS;
+        let mut schedule_idx = DEF_SCHEDULE;
+        let mut evaporation = DEF_EVAP;
+        let mut num_candidates = DEF_CANDIDATES;
+        let mut use_callback = DEF_CALLBACK;
+        let mut use_early_stopping = DEF_EARLYSTOP;
+
+        let mut i = 1usize;
+        while i < args.len() {
+            if ! args[i].starts_with("-") {
+                // assume it's the instance name & start_seq_mmas
+                let schedule = match schedule_idx {
+                    SCHEDULE_DEFAULT => default_schedule,
+                    SCHEDULE_ONLY_ITERBEST => schedule_use_only_iteration_best,
+                    _ => panic!("You have not given a valid idx for the schedule that should be used!"),
+                };
+
+                let mut times = vec![];
+
+                times.push(SystemTime::now());
+                let instance = match tsplib::read(&args[i]) {
+                    Ok(i) => i,
+                    Err(e) => panic!("Error while reading the TSPLIB instance: {}", e),
+                };
+
+                times.push(SystemTime::now());
+                let problem = match matrix_from_tsplib_instance(&instance) {
+                    Ok(p) => p,
+                    Err(e) => panic!("Error while converting the instance '{}' to an UpperRowMatrix: {}", instance.name, e),
+                };
+
+                let mut v = vec![];
+                let callback = if use_callback {Some(&mut v)} else {None};
+                let early_stop = if use_early_stopping == 0 {None} else {Some(use_early_stopping)};
+
+                // execute seq_mmas
+                times.push(SystemTime::now());
+                let (tour, cost) = match seq_mmas(
+                    iterations, 
+                    &problem, 
+                    num_ants, 
+                    alpha, 
+                    beta, 
+                    schedule, 
+                    evaporation, 
+                    num_candidates, 
+                    callback, 
+                    early_stop
+                ) {
+                    Ok(r) => r,
+                    Err(e) => panic!("Error while executing seq_mmas: {}", e),
+                };
+                times.push(SystemTime::now());
+
+                // print results and stats
+                print_results_and_stats(iterations, use_early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, &instance.name, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                // finish program
+                return;
+
+            } else {
+                // PARAMETERS
+                // -  -i <n>, --iterations=<n>     specify the number of iterations (default: {DEF_ITER})
+                // -  -a <x>, --alpha=<x>          specify the influence of pheromone (default: {DEF_ALPHA})
+                // -  -b <x>, --beta=<x>           specify the influence of the heuristic (default: {DEF_BETA})
+                // -  -n <n>, --ants=<n>           specify the number of ants that should be used (default: {DEF_ANTS})
+                // -  -s <n>, --schedule=<n>       specify index of which schedule to execute (default: {DEF_SCHEDULE})
+                //                                 options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
+                // -  -e <x>, --evaporation=<x>    specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
+                // -  -l <n>, --candidates=<n>     specify the length of the candidate_list (default: {DEF_CANDIDATES})
+                // -  -c <b>, --callback=<b>       specify if callback should be used (default: {DEF_CALLBACK})
+                // -  -q <n>, --earlystop=<n>      specify if early stopping should be used (default: {DEF_EARLYSTOP})
+                //                                 note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
+                let matched = match args[i].as_str() {
+                    "-i" => {
+                        iterations = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&iterations) ,e),
+                        };
+                        true
+                    },
+                    "-a" => {
+                        alpha = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-a' as {}: {}",get_type_name_of(&alpha) ,e),
+                        };
+                        true
+                    },
+                    "-b" => {
+                        beta = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-b' as {}: {}",get_type_name_of(&beta) ,e),
+                        };
+                        true
+                    },
+                    "-n" => {
+                        num_ants = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&num_ants) ,e),
+                        };
+                        true
+                    },
+                    "-s" => {
+                        schedule_idx = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&schedule_idx) ,e),
+                        };
+                        true
+                    },
+                    "-e" => {
+                        evaporation = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&evaporation) ,e),
+                        };
+                        true
+                    },
+                    "-l" => {
+                        num_candidates = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&num_candidates) ,e),
+                        };
+                        true
+                    },
+                    "-c" => {
+                        use_callback = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&evaporation) ,e),
+                        };
+                        true
+                    },
+                    "-q" => {
+                        use_early_stopping = match args[i+1].parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&use_early_stopping) ,e),
+                        };
+                        true
+                    },
+                    _ => false,
+                };
+                if matched {
+                    i += 1; // increment because we needed args[i+1]
+                } else {
+                    if args[i].starts_with("--iterations=") {
+                        iterations = match args[i].replace("--iterations=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&iterations) ,e),
+                        };
+                    } else if args[i].starts_with("--alpha=") {
+                        alpha = match args[i].replace("--alpha=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&alpha) ,e),
+                        };
+                    } else if args[i].starts_with("--beta=") {
+                        beta = match args[i].replace("--beta=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&beta) ,e),
+                        };
+                    } else if args[i].starts_with("--ants=") {
+                        num_ants = match args[i].replace("--ants=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&num_ants) ,e),
+                        };
+                    } else if args[i].starts_with("--schedule=") {
+                        schedule_idx = match args[i].replace("--schedule=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&schedule_idx) ,e),
+                        };
+                    } else if args[i].starts_with("--evaporation=") {
+                        evaporation = match args[i].replace("--evaporation=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&evaporation) ,e),
+                        };
+                    } else if args[i].starts_with("--candidates=") {
+                        num_candidates = match args[i].replace("--candidates=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&num_candidates) ,e),
+                        };
+                    } else if args[i].starts_with("--callback=") {
+                        use_callback = match args[i].replace("--callback=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&use_callback) ,e),
+                        };
+                    } else if args[i].starts_with("--earlystop=") {
+                        use_early_stopping = match args[i].replace("--earlystop=", "").parse(){
+                            Ok(i) => i,
+                            Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&use_early_stopping) ,e),
+                        };
+                    } else {
+                        panic!("No expected option matched {}. argument: {}", i, args[i]);
+                    }
+                }
+            }
+            i += 1;
+        }
+        // only reachable if no name was given for a tsp instance
+        eprintln!("You haven't given a path to a TSPLIB instance that should be loaded!
+        ");
+        print_help();
+    }
+}
+
+fn print_help() {
+    eprintln!(
+"usage of 'rust_parall_via_aco <-h | -? | --help | -t | --test | [options] <name>>'
+
+    -  <name>                       the path to the tsplib instance that you want to load
+    -  -h, -?, --help               display this help page   (other options get ignored)
+    -  -t, --test                   execute test_main        (other options get ignored)
+    -  -i <n>, --iterations=<n>     specify the number of iterations (default: {DEF_ITER})
+    -  -a <x>, --alpha=<x>          specify the influence of pheromone (default: {DEF_ALPHA})
+    -  -b <x>, --beta=<x>           specify the influence of the heuristic (default: {DEF_BETA})
+    -  -n <n>, --ants=<n>           specify the number of ants that should be used (default: {DEF_ANTS})
+    -  -s <n>, --schedule=<n>       specify index of which schedule to execute (default: {DEF_SCHEDULE})
+                                    options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
+    -  -e <x>, --evaporation=<x>    specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
+    -  -l <n>, --candidates=<n>     specify the length of the candidate_list (default: {DEF_CANDIDATES})
+    -  -c <b>, --callback=<b>       specify if callback should be used (default: {DEF_CALLBACK})
+    -  -q <n>, --earlystop=<n>      specify if early stopping should be used (default: {DEF_EARLYSTOP})
+                                    note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
+    );
+}
+
+fn test_main() {
     // tsplib_test1();
     // tsplib_converter_test1();
     // tsplib_all_valid_instances();
@@ -30,4 +275,58 @@ fn main() {
     // println!("{}", tmin);
 
     test_seq_mmas_early_stopping();
+}
+
+fn get_type_name_of<T>(_: &T) -> &'static str {
+    std::any::type_name::<T>()
+}
+
+fn print_results_and_stats(
+    max_iterations: usize, 
+    early_stopping: usize, 
+    alpha: f64, 
+    beta: f64, 
+    num_ants: usize, 
+    schedule_idx: usize, 
+    evaporation: f64, 
+    num_candidates: usize, 
+    instance_name: &str,
+    best_tour: &Vec<usize>,
+    best_cost: usize,
+    times: &Vec<SystemTime>,
+    callback_stats: Option<&Vec<(f64, f64, usize, usize)>>,
+) {
+    println!(
+"PARAMETERS:
+max_iter,{}
+early_stop,{}
+alpha,{}
+beta,{}
+num_ants,{}
+schedule_idx,{}
+evaporation,{}
+num_candidates,{}
+
+INFO:
+instance,{}
+tour,\"{:?}\"
+cost,{}
+
+STATS:
+read,{},µs
+convert,{},µs
+seq_mmas,{},µs
+
+CALLBACK:", max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance_name, best_tour, best_cost,
+    times[1].duration_since(times[0]).unwrap().as_micros(), times[2].duration_since(times[1]).unwrap().as_micros(), times[3].duration_since(times[2]).unwrap().as_micros()
+    );
+    if let Some(v) = callback_stats {
+        println!("iteration,tmin,tmax,global_best,iter_best");
+        for (i,(tmin,tmax,global_best,iter_best)) in v.iter().enumerate() {
+            println!("{},{},{},{},{}", i,*tmin,*tmax,*global_best,*iter_best);
+        }
+    } else {
+        println!("None");
+    }
+    
 }

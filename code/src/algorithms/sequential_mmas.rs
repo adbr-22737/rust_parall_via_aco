@@ -4,6 +4,8 @@ use rand::{seq::SliceRandom, thread_rng, Rng};
 
 use crate::data_structures::upper_row_matrix::UpperRowMatrix;
 
+pub const SCHEDULE_DEFAULT:usize = 0;
+pub const SCHEDULE_ONLY_ITERBEST: usize = 1;
 
 pub fn schedule_use_only_iteration_best(_: usize) -> bool {
     false
@@ -62,9 +64,6 @@ pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
     let n = problem.dim();
     let start = rng.gen_range(0..n);
 
-    let mut nearest_d = usize::MAX;
-    let mut nearest_neighbor = 0usize;
-
     let mut cost = 0usize;
     let mut node = start;
     let mut visited = Vec::from_iter((0..n).map(|_| false));
@@ -72,7 +71,9 @@ pub fn nn_tour(problem: &UpperRowMatrix<usize>) -> usize {
     // iterate (n-1) times because after being on the start node we have n-1 left to be visited
     for _ in 0..(n-1) {
         // find nearest neighbor
-        nearest_d = usize::MAX;
+        let mut nearest_d = usize::MAX;
+        let mut nearest_neighbor = 0usize;
+
         for j in 0..n {
             // node == j not necessary to check because then visited[j] will be true and we skip it
             if /*node == j ||*/ visited[j] {continue;}
