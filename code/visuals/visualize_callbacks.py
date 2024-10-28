@@ -1,5 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import sys
+import os
+import re
 
 def load_parameters(file_path):
     row_range = range(1,10)
@@ -10,35 +13,191 @@ def get_params_as_str(params_df):
     return",".join(params_df['name'] + '=' + params_df['value'].astype(str))
 
 def load_info(file_path):
-    row_range = range(12,16)
+    row_range = range(12,17)
+    df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
+    return df
+
+def load_stats(file_path):
+    row_range = range(19,23)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
 def load_callbacks(file_path):
-    df = pd.read_csv(file_path, sep=',', skiprows=24)
+    df = pd.read_csv(file_path, sep=',', skiprows=25)
     return df
 
-def plot_quality_over_iterations(callback_df, title, params, save=True):
+def make_filename(typ, folder, title, params, additional_filename, ext):
+    filename = f"{folder}/{typ}_{title}_{params}.{ext}" if additional_filename is None else f"{folder}/{typ}_{title}_{params}_{additional_filename}.{ext}"
+    filename = filename.replace(",","_").replace("=","-").replace(".0","")
+    return filename
+
+def plot_quality_over_iterations(callback_df, title, params, additional_filename=None, folder=".", save=True):
+    plt.clf()
     plt.yscale("linear")
-    plt.xlabel("iterations")
+    plt.xscale("log")
+    plt.xlabel("iterations (logarithmic)")
     plt.ylabel("solution quality")
-    plt.plot(callback_df['global_best'], label='global_best')
     plt.plot(callback_df['iter_best'], label='iter_best')
+    plt.plot(callback_df['global_best'], label='global_best')
     plt.legend()
     plt.title(params, fontsize=10)
     plt.suptitle(title)
     if save:
-        plt.savefig(f"{title}_{params}.svg")
+        plt.savefig(make_filename('quality',folder, title, params, additional_filename, "svg"))
     else:
         plt.show()
 
-file = "../test.csv"
+def plot_tmin_tmax_over_iterations(callback_df, title, params, additional_filename=None, folder=".", save=True):
+    plt.clf()
+    plt.yscale("log")
+    plt.xscale("log")
+    plt.xlabel("iterations (logarithmic)")
+    plt.ylabel("pheromone range (logarithmic)")
+    plt.plot(callback_df['tmin'], label='tmin')
+    plt.plot(callback_df['tmax'], label='tmax')
+    plt.legend()
+    plt.title(params, fontsize=10)
+    plt.suptitle(title)
+    if save:
+        plt.savefig(make_filename('tmintmax', folder, title, params, additional_filename, "svg"))
+    else:
+        plt.show()
 
-params = load_parameters(file)
-p_str = get_params_as_str(params)
+def extract_from_paramstring(p_str: str, param: str):
+    s = list(filter(lambda x: param in x, p_str.split("_")))[0] 
+    # expect format of <param_name>-<value>
+    return s.split("-")[1]
 
-info = load_info(file)
-instance = "".join(info[info['name'] == 'instance']['value'])
+def main():
+    if len(sys.argv) < 2:
+        print("usage: python3 visualize_callbacks.py <mode> [options] <file_or_many_files>")
+        print("  mode                plot-callbacks, (future: stats-many, plot-callbacks-many)")
+        print("  file_or_many_files  (multiple) file(s) path(s) from where the data should be loaded (file for plot-callbacks, files for *-many)")
+        print("  options")
+        print("    --save=<True|False>  specify if the plots should be saved or not (default: True)")
+        print("    --folder=<s>         specify in which folder the plots should be saved (default: '.')")
+        print("    --addname=<s>        specify an optional additional filename that is put after the automatic rest (default: None)")
+        print("    --variable=<s>       specify which parameter is variable e.g. evaporation (default: None -> parameter string is not changed)")
+        return
+    
+    match sys.argv[1]:
+        case "plot-callbacks": 
+            file = None
+            addname = None
+            folder = "."
+            save=True
+            for option in sys.argv[2:]:
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--folder="):
+                    folder = option.removeprefix("--folder=")
+                elif option.startswith("--addname="):
+                    addname = option.removeprefix("--addname=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    file = option
+                    break
 
-callbacks = load_callbacks(file)
-plot_quality_over_iterations(callbacks, instance, p_str, False)
+            params = load_parameters(file)
+            p_str = get_params_as_str(params)
+
+            info = load_info(file)
+            instance = "".join(info[info['name'] == 'instance']['value'])
+            instance = instance.split(".",1)[0] # to remove .tsp if present
+
+            callbacks = load_callbacks(file)
+            if callbacks.empty:
+                print("Callbacks are empty.")
+            else:
+                plot_quality_over_iterations(callbacks, instance, p_str, addname, folder, save)
+                plot_tmin_tmax_over_iterations(callbacks, instance, p_str, addname, folder, save)
+
+        case "plot-stats-many":
+            fileidx = None
+            addname = None
+            folder = "."
+            save=True
+            var_param = None
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--folder="):
+                    folder = option.removeprefix("--folder=")
+                elif option.startswith("--addname="):
+                    addname = option.removeprefix("--addname=")
+                elif option.startswith("--variable="):
+                    var_param = option.removeprefix("--variable=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            info = load_info(sys.argv[fileidx])
+            instance = "".join(info[info['name'] == 'instance']['value'])
+            instance = instance.split(".",1)[0] # to remove .tsp if present
+
+            params = load_parameters(sys.argv[fileidx])
+            p_str = get_params_as_str(params)
+
+            dfs = []
+            for file in sys.argv[fileidx:]:
+                stats = load_stats(file)[["name","value"]]
+                info = load_info(file)
+                info = info[info['name'] == 'cost']
+                p_str = get_params_as_str(load_parameters(file))
+                p_str = p_str.replace("_","").replace(",","_").replace("=","-").replace(".0","")
+                con = pd.concat([stats, info])
+                con.insert(0, "params", p_str)
+                dfs.append(con)
+
+            df_concat = pd.concat(dfs)
+            df_concat = df_concat.astype({"value": "int32"})
+            df_stats = df_concat.groupby(["name", "params"]).agg({"value": ["mean", "std", "min", "max"]}).reset_index()
+            df_stats.columns = ["name", "params", "mean", "std", "min", "max"]
+
+            # Plotting
+            # make params string prettier
+            if var_param is None:
+                print("Variable parameter not specified. Plotting not possible.")
+                print(df_stats)
+                return
+            
+            df_stats['params'] = df_stats['params'].map(lambda x: extract_from_paramstring(x, var_param))
+            df_stats = df_stats.astype({"params": 'float64'}).sort_values(by=['params'])
+
+            # plot            
+            for name,label in [('convert', 'Time in µs'), ('read', 'Time in µs') , ('seq_mmas', 'Time in µs'), ('cost', 'Final found tour cost')]:
+                plt.clf()
+                plt.yscale('linear')
+                plt.xscale('linear')
+                plt.title(f"Stats of '{name}' with variable '{var_param}'")
+                plt.xlabel(var_param)
+                plt.ylabel(label)
+
+                df = df_stats[df_stats['name'] == name]
+                # plt.errorbar(df['params'], df['mean'], fmt='o', yerr=df['std'], label='mean')
+                plt.fill_between(df['params'], df['max'], df['min'], label='min - max', color='#e0e0ff')
+                plt.fill_between(df['params'], df['mean']+df['std'], df['mean']-df['std'], label='mean ± std', color='#c0c0ff')
+                plt.plot(df['params'], df['mean'], 'o-', label='mean', color='#0000ff')
+                # plt.plot(df['params'], df['max'], 'o:', label='max', color='#ee0000')
+                # plt.plot(df['params'], df['min'], 'o:', label='min', color='#ee9900')
+
+                plt.legend()
+
+                # save figure
+                if save:
+                    #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
+                    p_str = re.sub(f"{var_param}-[0-9.]*_", "", p_str)
+                    plt.savefig(make_filename(f"stats-{name}", folder, instance, p_str, addname, "svg"))
+                else:
+                    #print(df_stats)
+                    plt.show()
+
+        case _:
+            print("Not supported mode!")
+
+main()

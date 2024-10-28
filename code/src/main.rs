@@ -6,6 +6,7 @@ use core::panic;
 use std::{env, time::SystemTime};
 
 use algorithms::{seq_mmas_test::*, sequential_mmas::*};
+use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
 const DEF_ITER: usize = 1000;
@@ -85,7 +86,7 @@ fn main() {
                 times.push(SystemTime::now());
 
                 // print results and stats
-                print_results_and_stats(iterations, use_early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, &instance.name, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                print_results_and_stats(iterations, use_early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
                 // finish program
                 return;
 
@@ -290,7 +291,7 @@ fn print_results_and_stats(
     schedule_idx: usize, 
     evaporation: f64, 
     num_candidates: usize, 
-    instance_name: &str,
+    instance: &Instance,
     best_tour: &Vec<usize>,
     best_cost: usize,
     times: &Vec<SystemTime>,
@@ -298,6 +299,7 @@ fn print_results_and_stats(
 ) {
     println!(
 "PARAMETERS:
+name,value
 max_iter,{}
 early_stop,{}
 alpha,{}
@@ -308,16 +310,19 @@ evaporation,{}
 num_candidates,{}
 
 INFO:
+name,value
 instance,{}
+comment,{}
 tour,\"{:?}\"
 cost,{}
 
 STATS:
+name,value,unit
 read,{},µs
 convert,{},µs
 seq_mmas,{},µs
 
-CALLBACK:", max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance_name, best_tour, best_cost,
+CALLBACK:", max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance.name, instance.comment.join(" "), best_tour, best_cost,
     times[1].duration_since(times[0]).unwrap().as_micros(), times[2].duration_since(times[1]).unwrap().as_micros(), times[3].duration_since(times[2]).unwrap().as_micros()
     );
     if let Some(v) = callback_stats {
