@@ -180,8 +180,8 @@ def main():
 
                 df = df_stats[df_stats['name'] == name]
                 # plt.errorbar(df['params'], df['mean'], fmt='o', yerr=df['std'], label='mean')
-                plt.fill_between(df['params'], df['max'], df['min'], label='min - max', color='#e0e0ff')
-                plt.fill_between(df['params'], df['mean']+df['std'], df['mean']-df['std'], label='mean ± std', color='#c0c0ff')
+                plt.fill_between(df['params'], df['max'], df['min'], label='min - max', color='#ffe0e0')
+                plt.fill_between(df['params'], df['mean']+df['std'], df['mean']-df['std'], label='mean ± std', color='#c0c0ff77')
                 plt.plot(df['params'], df['mean'], 'o-', label='mean', color='#0000ff')
                 # plt.plot(df['params'], df['max'], 'o:', label='max', color='#ee0000')
                 # plt.plot(df['params'], df['min'], 'o:', label='min', color='#ee9900')

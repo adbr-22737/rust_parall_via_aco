@@ -365,15 +365,174 @@ Paper on Structured Stream Parallelism for Rust by Pieper et al. from 2019 \cite
 	\item additions: non-blocking queues, support arbitrary nesting of stream and data parallelism, more advanced techniques such as sliding window, support for other architectures
 \end{itemize}
 
+\section{Traveling Salesman Problem (TSP)}
+\label{sec:tsp}
+
+The \gls{gls:tsp} is an NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph - in other words, to find the minimal Hamiltonian cycle.
+We will not worry about whether there is a Hamiltonian cycle or not.
+For now, just assume that all vertices of the graph are connected.
+This assumption ensures that we can find round trips.
+
+The best way to imagine this is to think about planning your personal road trip, starting from your hometown.
+You want to visit $n-1$ cities exactly once and have to return to your hometown.
+Since you want to save money on gas, you want to travel the shortest distance possible.
+We can model this as a graph with n nodes. 
+Since it is possible to drive from any city to any other city, all nodes are connected.
+Furthermore, the distance between two cities i and j is the same whether you drive from i to j or from j to i.
+This is called \textit{symmetric \gls{gls:tsp}}.
+
+More formally, we define a graph $G = (N, E)$, where $N$ is the set of nodes (or cities in our example above) and $E$ is the set of edges between the nodes.
+For each edge $(i,j) \in E$ we assign a value $d_{ij}$ representing the distance between nodes $i$ and $j$. 
+The \gls{gls:tsp} is then the problem of finding the shortest closed tour that visits each of the $n = |N|$ nodes of $G$ exactly once.
+For the symmetric \gls{gls:tsp}, $d_{ij} = d_{ji}$ holds for all edges $(i,j) \in E$.
+The asymmetric \gls{gls:tsp} is not discussed in this paper.
+
+All \gls{gls:tsp} instances used are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
+
 
 \section{Ant Colony Optimization (ACO)}
+\label{sec:aco}
+
+\gls{gls:aco} is a population-based approach for solving NP-hard static combinatorial problems.
+It was proposed by Dorigo and Di Caro \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
+As the name suggests, \gls{gls:aco} was inspired by the foraging behavior of real ant colonies.
+
+Most ants are blind.
+Therefore, they cannot rely on their eyesight to find food.
+Instead, they will wander randomly, tracking where they came from by laying down special pheromones, until they find food.
+They will then return to the nest, laying down different pheromones to show the other ants where they can find food.
+The current route to the food source is not optimal, but more ants will follow it with random variations, reinforcing shorter and shorter routes.
+Because pheromones evaporate, the amount of pheromone on longer routes will decrease.
+After some time, there will be no pheromone left on these suboptimal routes, and all ants will follow the optimal route, meaning the search has converged.
+
+The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic.
+After introducing the serial \gls{gls:aco} algorithm in section \ref{subsec:serial_aco}, we will dive deeper into parallelization techniques (\ref{subsec:parall_tech_aco}) based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco}.
+
 \subsection{Serial ACO}
+\label{subsec:serial_aco}
 
-\includesvg[width=0.9\textwidth]{Ants}
+The goal of developing the \gls{gls:aco} algorithm is to take the indirect communication found in real ant colonies and transform it so that we can perform computations.
 
-\includesvg[width=0.9\textwidth]{Basic_Idea_ACO_MultAntsOneColony}
+First, we can think of the ants environment as a graph with nodes and edges.
+Since pheromones are deposited along the route traveled, we need to deposit the pheromone on the edges of the graph.
+We will call the pheromone trail \textit{global} or \textit{stigmergic information}.
+The edges of a graph can be stored in some form of adjacency list or matrix.
+Furthermore, the graph itself is problem dependent, since it is probably better to travel to the nearest node than to travel to the farthest.
+We will call this \textit{heuristic information}.
 
-\subsection{Parallelization Techniques}
+Returning to the \gls{gls:tsp}, the \gls{gls:aco} algorithm for it will be described first, and then a more general description for \gls{gls:aco} will be given.
+
+\begin{lstlisting}[label=lst:pseudo_aco, caption={Pseudo-code for the basic \gls{gls:aco} algorithm}, language=python]
+def ant_colony_optimization(instance, parameters):
+	initialize_pheromone_trails()
+	while not stop_condition():
+		construct_solutions()
+		apply_local_search()  # optional
+		update_trails()
+	return global_best_tour
+\end{lstlisting}
+
+Compared to the pseudo code (\ref{lst:pseudo_aco}), the first step is to initialize the pheromone trails.
+This is done by setting all values in the matrix that stores the trails to a common initial value.
+Normally this would be zero, because no ant has traveled yet, but for the weighted random decisions later on, it is better to have values greater than zero.\\
+After that, the iteration is started.
+To construct a solution, we place $m$ artificial ants at some random nodes.
+For each ant and its current city, we consider all unvisited neighboring cities.
+To keep track of the visited cities, each ant is given a limited amount of memory.
+Now, the stigmergic $\tau_{ij}$ and the heuristic information $\mu_{ij}$ are used to compute the probabilities for choosing the next city from all possible candidates.
+
+\begin{equation}\label{eq:choosing_next_node}
+p_{ij} = \frac{{\tau_{ij}}^\alpha \times {\mu_{ij}}^\beta}{\sum_{l \in N_i} {\tau_{il}}^\alpha \times {\mu_{il}}^\beta}
+\end{equation}
+
+where $\alpha$ and $\beta$ are parameters for weighting the influence of stigmergic and heuristic information.
+$N_i$ specifies the feasible neighborhood of node i, i.e. the non-visited cities reachable from city i.
+The ant proceeds to the city chosen by weighted random sampling according to the computed probabilities.
+Here it follows the same process as before, calculating probabilities with equation \ref{eq:choosing_next_node} and keeping track of visited nodes.\\
+The next step of applying local search is optional and will not be covered in this thesis, since the \gls{gls:aco} algorithm is only used as a benchmark to evaluate the performance of Rust parallelization libraries, for which the computational load without local search is sufficient.
+For a detailed explanation of local search, I would recommend \cite{bib:mmas}.
+They use different local search algorithms like \textit{3-opt local search} to further improve the solution quality.\\
+Finally, the pheromone trails are updated.
+There are two processes involved. 
+First, we have evaporation. 
+By multiplying all values in the pheromone matrix by the evaporation factor $\rho$, the pheromone trails are reduced, allowing bad solutions to be forgotten over time, just like with real ants.
+Second, the artificial ant must apply new pheromone to the edges it used to construct its solution.
+A common choice is to use $1 / L^k$ if the edge was used and $0$ if not, where $L^k$ is the tour length constructed by ant $k$.
+This results in the final update equation:
+
+\begin{equation}\label{eq:pheromone_update}
+	\tau_{ij} := \rho \times \tau_{ij} + \sum_{k=1}^{m} \Delta \tau_{ij}^{k}
+\end{equation}
+
+This equation ensures that better solutions are reinforced, resulting from evaporation and the inverse relationship $1/L^k$.
+As a result, more pheromone is placed on edges that are contained in shorter round trips, meaning that ants in subsequent iterations are more likely to follow them.
+
+In general, \gls{gls:aco} can be applied to any static combinatorial problem, since solutions can be decomposed into \textit{components} on which the ants may deposit pheromone.
+For the \gls{gls:tsp} the solution components are the edges between cities.
+The ants use them to build tours (the solution) and deposit pheromone on them. The pheromone acts as global information because the deposition and evaporation leads to good components having more pheromone on them, making them more attractive for the next ant to choose.
+This leads to a globally good solution based on local decisions.
+These local decisions are called \textit{choice points} in \cite{bib:mmas} and describe the weighted random sampling for choosing the next solution component to iteratively build the solution.
+
+%\begin{figure}[h]
+%	\label{fig:basic_aco_mult_ants_one_colony}
+%	\centering
+%	\includesvg[width=0.5\textwidth]{Basic_Idea_ACO_MultAntsOneColony}
+%	\caption{Basic Idea of \gls{gls:aco} with multiple ants in one colony. Every ant is placed on one random start node. The red ant is the currently active one. It has to choose from all unvisited neighbors randomly with weights. The weights depend on the heuristic (i.e. distance between cities) and the global information (i.e. the pheromone laying on each edge)}
+%\end{figure}
+
+
+\subsection{Max-Min Ant System (MMAS)}
+\label{subsec:mmas}
+
+Now that the basic \gls{gls:aco} algorithm was presented in section \ref{subsec:serial_aco}, I want to introduce one of the best performing variants of \gls{gls:aco} introduced by St{\"u}tzle and Hoos \cite{bib:mmas}: \gls{gls:mmas}.
+
+\textbf{original article for \gls{gls:mmas} \cite{bib:mmas} (8 in \cite{bib:parallel_aco_for_tsp})}
+
+\begin{itemize}
+	\item first ACO algorithm was Ant System (promising but rather poor on larger instances) -> algorithmic variants often using greedier search (stronger exploitation of good solutions found)
+	\item \gls{gls:mmas} allows only best solution (iteration or global best, but iteration best seems to work better, or hybrid approach) to drop pheromone, upper limit to avoid permature stagnation, lower limit for influencing exploration, optionally local search
+	\item \gls{gls:aco}: solution components to construct solution -> deposit pheromone on used components -> better components are used more and have higher pheromone values
+	\item \gls{gls:tsp}: distance matrix $d_{ij}$, visiting every node excatly once in closed tour, m ants placed on random start cities, local heuristic information $\mu_{ij} = d_{ij}$ and pheromone trail from previous iterations (this is the global information)
+	\item equation: 2 on page 892 -> parameters $\alpha and \beta$ to control influence of pheromone and heuristic
+	\item update: evaporation, deposit new pheromone on visited arcs (here: only the (iteration)-best ant) -> equation 3
+	\item amount of dropped pheromone = 1 / L where L is the tour length -> shorter tours more pheromone
+	\item \textit{\textbf{improvements over ant system}}
+	\begin{description}
+		\item[elitist Ant System] reinforce the global best solution by adding $\frac{e}{f(s^{gb})}$ where e is number of elitist ants
+		\item[Ant Colony System] only one ant is allowed to update trails
+		\item[rank-based Ant System] fixed number of ants can update, but they are ordered by their fitness
+	\end{description}
+	\item[stagnation:] all ants follow the same path over and over so that better solutions can't be found
+	\item ...there comes a search space analysis... -> in TSP around good solutions there are other good solutions -> exploration a bit less important than for example in QAP where it is quite discrete -> for ACO: reinforcing better solutions needs to be possible to find global optima; if no such correlation, ACO can't be used
+	\item \gls{gls:mmas}
+	\begin{itemize}
+		\item[goal:] combine improved exploitation with avoiding early stagnation
+		\item[key aspects:] (1) only one single ant adds pheromone (\textbf{iteration-best} or gloabl-best or hybrid) (2) to avoid stagnation pheromons have lower and upper limit (3) initialize trails to $t_{max}$ for higher exploration since relative differences in first iterations are low due to high absolute values
+		\item iteration vs gloabl best -> choice how search history is exploited -> best strategy is to increase frequency of using global-best solution
+		\item avoid stagnation by changing the probabilities -> can be done via pheromone trails -> limits prevent from being too extreme
+		\item[additionally:] if $t_{min} > 0$ and $\mu_{ij} < \infty$ then choosing specific solution component is never zero
+		\item has converged if for each choice point one component has $t_{max}$ and all others have $t_{min}$
+		\item maximum possible pheromone trail asymptotically bounded -> $t_{max}$ is actually a dynamic value -> updated when new gloabl best solution is found: $t_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}$
+		\item for minimum trail limit we can observe probability for constructing best solution when it has converged -> $t_{min} = \frac{t_{max} (1 - \sqrt[n]{p_{best}})}{(avg - 1) \sqrt[n]{p_{best}}}$ where avg = n/2
+		\item[->] if $p_{best} = 1$ then $t_{min} = 0$; if too small maybe $t_{min} > t_{max}$ in which case $t_{min} = t_{max}$ -> only heuristic information is used 
+		\item $p_{best}$ relates directly to exploration
+		\item[parameters:] $\beta = 2, \alpha = 1, m = n, \rho = 0.98$ (but $\rho = 0.9$ converges way faster and final solution quality is almost equal), iteration-best ant, $p_{best} = 0.05$ and start by randomly chosen city where candidate lists of length 20 are used (\textit{decreases amount of pheromone update done to O(n) instead of O(n²)}) -> contain nearest neighbors ordered according to nondecreasing distances
+		\item if all items of candidate list have been visited, choose deterministically remaining city that has highest probability
+		\item average solution quality is better when lower trail limits are used (so if $t_{min} > 0$) -> needs to be higher for bigger instances
+		\item iteration-best with limits is the best performing variant
+		\item \gls{gls:pts} is used to decrease relative differences in pheromones -> increase exploration; is done when close to converged (\textit{average branching factor}): $t_{ij}(t) := t_{ij}(t) + \delta (t_{max}(t) - t_{ij}(t))$ -> $\delta = 0$ \gls{gls:pts} switched of, $\delta < 1$ weaken relative differences, $\delta = 1$ reinitialization
+	\end{itemize}
+	\item[experiments:] \textit{ceteris paribus} was used -> vary only one parameter
+	\item schedule for using $s^{gb}$ instead of $s^{ib}$: first 25 iterations nothing, every 5 for 25 to 75, every 3 for 75 to 125, every 2 for 125 to 250, and every 1 for over 250
+	\item parameters for this: $m = 25, \rho = 0.8, \alpha = 1, \beta = 2, t_{min} = t_{max} / 2n$ (roughly $p_{best} = 0.005$) and candidate lists of 20, and using reinitialization ($\delta = 1$) when 50 iterations no improvements
+	\item local search performs way better and has lower computation time
+	\item using reinitialization vs using it not has little influence... no reinitialization is even a bit better
+	\item[conclusion:] e.g. adaptive parameters may make this even robuster
+\end{itemize}
+
+
+\subsection{Parallelization Techniques for ACO}
+\label{subsec:parall_tech_aco}
 
 Taxonomy from \cite{bib:survey_parallel_aco}
 \begin{itemize}
@@ -473,50 +632,6 @@ In-depth analysis \cite{bib:parallel_aco_for_tsp} of different models for ACO (\
 	\item communication too frequent -> reducing to n/4 iterations except for first n/2 iterations where n is problem size -> really positive impact (almost as good as PIR)
 	\item better than PIR maybe with restarting feature or communication schemes that prevent early convergence
 	\item \textbf{do statistical tests!!! e.g. Wilcoxon rank sum}
-\end{itemize}
-
-\textbf{original article for \gls{gls:mmas} \cite{bib:mmas} (8 in \cite{bib:parallel_aco_for_tsp})}
-
-\begin{itemize}
-	\item first ACO algorithm was Ant System (promising but rather poor on larger instances) -> algorithmic variants often using greedier search (stronger exploitation of good solutions found)
-	\item \gls{gls:mmas} allows only best solution (iteration or global best, but iteration best seems to work better, or hybrid approach) to drop pheromone, upper limit to avoid permature stagnation, lower limit for influencing exploration, optionally local search
-	\item \gls{gls:aco}: solution components to construct solution -> deposit pheromone on used components -> better components are used more and have higher pheromone values
-	\item \gls{gls:tsp}: distance matrix $d_{ij}$, visiting every node excatly once in closed tour, m ants placed on random start cities, local heuristic information $\mu_{ij} = d_{ij}$ and pheromone trail from previous iterations (this is the global information)
-	\item equation: 2 on page 892 -> parameters $\alpha and \beta$ to control influence of pheromone and heuristic
-	\item update: evaporation, deposit new pheromone on visited arcs (here: only the (iteration)-best ant) -> equation 3
-	\item amount of dropped pheromone = 1 / L where L is the tour length -> shorter tours more pheromone
-	\item \textit{\textbf{improvements over ant system}}
-	\begin{description}
-		\item[elitist Ant System] reinforce the global best solution by adding $\frac{e}{f(s^{gb})}$ where e is number of elitist ants
-		\item[Ant Colony System] only one ant is allowed to update trails
-		\item[rank-based Ant System] fixed number of ants can update, but they are ordered by their fitness
-	\end{description}
- 	\item[stagnation:] all ants follow the same path over and over so that better solutions can't be found
- 	\item ...there comes a search space analysis... -> in TSP around good solutions there are other good solutions -> exploration a bit less important than for example in QAP where it is quite discrete -> for ACO: reinforcing better solutions needs to be possible to find global optima; if no such correlation, ACO can't be used
- 	\item \gls{gls:mmas}
- 	\begin{itemize}
- 		\item[goal:] combine improved exploitation with avoiding early stagnation
- 		\item[key aspects:] (1) only one single ant adds pheromone (\textbf{iteration-best} or gloabl-best or hybrid) (2) to avoid stagnation pheromons have lower and upper limit (3) initialize trails to $t_{max}$ for higher exploration since relative differences in first iterations are low due to high absolute values
- 		\item iteration vs gloabl best -> choice how search history is exploited -> best strategy is to increase frequency of using global-best solution
- 		\item avoid stagnation by changing the probabilities -> can be done via pheromone trails -> limits prevent from being too extreme
- 		\item[additionally:] if $t_{min} > 0$ and $\mu_{ij} < \infty$ then choosing specific solution component is never zero
- 		\item has converged if for each choice point one component has $t_{max}$ and all others have $t_{min}$
- 		\item maximum possible pheromone trail asymptotically bounded -> $t_{max}$ is actually a dynamic value -> updated when new gloabl best solution is found: $t_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}$
- 		\item for minimum trail limit we can observe probability for constructing best solution when it has converged -> $t_{min} = \frac{t_{max} (1 - \sqrt[n]{p_{best}})}{(avg - 1) \sqrt[n]{p_{best}}}$ where avg = n/2
- 		\item[->] if $p_{best} = 1$ then $t_{min} = 0$; if too small maybe $t_{min} > t_{max}$ in which case $t_{min} = t_{max}$ -> only heuristic information is used 
- 		\item $p_{best}$ relates directly to exploration
- 		\item[parameters:] $\beta = 2, \alpha = 1, m = n, \rho = 0.98$ (but $\rho = 0.9$ converges way faster and final solution quality is almost equal), iteration-best ant, $p_{best} = 0.05$ and start by randomly chosen city where candidate lists of length 20 are used (\textit{decreases amount of pheromone update done to O(n) instead of O(n²)}) -> contain nearest neighbors ordered according to nondecreasing distances
- 		\item if all items of candidate list have been visited, choose deterministically remaining city that has highest probability
- 		\item average solution quality is better when lower trail limits are used (so if $t_{min} > 0$) -> needs to be higher for bigger instances
- 		\item iteration-best with limits is the best performing variant
- 		\item \gls{gls:pts} is used to decrease relative differences in pheromones -> increase exploration; is done when close to converged (\textit{average branching factor}): $t_{ij}(t) := t_{ij}(t) + \delta (t_{max}(t) - t_{ij}(t))$ -> $\delta = 0$ \gls{gls:pts} switched of, $\delta < 1$ weaken relative differences, $\delta = 1$ reinitialization
- 	\end{itemize}
-	 \item[experiments:] \textit{ceteris paribus} was used -> vary only one parameter
-	 \item schedule for using $s^{gb}$ instead of $s^{ib}$: first 25 iterations nothing, every 5 for 25 to 75, every 3 for 75 to 125, every 2 for 125 to 250, and every 1 for over 250
-	 \item parameters for this: $m = 25, \rho = 0.8, \alpha = 1, \beta = 2, t_{min} = t_{max} / 2n$ (roughly $p_{best} = 0.005$) and candidate lists of 20, and using reinitialization ($\delta = 1$) when 50 iterations no improvements
-	 \item local search performs way better and has lower computation time
-	 \item using reinitialization vs using it not has little influence... no reinitialization is even a bit better
-	 \item[conclusion:] e.g. adaptive parameters may make this even robuster
 \end{itemize}
 
 \subsubsection{Parallel Independent Runs}
