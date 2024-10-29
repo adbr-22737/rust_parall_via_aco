@@ -484,7 +484,9 @@ These local decisions are called \textit{choice points} in \cite{bib:mmas} and d
 \subsection{Max-Min Ant System (MMAS)}
 \label{subsec:mmas}
 
-Now that the basic \gls{gls:aco} algorithm was presented in section \ref{subsec:serial_aco}, I want to introduce one of the best performing variants of \gls{gls:aco} introduced by St{\"u}tzle and Hoos \cite{bib:mmas}: \gls{gls:mmas}.
+Now that the basic \gls{gls:aco} algorithm was presented in section \ref{subsec:serial_aco}, one of the best performing variants of \gls{gls:aco} is introduced, which was developed by St{\"u}tzle and Hoos \cite{bib:mmas}: \gls{gls:mmas}.
+
+
 
 \textbf{original article for \gls{gls:mmas} \cite{bib:mmas} (8 in \cite{bib:parallel_aco_for_tsp})}
 
@@ -492,7 +494,7 @@ Now that the basic \gls{gls:aco} algorithm was presented in section \ref{subsec:
 	\item first ACO algorithm was Ant System (promising but rather poor on larger instances) -> algorithmic variants often using greedier search (stronger exploitation of good solutions found)
 	\item \gls{gls:mmas} allows only best solution (iteration or global best, but iteration best seems to work better, or hybrid approach) to drop pheromone, upper limit to avoid permature stagnation, lower limit for influencing exploration, optionally local search
 	\item \gls{gls:aco}: solution components to construct solution -> deposit pheromone on used components -> better components are used more and have higher pheromone values
-	\item \gls{gls:tsp}: distance matrix $d_{ij}$, visiting every node excatly once in closed tour, m ants placed on random start cities, local heuristic information $\mu_{ij} = d_{ij}$ and pheromone trail from previous iterations (this is the global information)
+	\item \gls{gls:tsp}: distance matrix $d_{ij}$, visiting every node excatly once in closed tour, m ants placed on random start cities, local heuristic information $\mu_{ij} = 1 / d_{ij}$ and pheromone trail from previous iterations (this is the global information)
 	\item equation: 2 on page 892 -> parameters $\alpha and \beta$ to control influence of pheromone and heuristic
 	\item update: evaporation, deposit new pheromone on visited arcs (here: only the (iteration)-best ant) -> equation 3
 	\item amount of dropped pheromone = 1 / L where L is the tour length -> shorter tours more pheromone

@@ -105,6 +105,15 @@ pub fn update_tmin_tmax(n: usize, len_candidate_list: usize, cost: usize, evapor
     *tmin = *tmax * (1.0 - p_x) / (p_x * ((len_candidate_list + 1)/2) as f64);
 }
 
+/// heuristic like in ACOTSP by Stützle
+pub fn heuristic(d: usize) -> f64 {
+    1.0 / (d as f64 + 0.1)
+}
+
+pub fn compute_total(pheromone: f64, d: usize, alpha: f64, beta: f64) -> f64 {
+    f64::MIN_POSITIVE + pheromone.powf(alpha) * heuristic(d).powf(beta)
+}
+
 /// performs sequential MMAS
 /// 
 /// **Formulas used for the pheromone range**:
@@ -236,7 +245,7 @@ pub fn seq_mmas(
                         if /*current_node == j || */visited[j] {continue;}
 
                         // use f64::MIN_POSITIVE so that it is definitly > 0
-                        let new_prob = f64::MIN_POSITIVE + pheromones[[current_node, j]].powf(alpha) * (problem[[current_node, j]] as f64).powf(beta);
+                        let new_prob = compute_total(pheromones[[current_node, j]], problem[[current_node, j]], alpha, beta);
                         if new_prob > max_prob {
                             max_prob = new_prob;
                             // add 1 because 0 is reserved for NOT_FOUND
@@ -262,7 +271,7 @@ pub fn seq_mmas(
                         // adding f64::MIN_POSITIVE to avoid WeightedError::AllWeightsZero
                         //.map(|neighbor| (*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)/* / denom*/))
                         .filter_map(|neighbor| if visited[*neighbor] {None} else {
-                            Some((*neighbor, f64::MIN_POSITIVE + pheromones[[current_node, *neighbor]].powf(alpha) * (problem[[current_node, *neighbor]] as f64).powf(beta)))
+                            Some((*neighbor, compute_total(pheromones[[current_node, *neighbor]], problem[[current_node, *neighbor]], alpha, beta)))
                         })
                         .collect::<Vec<(usize, f64)>>();
                     // choose randomly
