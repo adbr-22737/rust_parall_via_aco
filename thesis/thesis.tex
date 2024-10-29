@@ -132,6 +132,9 @@
 \newacronym{gls:mmas}{$MMAS$}{Max-Min Ant System}
 \newacronym{gls:pts}{$PTS$}{pheromone trail smoothing}
 \newacronym{gls:acs}{$ACS$}{Ant Colony System}
+\newacronym{gls:as}{$AS$}{Ant System}
+\newacronym{gls:eas}{$eAS$}{elitist Ant System}
+\newacronym{gls:rbas}{$rbAS$}{rank-based Ant System}
 
 \newacronym{gls:papi}{$PAPI$}{Partially Asynchronous Parallel Implementation}
 
@@ -486,6 +489,33 @@ These local decisions are called \textit{choice points} in \cite{bib:mmas} and d
 
 Now that the basic \gls{gls:aco} algorithm was presented in section \ref{subsec:serial_aco}, one of the best performing variants of \gls{gls:aco} is introduced, which was developed by St{\"u}tzle and Hoos \cite{bib:mmas}: \gls{gls:mmas}.
 
+They found that the original \gls{gls:aco} algorithm \gls{gls:as}, developed by \cite{bib:original_aco}, was promising, but performed poorly on larger instances.
+As research went on, algorithmic variants emerged.
+It is noticeable, that the ones which performed better, used a greedier search for example by allowing only certain ants to make contributions to the pheromone update.
+Some of those variants and what they did differently are listed below:
+\begin{description}
+	\item[\gls{gls:eas}] The global best solution is reinforced by adding $\frac{e}{f(s^{gb})}$ where $e$ is the number of elitist ants and $f(s^{gb})$ is the fitness value of the global best solution. For \gls{gls:tsp} this is the length of the shortest found round trip. An elitist ant is one that found the best solution.
+	\item[\gls{gls:acs}] allows only one ant to update the trails.
+	\item[\gls{gls:rbas}] allows a fixed number $k$ of ants to update the trails, but they are ordered by their fitness. This means, that only the $k$-best ants (in the current iteration or the best since the start) update the pheromones.
+\end{description}
+
+The problem with the above variants is, that the \textit{exploitation} (reinforcing good solutions) often leads to \textit{stagnation}.
+Therefore, only a local optima is found.
+\gls{gls:mmas} tries to introduce measures to balance exploitation and \textit{exploration} (finding new solutions).
+These measures are 
+(1) only one single ant is allowed to add pheromones. 
+This can be the iteration-best (best solution in current iteration) ant or the global-best (best solution since the start) ant.
+Choosing one of the variants means choosing how the search history is exploited.
+The iteration-best ant takes the knowledge from all previous iterations and adds random perturbations to it.
+It increases exploration.
+The global-best ant on the other hand, takes the best found so far solution, leading to high exploitation.
+Balancing the two is essential.
+With this in mind, the proposal from \cite{bib:mmas} to increase the frequency of using the global-best solution, makes a lot of sense.
+(2) Stagnation happens because all other routes except for one have pheromone values equal to zero and one solution is reinforced so much, that the pheromones explode. 
+To avoid this upper and lower pheromone limits $\tau_{max}$ and $\tau_{min}$ are introduced.
+(3) To start with a high exploration, the pheromones are initialized to $\tau_{max}$. 
+This works because the relative differences are lower for high values than for lower ones. 
+Furthermore, it takes longer for pheromone on bad routes to evaporate to $\tau_{min}$ and therefore, it takes longer for good solutions to have a high relative difference to bad ones because they are clamped to $\tau_{max}$.
 
 
 \textbf{original article for \gls{gls:mmas} \cite{bib:mmas} (8 in \cite{bib:parallel_aco_for_tsp})}
