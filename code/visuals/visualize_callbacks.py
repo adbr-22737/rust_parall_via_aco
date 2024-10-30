@@ -145,12 +145,12 @@ def main():
 
             dfs = []
             for file in sys.argv[fileidx:]:
-                stats = load_stats(file)[["name","value"]]
+                callbacks = load_stats(file)[["name","value"]]
                 info = load_info(file)
                 info = info[info['name'] == 'cost']
                 p_str = get_params_as_str(load_parameters(file))
                 p_str = p_str.replace("_","").replace(",","_").replace("=","-").replace(".0","")
-                con = pd.concat([stats, info])
+                con = pd.concat([callbacks, info])
                 con.insert(0, "params", p_str)
                 dfs.append(con)
 
@@ -193,6 +193,88 @@ def main():
                     #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
                     p_str = re.sub(f"{var_param}-[0-9.]*_", "", p_str)
                     plt.savefig(make_filename(f"stats-{name}", folder, instance, p_str, addname, "svg"))
+                else:
+                    #print(df_stats)
+                    plt.show()
+
+        case "plot-callbacks-many":
+            fileidx = None
+            addname = None
+            folder = "."
+            save=True
+            var_param = None
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--folder="):
+                    folder = option.removeprefix("--folder=")
+                elif option.startswith("--addname="):
+                    addname = option.removeprefix("--addname=")
+                elif option.startswith("--variable="):
+                    var_param = option.removeprefix("--variable=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            info = load_info(sys.argv[fileidx])
+            instance = "".join(info[info['name'] == 'instance']['value'])
+            instance = instance.split(".",1)[0] # to remove .tsp if present
+
+            params = load_parameters(sys.argv[fileidx])
+            p_str = get_params_as_str(params)
+
+            dfs = []
+            for file in sys.argv[fileidx:]:
+                callbacks = load_callbacks(file)
+                p_str_i = get_params_as_str(load_parameters(file))
+                p_str_i = p_str_i.replace("_","").replace(",","_").replace("=","-").replace(".0","")
+                con = pd.concat([callbacks, info])
+                con.insert(0, "params", p_str_i)
+                dfs.append(con)
+
+            df_concat = pd.concat(dfs)
+            df_concat = df_concat.astype({"tmin": "float64", "tmax": "float64", "global_best": "int32", "iter_best": "int32"})
+            df_melted = df_concat.melt(id_vars=["iteration", "params"], value_vars=["tmin", "tmax", "global_best", "iter_best"], var_name="metric", value_name="value")
+            df_stats = df_melted.groupby(["iteration", "params", "metric"]).agg({"value": ["mean", "std", "min", "max"]}).reset_index()
+            df_stats.columns = ["iteration", "params", "metric", "mean", "std", "min", "max"]
+
+            # Plotting
+            # make params string prettier
+            if var_param is None:
+                print("Variable parameter not specified. Plotting not possible.")
+                print(df_stats)
+                return
+            
+            df_stats['params'] = df_stats['params'].map(lambda x: extract_from_paramstring(x, var_param))
+            df_stats = df_stats.astype({"params": 'float64'}).sort_values(by=['params'])
+
+            # plot            
+            for metric, label in [("tmin", "Lower pheromone bound"), ("tmax", "Upper pheromone bound"), ("global_best", "Global best solution quality"), ("iter_best", "Iteration best solution quality")]:
+                plt.clf()
+                plt.yscale('linear')
+                plt.xscale('linear')
+                plt.title(f"'{metric}' with variable '{var_param}' plotted over iterations")
+                plt.xlabel('iterations')
+                plt.ylabel(label)
+
+                df = df_stats[df_stats['metric'] == metric]
+        
+                for param in df['params'].unique():
+                    tmp = df[df['params'] == param]
+                    plt.errorbar(tmp['iteration'], tmp['mean'], tmp['std'], label=param)
+
+                plt.legend()
+
+                # save figure
+                if save:
+                    #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
+                    p_str = re.sub(f"{var_param}-[0-9.]*_", "", p_str)
+                    plt.savefig(make_filename(f"callbacks-{name}", folder, instance, p_str, addname, "svg"))
                 else:
                     #print(df_stats)
                     plt.show()
