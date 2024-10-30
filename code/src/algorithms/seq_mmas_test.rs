@@ -90,19 +90,19 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
         // > here I used some that work way better
         // alpha should be almost always higher than beta, evaporation needs to be lower (> higher exploitation meaning earlier convergence)
         // smaller candidate lsits seem to do way better
-        let cost = match seq_mmas(
+        let (tour, cost) = match seq_mmas(
             iterations, 
             &problem, 
             instance.dimension, 
-            2.0, 
             1.0, 
+            2.0, 
             schedule_use_only_iteration_best, 
-            0.9, 
+            0.98, 
             20, 
             None,
-            None
+            Some(100)
         ) {
-            Ok((_, cost)) => cost,
+            Ok(res) => res,
             Err(e) => {
                 println!("FAILED: {}", e);
                 continue;
@@ -111,6 +111,7 @@ pub fn test_seq_mmas_on_paper_instances_tab5() {
         let t4 = SystemTime::now();
         println!("Seq. MMAS:            {} µs, {} iterations", t4.duration_since(t3).unwrap().as_micros(), iterations);
         println!("cost:   {}    vs. best from paper:   {}", cost, best);
+        println!("tour:   {}, {:?}", tour.len(), tour);
         println!("");
     }
 }
@@ -190,7 +191,7 @@ pub fn test_seq_mmas_early_stopping() {
     println!("Converting to matrix: {} µs", t3.duration_since(t2).unwrap().as_micros());
     let mut data = vec![];
     let early = 100usize;
-    let (_, cost) = seq_mmas(1000, &problem, 16, 2.0, 1.0, default_schedule, 0.98, 16, Some(&mut data), Some(early)).expect("Error during seq_mmas");
+    let (_, cost) = seq_mmas(1000, &problem, 16, 1.0, 2.0, default_schedule, 0.98, 16, Some(&mut data), Some(early)).expect("Error during seq_mmas");
     let t4 = SystemTime::now();
     println!("Seq. MMAS:            {} µs, found {}, optimal {}", t4.duration_since(t3).unwrap().as_micros(), cost, 6859);
     println!("  using early stopping after {} iterations without global best improvement", early);

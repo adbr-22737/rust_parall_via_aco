@@ -10,11 +10,11 @@ use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
 const DEF_ITER: usize = 1000;
-const DEF_ALPHA: f64 = 2.0;
-const DEF_BETA: f64 = 1.0;
+const DEF_ALPHA: f64 = 1.0;
+const DEF_BETA: f64 = 2.0;
 const DEF_ANTS: usize = 20;
 const DEF_SCHEDULE: usize = 0;
-const DEF_EVAP: f64 = 0.9;
+const DEF_EVAP: f64 = 0.98;
 const DEF_CANDIDATES: usize = 20;
 const DEF_CALLBACK: bool = false;
 const DEF_EARLYSTOP: usize = 0;
@@ -262,7 +262,7 @@ fn test_main() {
     // println!("{}", x);
 
     // test_seq_mmas();
-    // test_seq_mmas_on_paper_instances_tab5();
+    test_seq_mmas_on_paper_instances_tab5();
     // test_eil51_extreme_iterations();
     // test_seq_mmas_callback();
 
@@ -275,7 +275,7 @@ fn test_main() {
     // tmin *= tmax;
     // println!("{}", tmin);
 
-    test_seq_mmas_early_stopping();
+    // test_seq_mmas_early_stopping();
 }
 
 fn get_type_name_of<T>(_: &T) -> &'static str {
