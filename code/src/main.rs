@@ -253,18 +253,18 @@ fn print_help() {
 }
 
 fn test_main() {
-    // tsplib_test1();
-    // tsplib_converter_test1();
-    // tsplib_all_valid_instances();
+    tsplib_test1();
+    tsplib_converter_test1();
+    tsplib_all_valid_instances();
 
     // let mut x = 2.0;
     // check_bounds(&mut x, &1.0, &1.5);
     // println!("{}", x);
 
-    // test_seq_mmas();
+    test_seq_mmas();
     test_seq_mmas_on_paper_instances_tab5();
     // test_eil51_extreme_iterations();
-    // test_seq_mmas_callback();
+    test_seq_mmas_callback();
 
     // let p_x = f64::exp(f64::ln(0.05 / 100 as f64));
     // println!("{}", p_x);
@@ -275,7 +275,7 @@ fn test_main() {
     // tmin *= tmax;
     // println!("{}", tmin);
 
-    // test_seq_mmas_early_stopping();
+    test_seq_mmas_early_stopping();
 }
 
 fn get_type_name_of<T>(_: &T) -> &'static str {
