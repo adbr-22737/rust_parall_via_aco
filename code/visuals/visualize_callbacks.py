@@ -24,6 +24,7 @@ def load_stats(file_path):
 
 def load_callbacks(file_path):
     df = pd.read_csv(file_path, sep=',', skiprows=25)
+    df.dropna(inplace=True)
     return df
 
 def make_filename(typ, folder, title, params, additional_filename, ext):
@@ -229,13 +230,13 @@ def main():
             p_str = get_params_as_str(params)
 
             dfs = []
+            tmp_counter = 0
             for file in sys.argv[fileidx:]:
                 callbacks = load_callbacks(file)
                 p_str_i = get_params_as_str(load_parameters(file))
                 p_str_i = p_str_i.replace("_","").replace(",","_").replace("=","-").replace(".0","")
-                con = pd.concat([callbacks, info])
-                con.insert(0, "params", p_str_i)
-                dfs.append(con)
+                callbacks.insert(0, "params", p_str_i)
+                dfs.append(callbacks)
 
             df_concat = pd.concat(dfs)
             df_concat = df_concat.astype({"tmin": "float64", "tmax": "float64", "global_best": "int32", "iter_best": "int32"})
@@ -251,7 +252,7 @@ def main():
                 return
             
             df_stats['params'] = df_stats['params'].map(lambda x: extract_from_paramstring(x, var_param))
-            df_stats = df_stats.astype({"params": 'float64'}).sort_values(by=['params'])
+            df_stats = df_stats.astype({"params": 'float64'}).sort_values(by=['iteration'])
 
             # plot            
             for metric, label in [("tmin", "Lower pheromone bound"), ("tmax", "Upper pheromone bound"), ("global_best", "Global best solution quality"), ("iter_best", "Iteration best solution quality")]:
@@ -264,9 +265,13 @@ def main():
 
                 df = df_stats[df_stats['metric'] == metric]
         
-                for param in df['params'].unique():
+                #colors = ["#ee000050", "#00ee0050", "#0000ee50", "#eeee0050", "#ee00ee50", "#00eeee50", "#ff500050", "#50ff0050", "#ff005050", "#5000ff50"]
+                ps = df['params'].unique()
+                ps.sort()
+                for i, param in enumerate(ps):
                     tmp = df[df['params'] == param]
-                    plt.errorbar(tmp['iteration'], tmp['mean'], tmp['std'], label=param)
+                    #plt.fill_between(tmp['iteration'], tmp['mean']+tmp['std'], tmp['mean']-tmp['std'], label=param, color=colors[i % len(colors)])
+                    plt.plot(tmp['iteration'], tmp['mean'], label=param)
 
                 plt.legend()
 
@@ -274,7 +279,7 @@ def main():
                 if save:
                     #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
                     p_str = re.sub(f"{var_param}-[0-9.]*_", "", p_str)
-                    plt.savefig(make_filename(f"callbacks-{name}", folder, instance, p_str, addname, "svg"))
+                    plt.savefig(make_filename(f"callbacks-{metric}", folder, instance, p_str, addname, "svg"))
                 else:
                     #print(df_stats)
                     plt.show()

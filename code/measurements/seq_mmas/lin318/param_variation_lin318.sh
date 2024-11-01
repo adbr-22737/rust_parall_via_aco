@@ -16,7 +16,7 @@ EXEC=$CODE_FOLDER/rust_parall_via_aco
 
 iter=2000
 alpha=1.0
-beta=0.4
+beta=2.0
 nants=318
 scheduleidx=0
 evap=0.98
@@ -26,93 +26,93 @@ early=0
 
 cd $CODE_FOLDER/measurements/seq_mmas/lin318
 
-echo "Variation of 'evaporation'"
+# echo "Variation of 'evaporation'"
 
-if [ ! -d evap ]; then 
-mkdir evap
-fi
+# if [ ! -d evap ]; then 
+# mkdir evap
+# fi
 
-for e in 0.7 0.75 0.8 0.85 0.9 0.95 0.98 0.99
-do 
-for k in 0 1 2 3 4
-do
-FILE=evap/lin318_e-${e}_${k}.csv
-if [ -f $FILE ];then
-echo "$FILE already exists"
-else
-echo "$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $e -l $ncandidates -c $callback -q $early $lin318 > $FILE"
-$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $e -l $ncandidates -c $callback -q $early $lin318 > $FILE
-fi
-done
-done
+# for e in 0.7 0.75 0.8 0.85 0.9 0.95 0.98 0.99
+# do 
+# for k in 0 1 2 3 4
+# do
+# FILE=evap/lin318_e-${e}_${k}.csv
+# if [ -f $FILE ];then
+# echo "$FILE already exists"
+# else
+# echo "$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $e -l $ncandidates -c $callback -q $early $lin318 > $FILE"
+# $EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $e -l $ncandidates -c $callback -q $early $lin318 > $FILE
+# fi
+# done
+# done
 
-echo ""
+# echo ""
 
-echo "Variation of ncandidates"
+# echo "Variation of ncandidates"
 
-if [ ! -d ncandidates ]; then 
-mkdir ncandidates
-fi
+# if [ ! -d ncandidates ]; then 
+# mkdir ncandidates
+# fi
 
-for n in 2 4 8 16 32 64 128
-do 
-for k in 0 1 2 3 4
-do
-FILE=ncandidates/lin318_candidates-${n}_${k}.csv
-if [ -f $FILE ];then
-echo "$FILE already exists"
-else
-echo "$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $evap -l $n -c $callback -q $early $lin318 > $FILE"
-$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $evap -l $n -c $callback -q $early $lin318 > $FILE
-fi
-done
-done
+# for n in 2 4 8 16 32 64 128
+# do 
+# for k in 0 1 2 3 4
+# do
+# FILE=ncandidates/lin318_candidates-${n}_${k}.csv
+# if [ -f $FILE ];then
+# echo "$FILE already exists"
+# else
+# echo "$EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $evap -l $n -c $callback -q $early $lin318 > $FILE"
+# $EXEC -i $iter -a $alpha -b $beta -n $nants -s $scheduleidx -e $evap -l $n -c $callback -q $early $lin318 > $FILE
+# fi
+# done
+# done
 
-echo ""
+# echo ""
 
-echo "Variation of nants"
+# echo "Variation of nants"
 
-if [ ! -d nants ]; then 
-mkdir nants
-fi
+# if [ ! -d nants ]; then 
+# mkdir nants
+# fi
 
-for n in 2 4 8 16 32 64 128 256 318
-do 
-for k in 0 1 2 3 4
-do
-FILE=nants/lin318_ants-${n}_${k}.csv
-if [ -f $FILE ];then
-echo "$FILE already exists"
-else
-echo "$EXEC -i $iter -a $alpha -b $beta -n $n -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE"
-$EXEC -i $iter -a $alpha -b $beta -n $n -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE
-fi
-done
-done
+# for n in 2 4 8 16 32 64 128 256 318
+# do 
+# for k in 0 1 2 3 4
+# do
+# FILE=nants/lin318_ants-${n}_${k}.csv
+# if [ -f $FILE ];then
+# echo "$FILE already exists"
+# else
+# echo "$EXEC -i $iter -a $alpha -b $beta -n $n -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE"
+# $EXEC -i $iter -a $alpha -b $beta -n $n -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE
+# fi
+# done
+# done
 
-echo ""
+# echo ""
 
-echo "Variation of alpha"
+# echo "Variation of alpha"
 
-if [ ! -d alpha ]; then 
-mkdir alpha
-fi
+# if [ ! -d alpha ]; then 
+# mkdir alpha
+# fi
 
-for a in 0.25 0.5 0.75 1.0 1.25 1.5 1.75
-do 
-for k in 0 1 2 3 4
-do
-FILE=alpha/lin318_a-${a}_${k}.csv
-if [ -f $FILE ];then
-echo "$FILE already exists"
-else
-echo "$EXEC -i $iter -a $a -b $beta -n $nants -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE"
-$EXEC -i $iter -a $a -b $beta -n $nants -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE
-fi
-done
-done
+# for a in 0.25 0.5 0.75 1.0 1.25 1.5 1.75
+# do 
+# for k in 0 1 2 3 4
+# do
+# FILE=alpha/lin318_a-${a}_${k}.csv
+# if [ -f $FILE ];then
+# echo "$FILE already exists"
+# else
+# echo "$EXEC -i $iter -a $a -b $beta -n $nants -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE"
+# $EXEC -i $iter -a $a -b $beta -n $nants -s $scheduleidx -e $evap -l $ncandidates -c $callback -q $early $lin318 > $FILE
+# fi
+# done
+# done
 
-echo ""
+# echo ""
 
 echo "Variation of beta"
 
@@ -120,7 +120,7 @@ if [ ! -d beta ]; then
 mkdir beta
 fi
 
-for b in 0.1 0.3 0.5 0.75 1.0 1.25 1.5
+for b in 0.5 1.0 1.33 1.67 2.0 2.5 3.0
 do 
 for k in 0 1 2 3 4
 do
