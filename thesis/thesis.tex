@@ -128,6 +128,8 @@
 
 \makenoidxglossaries
 
+\newacronym{gls:sota}{$SOTA$}{state-of-the-art}
+
 \newacronym{gls:aco}{$ACO$}{Ant Colony Optimization}
 \newacronym{gls:mmas}{$MMAS$}{Max-Min Ant System}
 \newacronym{gls:pts}{$PTS$}{pheromone trail smoothing}
@@ -136,6 +138,8 @@
 \newacronym{gls:eas}{$eAS$}{elitist Ant System}
 \newacronym{gls:rbas}{$rbAS$}{rank-based Ant System}
 \newacronym{gls:hcf}{$HCF$}{Hyper-Cube Framework}
+
+\newacronym{gls:pir}{$PIR$}{Parallel Independent Runs}
 
 \newacronym{gls:papi}{$PAPI$}{Partially Asynchronous Parallel Implementation}
 
@@ -570,6 +574,29 @@ They indicate that the parameters given in \cite{bib:mmas} are indeed a really g
 
 \subsection{Parallelization Techniques for ACO}
 \label{subsec:parall_tech_aco}
+
+Now that the basic principle of serial \gls{gls:aco} and its variant \gls{gls:mmas}, which will be used as a baseline, has been introduced, parallelization techniques can be presented.
+Since there is a lot of work on this topic with many small variations, a taxonomy is essential for understanding the basic ideas.
+The taxonomy followed in this thesis comes from Pedemonte et al. \cite{bib:survey_parallel_aco}.
+They analyzed \gls{gls:sota} software-based parallel \gls{gls:aco} algorithms and previous taxonomies to find common features.
+
+The first idea for parallelizing \gls{gls:aco} comes from Dorigo in an unpublished manuscript cited by \cite{bib:original_aco}. 
+He proposed the simplest way to parallelize: execute n colonies in parallel on n nodes without any communication.
+After completion, the best result of all colonies is chosen.
+This will later be called \gls{gls:pir}.\\
+Another simple and intuitive addition to the basic algorithm is to let the ants in a colony construct their solutions concurrently.
+This will not even change the behavior of the algorithm, because the pheromone update will only be performed when all ants are done constructing their solutions.
+
+Coming to the taxonomy, \cite{bib:survey_parallel_aco} differentiate software-based parallelization techniques into \gls{gls:pir}, Master-Slave, cellular and Multi-Colony models.
+They explicitly state, that implicit techniques like implicit-parallel \gls{gls:aco}, distributed agent-based \gls{gls:aco}, ant based optimization and hardware-parallel \gls{gls:aco} are excluded from their taxonomy.
+The ones listed above, are shortly described in the following paragraph.
+
+\begin{description}
+	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
+	\item[Master-Slave]
+	\item[Cellular]
+	\item[Multy-Colony]
+\end{description}
 
 Taxonomy from \cite{bib:survey_parallel_aco}
 \begin{itemize}
