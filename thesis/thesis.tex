@@ -582,125 +582,67 @@ They analyzed \gls{gls:sota} software-based parallel \gls{gls:aco} algorithms an
 
 The first idea for parallelizing \gls{gls:aco} comes from Dorigo in an unpublished manuscript cited by \cite{bib:original_aco}. 
 He proposed the simplest way to parallelize: execute n colonies in parallel on n nodes without any communication.
-After completion, the best result of all colonies is chosen.
+%After completion, the best result of all colonies is chosen.
 This will later be called \gls{gls:pir}.\\
 Another simple and intuitive addition to the basic algorithm is to let the ants in a colony construct their solutions concurrently.
 This will not even change the behavior of the algorithm, because the pheromone update will only be performed when all ants are done constructing their solutions.
 
-Coming to the taxonomy, \cite{bib:survey_parallel_aco} differentiate software-based parallelization techniques into \gls{gls:pir}, Master-Slave, cellular and Multi-Colony models.
+Coming to the taxonomy, \cite{bib:survey_parallel_aco} differentiate software-based parallelization techniques into \gls{gls:pir}, Master-Slave, Cellular and Multi-Colony models which are shortly described below.
 They explicitly state, that implicit techniques like implicit-parallel \gls{gls:aco}, distributed agent-based \gls{gls:aco}, ant based optimization and hardware-parallel \gls{gls:aco} are excluded from their taxonomy.
-The ones listed above, are shortly described in the following paragraph.
 
 \begin{description}
 	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
-	\item[Master-Slave]
-	\item[Cellular]
-	\item[Multy-Colony]
+	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
+	\begin{description}
+		\item[Coarse-grained] There is one ant per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
+		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
+		\item[Fine-grained] The idea here is, like for coarse-grained Master-Slave, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
+	\end{description} 
+	As research shows, coarse-grained is the easiest and simultaneously best performing Master-Slave variant. 
+	For this reason, this work concentrates on coarse-grained Master-Slave. 
+	%Additionally, Master-Slave indicates the coarse-grained variant, from now on.
+	\item[Cellular] For this model there do not exist many implementations. When the presented taxonomy was published, the only work on this, comes from Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp}. They proposed to split up a single colony in small neighborhoods, where each neighborhood has its own pheromone matrix. During update, the best solution from a neighborhood is chosen for the pheromone update. This results in good solutions spreading in the colony over time.
+	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility wether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
 \end{description}
 
-Taxonomy from \cite{bib:survey_parallel_aco}
-\begin{itemize}
-	\item parallel implementations to improve efficiency of population absed metaheuristics; side-effect: improve result quality bc new exploration pattern introduced (\textit{5181})
-	\item introduces taxanomy fpr software-based parallel ACO algorithms; Sota on parallel ACO; current trends
-	\item first idea for parallel ACO from Dorigo (39,40)
-	\item basic ACO algorithm: initial pheromone trails and heuristic values of solution components (visibility); iterate until stop condition (1. stage: concurrent construction per ant (experience via pheromone and heuristic information through visibility), 2. stage: optionally local search, 3. stage: update pheromons (evaporation and depositing new), 4. stage: best-so-far-solution is updated) (\textit{5182--5183})
-	\item see also the pseudo code at page 5183
-	\item variants (1. ant system (AS): proportional state transition rule and pheromons according to solution quality, 2. ant colony system (ACS): pheromons only in best solution deposited, 3. max-min ant system (MMAS): ACS with lower and upper limits on pheromones) (\textit{5183})
-	\item Parallel Performance metrics: speedup and \textbf{efficiency}
-	\item previous taxonomies: Janson (57): parallelized standard aco and specifically designed
-	\item taxonomy
-	\begin{itemize}
-		\item master-slave: coarse-grain (master with pheromone matrix and slaves with complete solutions); medium-grain (domain decomposition); fine-grained (slaves minimal actions -> a lot communication)
-		\item cellular model: single colony in small neighborhoods, own pheromone matrix, overlapping neighborhoods, only implementation by Pedemonte \cite{bib:cellular_aco_for_gsp}
-		\item Parallel independent runs (PIR): sequential concurrently -> no communication
-		\item multi colony: several colonies with own pheromone matrix, exchanging information periodically
-	\end{itemize}
-	\item different implicit parallelism techniques: implicit-parallel aco, distributed agent-based aco, ant based optimization, hardware-parallel aco (\textit{5185})
-	\item Dorigo (40): first suggestion for parallelization -> improve quality of search and efficiency
-	\item master-slave
-	\begin{itemize}
-		\item coarse-grain: one ant per slave (builds and evaluates single solution), master manages pheromone matrix, best-so-far etc.;
-			Li et al. (64): standard CGMSACO for quantization codebook design (4 ant on each processor and modified pheromone update rule) -> better than sequential ACS and PIR;
-			Lv et al. \cite{bib:parallel_aco_one_matrix}: using shared memory with P ant groups distributed over P processors;
-			multithreading e.g. from Tsutsui and Fujimoto (97): asynchronous implementation gave superlinear speedup;
-			(some examples for GPUs)
-		\item medium-grain: designed for grid environment, master splits problem in clusters -> slaves find partial solutions for each cluster using independent ant groups and non-overlapping pheromone matrices, master builds complete solution from partial ones
-			(36): improved work from (38) D-ant, outperformed others in VRP
-		\item fine-grain: slaves send each new component to master -> lot of communication -> poor scaling behaviour
-			very first aco parallelization from Bolondi and Bodanza (14)
-	\end{itemize}
-	conclusion: \textbf{coarse-grain is easy, has good scalability and used by a lot of people}
-	\item cellular model: single implementation by Pedemonte and Cancela (78) -> high efficiency but quality deteriorated (\textit{5188})
-	\item PIR: really high efficiency and good quality
-		Stützle (90): PIR for MMAS with local search for TSP;
-		Alba (4): compared PIR, Multi Colony and coarse-grain for MTTP;
-		(5): communication finds better solutions, but PIR has better efficiency;
-		conclusion: \textbf{PIR has really good efficiency, but solution quality often similar to sequential ACO and frequently outperformed by communication models}
-	\item Multicolony: optains superior results and simple for clusters;
-		Janson et al. (57): studied communication frequency and topology; 
-		\textbf{Michel and Mittendorf (73,74): became standard}, synchronous, structured neighborhood, \textbf{fixed communication frequency, sharing best-so-far solution};
-		Middendorf (75): 4 exchange strategies studied, best was \textbf{uni-directional ring with set exchange frequency};
-		Piriyakumar and Levi (82): they used several metrics (\textbf{cost of best solution, total computing time, single processor time, rates between communication and idle times, total computation time});
-		Chu and Zomaya (26): used \textbf{number of CPU ticks as a metric}, again circular exchange was best;
-		Xiong et al. (100): used MMAS, efficiency dropped for more than 8 nodes;
-		better than PIR and sequential ACO, increasing number of colonies not always good for solution quality, sometimes low speedup (\textit{5190});
-		adaptive multicolony found better results, but at cost of larger execution time;
-		Chen at al. (22): each colony dynamically determines destination colony -> keeps diversity;
-		Ellabib et al. (46): MACS -> sharing solutions through exchange module -> encapsulates communication issues and many topologies easy to implement / change -> star was best here;
-		Manfrin et al. \cite{bib:parallel_aco_for_tsp}: in-depth analysis of parallel ACOs for TSP -> \textbf{multicolony MMAS identified to be the best, better results when reducing frequency of communication};
-		Lucka and Piecka (69): multicore architecture, \textbf{one thread for each colony};
-		more colonies reduce time required to find optimal solution, exchange frequency affects too;
-		\textbf{conclusion}: increasing communication frequency emphasizes exploiting good solutions (good for problems of increasing size), but could have negative impact on efficiency
-	\item hybrid models: e.g. Queen Ant strategy, not important here
-	\item other problems for ACO: Vehicle Routing Problem (VRP), standard cancer dataset, vector quantization codebook design, Target assignment problem, Orienteering problem (OP), Minimum Tardy Task problem (MTTP), problems in network routing and design, quadratic assignment problem (QAP)
-	\item Analysis
-	\begin{itemize}
-		\item computational efficiency: coarse-grain and multicolony, \textbf{especially MC has good scalability} and easy for multiple computing platforms;
-			\textbf{speedup of coarse-grain might deteriorate with a lot of slaves} because the master gets too much communication;
-			medium-grain is novel approach, good for very large instances that would otherwise not be doable because of memory, acceptable speedup in clusters, good speedup in grid environments;
-			\textbf{PIR is best in terms of efficiency};
-			cellular model potential in modern GPUs etc., asynchronous communication suggested
-		\item quality of results: coarse-grain, fine-grain and PIR similar to sequential because no other algorithmic behaviour is introduced (\textit{5193});
-			\textbf{MC is superior bc of multiple search mechanism and improved diversity and handling large problem instances};
-			Twomey et al. (98): studied affect of communication -> preventing high communication promotes exploration what in turn improves the results;
-			cellular model needs further study, the one implementation showed slight deterioration
-	\end{itemize}
-	conclusion: MC is best choice, coarse-grain is robust, PIR is simple and cellular not consolidated yet
-	\item software: no one framework, only exception is \textbf{MALLBA library (6)}, C and C++ most used, clusters, multiprocessors and multicore most often used
-\end{itemize}
+The taxonomy from \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
+The term speedup is used to quantify the relative performance improvement of a parallel algorithm in comparison to a sequential one.
+This is achieved by dividing the execution time of the sequential algorithm ($T_1$) by the execution time of the parallel algorithm running on m processors ($T_m$).
+In the case of non-deterministic algorithms, such as the \gls{gls:aco} algorithm, it is preferable to compare the mean values of the execution times, which can be expressed by the following equation for speedup: $S_m = \frac{E[ T_1 ]}{E[ T_m ]}$.
+Computational efficiency, or efficiency for short, is defined as the speedup normalized to the number of processors, $m$, and expressed as: $e_m = \frac{S_m}{m}$. This facilitates comparison of different algorithms and implementations, as an efficiency of 1 signifies linear speedup, which represents the optimal scenario for parallel algorithms.
+A value of $e_m < 1$ is referred to as \textit{sub-linear speedup}, which is the most frequent outcome. 
+Conversely, a value of $e_m > 1$, or \textit{super-linear speedup}, may appear counterintuitive. 
+Such occurrences may be observed when, for instance, the problem is split through parallelization, enabling its components to suddenly fit within the cache, thereby reducing waiting periods for processors when loading data. \\
+Furthermore, in addition to speedup and efficiency, an eye is kept on the quality of the produced solution.
+The aforementioned metrics indicate that \gls{gls:pir} exhibits the highest efficiency and nearly linear scaling behavior, a consequence of the absence of communication between computational nodes. Conversely, this lack of communication results in a marginal improvement in solution quality relative to the sequential algorithm, as it does not introduce new search patterns. Instead, the best performing serial algorithm is selected as the solution.
 
-In-depth analysis \cite{bib:parallel_aco_for_tsp} of different models for ACO (\textit{reference 71 in \cite{bib:survey_parallel_aco}})
+Therefore, variants with communication tend to produce greater solution quality.
+In particular, island models offer a multitude of possibilities for specifying different communication strategies.
+A number of previous studies, including the one referenced in [5], have compared different topologies for island models.
+As research demonstrated that the exchange of the best-so-far or elite solutions yielded superior outcomes compared to the exchange of the full pheromone matrix, they selected the former in their work.
+Upon receipt of a superior solution, the colony will replace its current optimal solution with the new one.
+The compared topologies are (1) \textit{fully-connected}, where one colony acts as a master that collects all best-so-far solutions and broadcasts the best of them to all colonies, (2) \textit{replace-worst}, where only the best-so-far of the worst colony is replaced by the one from the best performing colony, (3) \textit{hypercube}, where colonies are placed on a hypercube and communicate only with their neighbors, and (4) \textit{uni-directional ring}, where each colony sends its best-so-far solution to its successor.
+For purposes of comparison, the researchers used \gls{gls:pir} and the sequential algorithm.
+A comparison of the solution quality for fixed run times revealed that the hypercube, uni-directional ring, and replace-worst variants exhibited the best performance, with the uni-directional ring variant being the most straightforward to implement.
+When reducing the run times, \gls{gls:pir} is under the best performing parallel models.
+Moreover, a reduction in the exchange frequency resulted in enhanced performance for the parallel algorithms.
+This result is backed by the observation that the fully-connected topology, which has the highest amount of communication, was the worst-performing topology.
+Intially, it might appear contradictory that high communication rates are suboptimal; however, this is a logical conclusion, given that premature convergence to a single solution is a consequence of excessive communication.
 
-\begin{itemize}
-	\item given fixed time increase solution quality OR given fixed quality decrease time needed
-	\item clusters quite cheap compared to n-times faster processor -> island model really good for that
-	\item solutions, pheromone-matrices or parameters have been tested for exchange
-	\item (6): exchange of best-so-far and elite solutions produces best quality, while exchange of pheromone matrices to poor quality
-	\item \textbf{implementation}: synchronous and asynchronous, exchange of best-so-far every r iterations after initial period of solitary, \textbf{basis is MMAS based on ACOTSP code} (\url{http://www.aco-metaheuristic.org/aco-code/public-software.html});
-		expanded by quadrant nearest neighbor list and removed pheromone re-initialization for easier parallelization, use only best-so-far pheromone update and 3-opt local search;
-		colony injects in his solution-pool if received solution is better than its own current best
-	\item \textbf{topologies}: Fully-connected (one colony is master, collects all best-so-fars and broadcasts best to all);
-		replace-worst (master sends identifier of worst colony to best colony -> best colony sends to worst);
-		hypercube (colonies on hypercube, sending only to neighbors);
-		uni-directional ring (only sending to successor);
-		Parallel Independent Runs (same sequential MMAS concurrently executed with different random seeds, result is best of the k runs)
-	\item k=8 colonies with 25 ants each, exchange every 25 iterations except for first 100
-	\item TSPLIB \cite{bib:tsplib} with termination based on runtime
-	\item sequential for reference (SEQ: overall wall-clock (k-times of a parallel), SEQ2: same wall-clock)
-	\item same parameters for MMAS as proposed in \cite{bib:mmas} except for re-initialization and best-so-far update
-	\item for comparison: normalize distance to optimum with optimum
-	\item \textbf{results}: all parallel better than sequential except for synchronous fully-connected, PIR the best and replace-worst, hypercube, ring about equally good, but ring the simplest;
-		run-times rather high -> PIR can profit;
-		when reducing run-time PIR best under the parallel models, but now replace worst and hyper cube after that;
-		for quite small run times SEQ is the best (but it still runs k-times the others in reality)
-	\item communication too frequent -> reducing to n/4 iterations except for first n/2 iterations where n is problem size -> really positive impact (almost as good as PIR)
-	\item better than PIR maybe with restarting feature or communication schemes that prevent early convergence
-	\item \textbf{do statistical tests!!! e.g. Wilcoxon rank sum}
-\end{itemize}
+Back to \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and coarse-grain master-slave achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for coarse-grain master-slave.
+Hybrid or hierarchical master-slave models represent a potential solution, but this thesis will not delve into the specifics of these more intricate architectures, as its focus is on Rust parallelization libraries.
+Medium-grained master-slave models work best on very large instances that exceed the capacity of main memory but can now be stored in this variant because the problem is split up.
+The cellular models demonstrated a slight decline in performance when scaled up, likely due to the necessity of storing a considerable number of pheromone matrices.
+Nevertheless, further investigation is required before any definitive conclusions can be drawn.
+As previously stated, the best variant in terms of efficiency is \gls{gls:pir}.
+However, in terms of solution quality, island models are superior to all other variants because they introduce new algorithmic search patterns resulting from multiple colonies communicating.
+
+In conclusion, island models are the optimal choice, while coarse-grained master-slave models, as well as \gls{gls:pir}, are robust, simple, and perform quite well.
+
 
 \subsubsection{Parallel Independent Runs}
 
-\includesvg[width=0.9\textwidth]{PIR_Idea}
+\includesvg[width=0.7\textwidth]{PIR_Idea}
 
 one ant/colony per process, no communication, at the end: best solution is taken
 
