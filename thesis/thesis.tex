@@ -592,7 +592,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 
 \begin{description}
 	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
-	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
+	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work, like it si shown in figure \ref{fig:master_slave}. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
 	\begin{description}
 		\item[Coarse-grained] There is one ant per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
 		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
@@ -601,8 +601,8 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	As research shows, coarse-grained is the easiest and simultaneously best performing Master-Slave variant. 
 	For this reason, this work concentrates on coarse-grained Master-Slave. 
 	%Additionally, Master-Slave indicates the coarse-grained variant, from now on.
-	\item[Cellular] For this model there do not exist many implementations. When the presented taxonomy was published, the only work on this, comes from Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp}. They proposed to split up a single colony in small neighborhoods, where each neighborhood has its own pheromone matrix. During update, the best solution from a neighborhood is chosen for the pheromone update. This results in good solutions spreading in the colony over time.
-	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility wether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
+	\item[Cellular] For this model there do not exist many implementations. When the presented taxonomy was published, the only work on this, comes from Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp}. They proposed to split up a single colony in small neighborhoods, where each neighborhood has its own pheromone matrix. During update, the best solution from a neighborhood is chosen for the pheromone update. This results in good solutions spreading in the colony over time. This scheme is shown in figure \ref{fig:cellular_model}.
+	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility wether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, schematically shown in figure \ref{fig:island_model}, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
 \end{description}
 
 The taxonomy from \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
@@ -618,7 +618,7 @@ The aforementioned metrics indicate that \gls{gls:pir} exhibits the highest effi
 
 Therefore, variants with communication tend to produce greater solution quality.
 In particular, island models offer a multitude of possibilities for specifying different communication strategies.
-A number of previous studies, including the one referenced in [5], have compared different topologies for island models.
+A number of previous studies, including the one referenced in \cite{bib:parallel_aco_for_tsp}, have compared different topologies for island models.
 As research demonstrated that the exchange of the best-so-far or elite solutions yielded superior outcomes compared to the exchange of the full pheromone matrix, they selected the former in their work.
 Upon receipt of a superior solution, the colony will replace its current optimal solution with the new one.
 The compared topologies are (1) \textit{fully-connected}, where one colony acts as a master that collects all best-so-far solutions and broadcasts the best of them to all colonies, (2) \textit{replace-worst}, where only the best-so-far of the worst colony is replaced by the one from the best performing colony, (3) \textit{hypercube}, where colonies are placed on a hypercube and communicate only with their neighbors, and (4) \textit{uni-directional ring}, where each colony sends its best-so-far solution to its successor.
@@ -639,64 +639,47 @@ However, in terms of solution quality, island models are superior to all other v
 
 In conclusion, island models are the optimal choice, while coarse-grained master-slave models, as well as \gls{gls:pir}, are robust, simple, and perform quite well.
 
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.32\textwidth}
+		\includesvg[width=0.99\textwidth]{Island_Idea}
+		\caption{Island model}\label{fig:island_model}
+	\end{subfigure}
+	\begin{subfigure}{0.32\textwidth}
+		\includesvg[width=0.99\textwidth]{CoarseGrainMasterSlave_Idea}
+		\caption{Master-Slave model}\label{fig:master_slave}
+	\end{subfigure}
+	\begin{subfigure}{0.32\textwidth}
+		\includesvg[width=0.99\textwidth]{Cellular_Idea}
+		\caption{Cellular model (purple indicating an example neighborhood)}\label{fig:cellular_model}
+	\end{subfigure}
+	\caption{Basic principle of the ...}
+\end{figure}
 
-\subsubsection{Parallel Independent Runs}
+\newpage
 
-\includesvg[width=0.7\textwidth]{PIR_Idea}
+In the following sections, the cellular model as well as a special master-slave implementation using shared memory as an implicit master are described in more detail.
 
-one ant/colony per process, no communication, at the end: best solution is taken
+\subsubsection{Master-Slave using shared memory as an implicit master}
 
-\subsubsection{Island Model}
+Coarse-grained Master-slave would usually use a separate task for executing the master, resulting in one processor less, that can be used for actually finding new solutions.
+Since the master mainly has the purpose of holding the pheromone matrix and the best-so-far solution, \cite{bib:parallel_aco_one_matrix} had the idea to use shared memory on multi-core machines as an implicit master, which is ideal for this thesis, since the parallelization with Rust will be limited to one multi-core machine.\\
+Their proposal is to run $p$ colonies on $p$ processors sharing the same pheromone matrix.
+The actual \gls{gls:aco} instance used was mainly \gls{gls:mmas}.
+Here, the matrices are initialized by one thread.
+After getting a feasible solution, each colony updates the common pheromone matrix.
+This means, that in the optimal case, the convergence speed of this algorithm will be $p$-times faster than the sequential \gls{gls:mmas}.
+For parameters, pheromone update schedule (using global-best instead of iteration-best), evaporation (only on adjacency lists), and the use of 3-opt local search are the same as proposed in \cite{bib:mmas}.
+The local search will not be used in this work because the focus of it lies on parallelization with Rust, and not to find the best performing \gls{gls:aco} algorithm.
+Contrary to \cite{bib:mmas}, \cite{bib:parallel_aco_one_matrix} use $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
+Furthermore, re-initialization was used by them.\\
+Additionally to the parallel \gls{gls:mmas} variant, they developed parallel \gls{gls:acs} and implemented a hybrid version.
+Regarding the solution quality in fixed amount of time, parallel \gls{gls:mmas} was the best variant on large instances, while \gls{gls:mmas} performed best on smaller instances.
+Further improvements might come from not locking the whole matrix during update.\\
+Because of these results and since \gls{gls:mmas} will be the sequential baseline, as already mentioned, parallel \gls{gls:mmas} with shared memory will be used for implementing the Master-Slave model.
 
-\includesvg[width=0.9\textwidth]{Island_Idea}
 
-one colony per process, one pheromone matrix per colony, different communication topologies (uni-directional ring pops up the most for a really good topology), not too much communication (less is more)\\
-per colony there can be multiple ants 
-
-\gls{gls:mmas} is the best found version, but Hypercube Framework that was used in \cite{bib:cellular_aco_for_gsp} also nice and builds on \gls{gls:mmas}
-
-\subsubsection{Server/Client Models}
-
-different flavours: coarse, medium and fine-grained\\
-coarse-grained easiest to implement and quite effective and robust
-
-coarse-grain: one master and N slaves, master holds pheromone matrix and best-so-far, slaves produce complete solutions and communicate it to master
-
-\includesvg[width=0.9\textwidth]{CoarseGrainMasterSlave_Idea}
-
-\textbf{\textit{coarse-grain by using shared memory as an implicit master}} \cite{bib:parallel_aco_one_matrix} (\textit{a bit hard to understand sometimes bc written weird})
-\begin{itemize}
-	\item also distinguishes coarse-grain and fine-grain -> says that coarse-grain works much better -> fits to \cite{bib:survey_parallel_aco} 
-	\item to reduce communication they follow \gls{gls:papi} -> after fixed number of iterations multi-colony exchanges pheromone
-	\item also talks about PIR from Stützle (3) ((90) in \cite{bib:survey_parallel_aco})
-	\item Talbi et al.: Master-slave  where master collects solutions from parallel colonies and broadcasts update information
-	\item in all previous works: each colony has own pheromone matrix
-	\item[approach:] p ant colonies run on p processors with same pheromone matrix
-	\item \textbf{on \gls{gls:mmas}}: each colony on one thread; 
-		after getting feasible solution, colony updates common matrix (-> synchronize with other colonies);
-		\textbf{master thread} for initialization;
-		all colonies have same parameter settigns as in \gls{gls:mmas} (but not necessary);
-		each search thread updates matrix each iteration once -> ideal: update speed of pheromones is p-times the sequential version;
-		3-opt local search is used (like in \gls{gls:mmas})
-	\item alternative pheromone update: pheromone update thread, colony-best-so-far, colony-iteration-best;
-		iteration-best will be responsible for update;
-		following a schedule the global-best will be used for update -> follows original \gls{gls:mmas}
-	\item for evaporation: use of adjacency lists -> only evaporate on nearer adjacent edges of the nodes of colony-best-so-far -> avoid unnecessary evaporation (\textbf{try this out, what's the difference})
-	\item use of $t_{min} = t_{max} / 2n$ but $t_{max} = 1/(\rho L_{cb})$ where $\rho$ is the evaporation factor
-	\item use of re-initialization -> record best-so-far when one colony has converged, re-initialize colony-best-so-far and matrix; if other colonies finish but have worse best result than global-best, \textit{restart by updating new inital pheromone value produced by other colonies}
-	\item \textbf{PACS} (parallelizing \gls{gls:acs} with their idea) (ants update pheromones while they explore (like in reality)) and \textbf{Hybrid} between PACS and PMMAS, but those are a bit weird and don't seem to work so well
-	\item[experiments:] focus on solution quality in fixed amount of time;
-		used only two colonies bc they had only 2 processors...;
-		quite large instances;
-		PMMAS better on large scale, for smaller MMAS was best;
-		\textbf{memory sense task (10)} (something with superlinear speedup...);
-		they have no clue why this is better, but think it's because of their strategy
-	\item they lock the whole matrix -> improvements
-\end{itemize}
-
-\subsubsection{Cellular Model}
-
-\includesvg[width=0.9\textwidth]{Cellular_Idea}
+\subsubsection{Detailed explanation of the Cellular model}
 
 one ant per cell, a cell has a neighborhood e.g. Moore neighborhood, each neighborhood / cell has a pheromone matrix, used by ant in center, each neighborhood takes best solution in neighborhood to update matrix -> indirect solution propagation\\
 parallelization via splitting the grid in regions and one region per process -> exchange on edge cells
