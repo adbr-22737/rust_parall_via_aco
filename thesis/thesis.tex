@@ -662,60 +662,71 @@ In the following sections, the cellular model as well as a special master-slave 
 
 \subsubsection{Master-Slave using shared memory as an implicit master}
 
-Coarse-grained Master-slave would usually use a separate task for executing the master, resulting in one processor less, that can be used for actually finding new solutions.
-Since the master mainly has the purpose of holding the pheromone matrix and the best-so-far solution, \cite{bib:parallel_aco_one_matrix} had the idea to use shared memory on multi-core machines as an implicit master, which is ideal for this thesis, since the parallelization with Rust will be limited to one multi-core machine.\\
-Their proposal is to run $p$ colonies on $p$ processors sharing the same pheromone matrix.
+Coarse-grained master-slave would normally use a separate task to execute the master, resulting in one less processor that can be used for actually finding new solutions.
+Since the main purpose of the master is to hold the pheromone matrix and the best-so-far solution, \cite{bib:parallel_aco_one_matrix} had the idea of using shared memory on multi-core machines as an implicit master, which is ideal for this thesis since parallelization with Rust will only be done on a multi-core machine.\\
+Their proposal is to run $p$ colonies on $p$ processors that share the same pheromone matrix.
 The actual \gls{gls:aco} instance used was mainly \gls{gls:mmas}.
-Here, the matrices are initialized by one thread.
-After getting a feasible solution, each colony updates the common pheromone matrix.
-This means, that in the optimal case, the convergence speed of this algorithm will be $p$-times faster than the sequential \gls{gls:mmas}.
-For parameters, pheromone update schedule (using global-best instead of iteration-best), evaporation (only on adjacency lists), and the use of 3-opt local search are the same as proposed in \cite{bib:mmas}.
-The local search will not be used in this work because the focus of it lies on parallelization with Rust, and not to find the best performing \gls{gls:aco} algorithm.
-Contrary to \cite{bib:mmas}, \cite{bib:parallel_aco_one_matrix} use $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
-Furthermore, re-initialization was used by them.\\
-Additionally to the parallel \gls{gls:mmas} variant, they developed parallel \gls{gls:acs} and implemented a hybrid version.
-Regarding the solution quality in fixed amount of time, parallel \gls{gls:mmas} was the best variant on large instances, while \gls{gls:mmas} performed best on smaller instances.
-Further improvements might come from not locking the whole matrix during update.\\
-Because of these results and since \gls{gls:mmas} will be the sequential baseline, as already mentioned, parallel \gls{gls:mmas} with shared memory will be used for implementing the Master-Slave model.
+Here, the matrices are initialized by a thread.
+After obtaining a feasible solution, each colony updates the shared pheromone matrix.
+This means that, in the optimal case, the convergence speed of this algorithm will be $p$-times faster than the sequential \gls{gls:mmas}.
+The parameters, pheromone update schedule (using global-best instead of iteration-best), evaporation (on adjacency lists only), and the use of 3-opt local search are the same as proposed in \cite{bib:mmas}.
+Local search is not used in this work because the focus is on parallelization with Rust, not on finding the best performing \gls{gls:aco} algorithm.
+Contrary to \cite{bib:mmas}, \cite{bib:parallel_aco_one_matrix} uses $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
+Furthermore, reinitialization was used.\\
+In addition to the parallel \gls{gls:mmas} variant, they developed parallel \gls{gls:acs} and implemented a hybrid version.
+Regarding solution quality in fixed time, parallel \gls{gls:mmas} was the best variant on large instances, while sequential \gls{gls:mmas} performed best on smaller instances.
+Further improvements may come from not locking the entire matrix during updates.\\
+In light of these findings and given that, as previously stated, the sequential baseline will be \gls{gls:mmas}, the parallel \gls{gls:mmas} with shared memory will be employed to implement the master-slave model.
 
 
 \subsubsection{Detailed explanation of the Cellular model}
 
-one ant per cell, a cell has a neighborhood e.g. Moore neighborhood, each neighborhood / cell has a pheromone matrix, used by ant in center, each neighborhood takes best solution in neighborhood to update matrix -> indirect solution propagation\\
-parallelization via splitting the grid in regions and one region per process -> exchange on edge cells
-
--> probably bad for large instances bc of memory... (we have a lot of matrices)
-
-first proposal of cellular \gls{gls:aco} by \cite{bib:cellular_aco_for_gsp}
-
-\begin{itemize}
-	\item parallelized metaheuristics have emerged because existing algorithms and even sequential metaheuristics are too slow or not capable to solve large instances
-	\item Generalised Steiner Problem (GSP): find minimal cost subnetwork that satisfies connectivity requirements
-	\item describes sequential ACO again (page 4, section 3.1)
-	\item \textbf{Hypercube-Framework for ACO} (Blum and Dorigo (2004)): pheromone trails have scaled values between 0 and 1, usually applied to \gls{gls:mmas} -> ${\theta}_{min}$ and ${\theta}_{max}$ don't need to be recalculated bc a priori 0 and 1;
-		rule to add components to partial solutions (page 5, equation 1);
-		initalize pheromone trails with 0.5
-	\item \textbf{Janson et al. (2005)}: aspects when designing multicolony ACO
-	\item \textbf{cellular ACO}: cellular well known in Evolutionary Algorithms
-	\begin{itemize}
-		\item single population structured in neighborhoods each with own pheromone matrix
-		\item each ant in cell in toroidal grid and belongs to several neighborhoods
-		\item pheromone update considers only best solution in neighborhood
-		\item each ant considers pheromone matrix from neighborhood where it occupies center cell for solution building process
-		\item best solution of neighborhood affects pheromone matrix used to construct solutions -> not directly solutions themselves;
-			-> a bit like multicolony on hypercube where each colony consists of one ant;
-			-> the grid is the communication topology
-		\item Von neumann neighborhood or moore neighborhood -> both quite similar so Von Neumann was used more bc easier
-		\item each process has group of continous cells -> builds solutions -> in cells of edges send data to neighboring processes
-		\item \textbf{my thought}: parallelize cellular ACO itself -> so kind of PIR and after each iteration neighborhood update is performed
-		\item \textbf{parameters}: $\alpha = 5, \beta = 5, \rho = 0.1, {\theta}_{init} = 0.5$ (see also Pedemonte (2009))
-		\item e.g. 60 ants distributed on 6x10 grid; parallel split in 6x5, 2x10 or 3x5 for 2, 3 and 4 processors
-		\item local search leads to better solution quality, but way higher execution times
-		\item efficiency without local search close to 1 and sometimes a bit above; with local search degredation with 4 processors
-		\item 100 iterations was good for a specific GSP instance
-	\end{itemize}
-	\item \textbf{ideas for further improvement}: 1. sent solution to neighbors and replace if inferior OR consider more information (\textit{this is probably worse bc many other studies found that communicating less improves performance bc exploration is promoted}); 2. allow asynchronous communication; 3. apply to TSP or QAP to validate generality
-\end{itemize}
+As cellular models are not a common research topic, it would be beneficial to attempt their implementation.
+To accomplish this, additional explanation is necessary, as the concept is not as intuitive as the other models.
+Regarding this, the work of \cite{bib:cellular_aco_for_gsp} will be presented, in which the cellular model was first introduced.
+The cellular model was developed on the basis of the \gls{gls:hcf} for \gls{gls:aco}, which was originally proposed by \cite{bib:hcf}.
+It takes the idea of \gls{gls:mmas}, but instead of requiring the recalculation of lower and upper pheromone bounds, the range is set at 0 and 1.
+The pheromones are initialized to a value of 0.5.
+The equation used to determine the next component during solution construction is identical to that used in equation \ref{eq:choosing_next_node}.
+In contrast, the pheromone update (Eq. \ref{eq:pheromone_update_cellular}) is modified compared to equation \ref{eq:pheromone_update_mmas}:
+\begin{equation}\label{eq:pheromone_update_cellular}
+	\tau_{ij} := (1 - \rho) \tau_{ij} + \rho \Delta \tau_{ij}^{best}
+\end{equation}
+\begin{equation}\label{eq:tau_best_cellular}
+	\Delta \tau_{ij}^{best} = \begin{cases}
+		1 & \text{if } c_{ij} \in s_{best}\\
+		0 & \text{otherwise}  
+	\end{cases}
+\end{equation}
+The variable $c_{ij}$ refers to the component that is part of the optimal solution, denoted by $s_{best}$.
+In the case of the \gls{gls:tsp}, this is equivalent to the edge between the cities i and j.
+Moreover, it is evident that the evaporation factor $\rho$ is complementary to the one defined in \gls{gls:mmas}, since in equation \ref{eq:pheromone_update_mmas} $\rho \tau_{ij}$ was used, whereas in \ref{eq:pheromone_update_cellular} $(1 - \rho) \tau_{ij}$ defines the evaporation.
+This must be taken into account when implementing the algorithms.\\
+In the cellular model, a single population of ants is utilized, structured into cells, each of which possesses its own pheromone matrix.
+The cells are arranged in a toroidal grid.
+This implies that the neighbor of a cell at the edge of the grid is the cell on the opposite edge.
+This results in the absence of any edge cases, such as the potential for some cells to have fewer neighbors.
+Moreover, each cell is contained within a defined neighborhood.
+In the paper, Moore's and Von Neumann's neighborhoods were utilized, and no significant differences between them were observed. 
+For the sake of simplicity, the latter was mainly used in the paper and is illustrated in figure \ref{fig:cellular_model} via the purple region.
+The neighborhoods are important for the pheromone update and the spreading of good solutions.
+During the update phase, in each neighborhood the optimal solution is determined and used to update the pheromone matrix of the neighborhoods center cell.
+As a result of this process, better solutions can affect the pheromone matrices of neighboring cells, which will then be utilized by those other cells.
+As time progresses, the optimal solutions are reinforced in an increasing number of cells, ultimately leading to the convergence of the entire population towards one common solution.
+Because of the indirect propagation of solutions, exploration is maintained, while exploitation develops over time, once all cells have converged to approximately the same solutions.
+With this schema in mind, it is evident that the cellular model exhibits similarities to island models with a hyper-cube communication topology. 
+But communication occurs more frequent, at each iteration, and instead of saving the optimal solution from other colonies, the optimal solutions from each neighborhood are utilized to update the pheromone matrix once. 
+In the following iteration, the optimal solution may originate from a different cell.\\
+In order to parallelize the cellular model, the grid is divided among the processors.
+At the edges, data is send to neighboring processors. 
+This occurs, for instance, during the pheromone update, when the optimal solution within each neighborhood must be identified.
+The researchers used 60 ants, arranged in a $6 \times 10$ grid, which was partitioned into two $6 \times 5$ grids, three $2 \times 10$ grids, and four $3 \times 5$ grids, corresponding to the number of processors employed.
+Furthermore, they discovered that local search resulted in longer execution times and a reduction in speedup, whereas without it, an almost linear speedup was observed.
+The parameters used are $\alpha = 5$, $\beta = 5$, $\rho = 0.1$ (in \gls{gls:mmas} this would be $\rho = 0.9$), and $\tau_{init} = 0.5$.\\
+As the model was only employed on the Generalized Steiner problem, the authors propose applying it to \gls{gls:tsp} or the quadratic assignment problem to validate it more generally.
+Consequently, the implementation of the cellular model for \gls{gls:tsp} would not only serve as a benchmark problem for the parallelization with Rust libraries, but the results could also be used to further validate the cellular model.
+Other ideas for further improvement involve the use of asynchronous communication to speed up the algorithm, and to replace solutions if they are inferior or to communicate more information between neighborhoods.
+However, the latter proposals are likely to be less effective, as numerous studies have demonstrated that reduced communication allows for more exploration, ultimately leading to the discovery of superior solutions.
 
 
 \section{Metrics}
