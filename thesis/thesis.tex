@@ -518,7 +518,12 @@ The global-best ant, on the other hand, takes the best solution found so far, le
 Balancing the two is essential.
 In this sense, the proposal from \cite{bib:mmas} to increase the frequency of using the global-best solution makes a lot of sense, as it leads to more exploitation and less exploration over time.
 \begin{equation}\label{eq:pheromone_update_mmas}
-	\tau_{ij} := \rho \times \tau_{ij} + \Delta \tau_{ij}^{best}
+	\tau_{ij} := \rho \times \tau_{ij} + \Delta \tau_{ij}^{best}, 
+	\hspace{10mm}
+	\Delta \tau_{ij}^{best} = \begin{cases}
+		1/L^{best} & \text{if } c_{ij} \in s_{best}\\
+		0 & \text{otherwise}  
+	\end{cases}
 \end{equation}
 (2) Stagnation occurs because all but one of the other routes have pheromone values equal to zero, and one solution is reinforced so much that the pheromone values explode. 
 To avoid this, upper and lower pheromone limits $\tau_{max}$ and $\tau_{min}$ are introduced.\\
@@ -769,13 +774,6 @@ for comparing Rust's parallelization libraries
 \end{itemize}
 
 
-% \section{Citations}
-
-% You can comfortably reference literature~\cite{DBLP:journals/superfri/DuweLMSF0B020} or websites~\cite{WWW:ParCIO-Blog}.\footnote{This is a footnote.}
-% BibTeX entries for a large number of publications can be found at \url{https://dblp.org/}.
-
-% \section{Tables}
-
 % \begin{table}[ht]
 	% 	\centering
 	% 	\begin{tabular}{|l|c|r|}
@@ -791,37 +789,85 @@ for comparing Rust's parallelization libraries
 	% 	\label{tab:table}
 	% \end{table}
 
-% You can also refer to tables (\cref{tab:table}).
-
-% \section{Math}
-
-% \[
-% 	E = m c^2
-% \]
-
-% \section*{Summary}
-
-% \lipsum[2]
 
 \chapter{Methodology}
 \label{cha:methodology}
 
-acotsp code (\cite{bib:acotsp_implementation}) has implementations for MMAS, ACS, ...
+As previously stated, the objective of this thesis is to evaluate the parallelization libraries of the Rust programming language by employing different \gls{gls:aco} algorithms applied to the symmetric \gls{gls:tsp} as benchmarks.
+Since it is advisable to utilize a sequential baseline when comparing parallel implementations, \gls{gls:mmas}, described in section \ref{subsec:mmas}, will be utilized, as it is one of the most effective algorithms while remaining relatively straightforward to implement.
+Moreover, the majority of subsequent research has been based on \gls{gls:mmas}, and validated clearly documented parameters that are largely consistent across different publications.
 
-made my own version in Rust, but it is totally different in the parameters
+After presenting how to load \gls{gls:tsp} instances from TSPLIB (\cite{bib:tsplib}) and making them efficiently available for algorithms, regarding the above considerations, the initial step is to implement sequential \gls{gls:mmas} and perform a parameter variation to test the viability of the proposed parameters.
+Subsequently, an analysis will be conducted on each parallel algorithm in combination with the parallelization libraries. 
+It will aim to identify the optimal libraries for each algorithm and to choose from all the possibilities regarding algorithm and library.
+Finally, the implementation is presented briefly.
+ 
+ 
+\section{Loading TSP instances}
+\label{sec:loading_tsp_instances}
 
-now: looking at the MMAS implementation there -> \textbf{TODO}
+As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB (\cite{bib:tsplib}).
+It provides many instances of different problem sizes that do not change.
+This makes comparison with other works easier.\\
+Loading an instance of TSPLIB is straightforward in Rust using the \texttt{tsplib} crate by passing \texttt{tsplib:read} the path to a \texttt{.tsp} file.
+This is a simple text file containing the distances either directly in some form of matrix or edge list, or by specifying the coordinates of the nodes and a distance function.
+In the latter case, this function must be applied to all possible node combinations, resulting in a fully connected graph.
+Since this is the most common case, using a sparse matrix format would not make much sense.
+But since symmetric \gls{gls:tsp} is used, storing all distances is redundant as well.
+Therefore, it is optimal to store the distances as an upper or lower triangular matrix, omitting the diagonal since the nodes are not connected to themselves.\\
+On the one hand, there exists already a crate \texttt{matrix} with the format \texttt{Packed}, but because parallelization often requires additional functionality, a \texttt{UpperRowMatrix<T>} was implemented from scratch, making it easier to add potential functions later on.
+The values are stored row by row inside a \texttt{Vec<T>}, where each row has one element less than the previous one, resulting from storing only the upper triangle.
+Furthermore, the traits \texttt{Index<[usize;2]>} and \texttt{IndexMut<[usize;2]>} have been implemented for \texttt{UpperRowMatrix<T>}.
+If the equality $i=j$ is true for the index $[i,j]$, the function panics.
+But for the \gls{gls:aco} algorithm on the \gls{gls:tsp} this is not a problem, because no city is visited twice, no possibility is given to go from $i$ to $i$ again.
+If $i>j$, a value in the lower triangle matrix would be referenced. 
+Since this is a symmetric problem, i.e. a symmetric matrix, $[j,i]$ can be referenced instead of $[i,j]$.
+The code to access the correct value in the data vector based on $i$ and $j$ is then as follows:
+\begin{lstlisting}[caption=Function for accessing the correct value from the data vector of an \texttt{UpperRowMatrix} based on row and column indices,label=lst:index_upperrowmatrix]
+fn index(&self, index: [usize;2]) -> &Self::Output {
+	if index[0] == index[1] {
+		panic!("...");
+	} else {
+		let (row, col) = if index[0] < index[1] {(index[0], index[1])} else {(index[1], index[0])};
+		&self.data[row*self.dim + col - ((row+1)*(row+2))/2]
+	}
+}
+\end{lstlisting}
+
 
 \section{Parameter variation on sequential MMAS}
 \label{sec:param_var_seq_mmas}
 
-used \textit{ceteris paribus} (vary only one parameter at the time)
+Having established the manner in which instances can be loaded and stored, the details of the implementation of \gls{gls:mmas} are presented.
+It is based on the work from \cite{bib:mmas} and the related ACOTSP code (\cite{bib:acotsp_implementation}).\\
+The function \texttt{seq\_mmas} expects the \gls{gls:tsp} instance as an \texttt{UpperRowMatrix<usize>}, the maximum number of iterations as well as the number of ants, alpha and beta, the evaporation factor, and the length of the candidate lists, meaning how much nearest neighbors will be considered for choosing the next node.
+Furthermore, a schedule for using the global best solution instead of the iteration best solution needs to be given as a function, that takes the current iteration count and returns true if the global best should be used.
+Optionally, early stopping can be specified with \texttt{Some(k)}. 
+The search is stopped if there was no improvement in the global best solution for \texttt{k} iterations.
+And finally, variables like the global best cost, iteration best cost, and the pheromone bounds can optionally be stored in a vector for each iteration.\\
+The algorithm then starts by computing the pheromone bounds via a nearest neighbor tour, as described in \ref{subsec:mmas}, and initializes the pheromone matrix to $\tau_{max}$.
+Next, the nearest neighbors of each city are determined to later use them in the solution construction.
+Setup is done and the iterations are started.
+Each ant is placed in a random start city, and for constructing the solution equation \ref{eq:choosing_next_node} is followed, but only considering the candidate list.
+If all neighbors in it are already visited, the unvisited neighbor is chosen deterministically, where ${\tau_{ij}}^\alpha \times {\mu_{ij}}^\beta$ is maximal.
+After all ants have constructed their solution, evaporation is done on all edges.
+This follows \cite{bib:mmas} in the case of not using local search, which indeed is not utilized in this work.
+Regarding the given schedule, either the global or iteration best solution is used to update the pheromone trails, according to equation \ref{eq:pheromone_update_mmas}.
+At the end of each iteration, if a new global best solution was found, the pheromone bounds are updated based on equations \ref{eq:tau_max} and \ref{eq:tau_min} with a fixed $p_{best} = 0.05$.
+Upon completion, the function returns the global best tour together with its cost.
 
+With the implementation in place, all numeric parameters are varied according to \textit{ceteris paribus}.
+This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter.
+
+\textbf{TODO: create really good diagrams and write some results down (generally the proposed parameters work really well)}
 
 \section{Analyzing Algorithms and Libraries}
 \label{sec:analyse_algorithms_libraries}
 
 \textbf{TODO}: analysing the algorithms and libraries -> what is best suited for what and so on
+
+\section{Implementing the parallel ACO algorithms}
+\label{sec:implementing_parallel}
 
 
 \chapter{Evaluation}

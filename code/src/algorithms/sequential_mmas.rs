@@ -297,6 +297,11 @@ pub fn seq_mmas(
 
         }
 
+        // save variable parameters
+        if let Some(ref mut v) = use_callback {
+            v.push((tmin, tmax, global_best_cost, iteration_best_cost));
+        }
+
         // evaporate
         // original implementation evaporates everything and only evaporates the nn_list when local search is used
         pheromones.mult_scalar(evaporation);
@@ -327,11 +332,6 @@ pub fn seq_mmas(
             iters_without_improvement = 0;
         } else {
             iters_without_improvement += 1;
-        }
-
-        // save variable parameters
-        if let Some(ref mut v) = use_callback {
-            v.push((tmin, tmax, global_best_cost, iteration_best_cost));
         }
 
     }
