@@ -145,6 +145,14 @@ pub fn compute_total(pheromone: f64, d: usize, alpha: f64, beta: f64) -> f64 {
 /// # Recommended parameters (from paper)
 /// 1. beta=2, alpha=1, m=n, evaporation=0.98 (0.9 also okay), schedule_use_only_iteration_best, p_best=0.05 (not quite tmin=tmax/2n), candidate lsits of length 20
 /// 2. beta=2, alpha=1, m=25, evaporation=0.8, default_schedule, tmin=tmax/2n, candidate lsit of length 20, re-initialization when 50 iterations no improvements (not possible here)
+/// 
+/// # Recommended parameters (from my experiments)
+/// - beta in range \[2,3\]
+/// - alpha=1
+/// - m=n or m=n/2 for larger instances
+/// - evaporation=0.9
+/// - candidate lists of length 10
+/// - schedule: both are fine
 pub fn seq_mmas(
     num_iterations: usize,
     problem: &UpperRowMatrix<usize>, 

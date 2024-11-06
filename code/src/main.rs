@@ -12,10 +12,10 @@ use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_t
 const DEF_ITER: usize = 1000;
 const DEF_ALPHA: f64 = 1.0;
 const DEF_BETA: f64 = 2.0;
-const DEF_ANTS: usize = 20;
+const DEF_ANTS: usize = 0;
 const DEF_SCHEDULE: usize = 0;
-const DEF_EVAP: f64 = 0.98;
-const DEF_CANDIDATES: usize = 20;
+const DEF_EVAP: f64 = 0.9;
+const DEF_CANDIDATES: usize = 10;
 const DEF_CALLBACK: bool = false;
 const DEF_EARLYSTOP: usize = 0;
 
@@ -65,13 +65,14 @@ fn main() {
                 let mut v = vec![];
                 let callback = if use_callback {Some(&mut v)} else {None};
                 let early_stop = if use_early_stopping == 0 {None} else {Some(use_early_stopping)};
+                let nants = if num_ants == 0 {problem.dim()} else {num_ants};
 
                 // execute seq_mmas
                 times.push(SystemTime::now());
                 let (tour, cost) = match seq_mmas(
                     iterations, 
                     &problem, 
-                    num_ants, 
+                    nants, 
                     alpha, 
                     beta, 
                     schedule, 
@@ -86,7 +87,7 @@ fn main() {
                 times.push(SystemTime::now());
 
                 // print results and stats
-                print_results_and_stats(iterations, use_early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                print_results_and_stats(iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
                 // finish program
                 return;
 
@@ -242,6 +243,7 @@ fn print_help() {
     -  -a <x>, --alpha=<x>          specify the influence of pheromone (default: {DEF_ALPHA})
     -  -b <x>, --beta=<x>           specify the influence of the heuristic (default: {DEF_BETA})
     -  -n <n>, --ants=<n>           specify the number of ants that should be used (default: {DEF_ANTS})
+                                    note: if n=0 the number of ants will be equal to the number of nodes in the instance, else n ants are used
     -  -s <n>, --schedule=<n>       specify index of which schedule to execute (default: {DEF_SCHEDULE})
                                     options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
     -  -e <x>, --evaporation=<x>    specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})

@@ -426,7 +426,8 @@ Since pheromones are deposited along the route traveled, we need to deposit the 
 We will call the pheromone trail \textit{global} or \textit{stigmergic information}.
 The edges of a graph can be stored in some form of adjacency list or matrix.
 Furthermore, the distances between nodes are problem dependent, too, since making the local decision to travel to the nearest node is probably better than to travel to the farthest.
-We will call this \textit{local} or \textit{heuristic information}.
+We will call this \textit{local} or \textit{heuristic information}, which should have an inverse relationship to the distance between nodes in the case of traveling preferably to the nearest node.
+Otherwise, the algorithm will produce bad results and needs totally different parameter settings, as I experienced when the first implementation was done.
 
 Returning to the \gls{gls:tsp}, the \gls{gls:aco} algorithm for it will be described first, and then a more general description for \gls{gls:aco} will be given.
 
@@ -803,7 +804,7 @@ It will aim to identify the optimal libraries for each algorithm and to choose f
 Finally, the implementation is presented briefly.
  
  
-\section{Loading TSP instances}
+\section{Loading and storing TSP instances}
 \label{sec:loading_tsp_instances}
 
 As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB (\cite{bib:tsplib}).
@@ -815,11 +816,11 @@ In the latter case, this function must be applied to all possible node combinati
 Since this is the most common case, using a sparse matrix format would not make much sense.
 But since symmetric \gls{gls:tsp} is used, storing all distances is redundant as well.
 Therefore, it is optimal to store the distances as an upper or lower triangular matrix, omitting the diagonal since the nodes are not connected to themselves.\\
-On the one hand, there exists already a crate \texttt{matrix} with the format \texttt{Packed}, but because parallelization often requires additional functionality, a \texttt{UpperRowMatrix<T>} was implemented from scratch, making it easier to add potential functions later on.
+On the one hand, there exists already a crate \texttt{matrix} with the format \texttt{Packed}, but because parallelization often requires additional functionality, an \texttt{UpperRowMatrix<T>} was implemented from scratch, making it easier to add potential functions later on.
 The values are stored row by row inside a \texttt{Vec<T>}, where each row has one element less than the previous one, resulting from storing only the upper triangle.
 Furthermore, the traits \texttt{Index<[usize;2]>} and \texttt{IndexMut<[usize;2]>} have been implemented for \texttt{UpperRowMatrix<T>}.
 If the equality $i=j$ is true for the index $[i,j]$, the function panics.
-But for the \gls{gls:aco} algorithm on the \gls{gls:tsp} this is not a problem, because no city is visited twice, no possibility is given to go from $i$ to $i$ again.
+But for the \gls{gls:aco} algorithm on the \gls{gls:tsp} this is not a problem, because no city is visited twice, giving no possibility to go from $i$ to $i$ again.
 If $i>j$, a value in the lower triangle matrix would be referenced. 
 Since this is a symmetric problem, i.e. a symmetric matrix, $[j,i]$ can be referenced instead of $[i,j]$.
 The code to access the correct value in the data vector based on $i$ and $j$ is then as follows:
@@ -847,7 +848,7 @@ The search is stopped if there was no improvement in the global best solution fo
 And finally, variables like the global best cost, iteration best cost, and the pheromone bounds can optionally be stored in a vector for each iteration.\\
 The algorithm then starts by computing the pheromone bounds via a nearest neighbor tour, as described in \ref{subsec:mmas}, and initializes the pheromone matrix to $\tau_{max}$.
 Next, the nearest neighbors of each city are determined to later use them in the solution construction.
-Setup is done and the iterations are started.
+Setup is now finished and the iterations are started.
 Each ant is placed in a random start city, and for constructing the solution equation \ref{eq:choosing_next_node} is followed, but only considering the candidate list.
 If all neighbors in it are already visited, the unvisited neighbor is chosen deterministically, where ${\tau_{ij}}^\alpha \times {\mu_{ij}}^\beta$ is maximal.
 After all ants have constructed their solution, evaporation is done on all edges.
@@ -857,9 +858,173 @@ At the end of each iteration, if a new global best solution was found, the phero
 Upon completion, the function returns the global best tour together with its cost.
 
 With the implementation in place, all numeric parameters are varied according to \textit{ceteris paribus}.
-This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter.
+This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter having changed.
+All parameters were varied around the proposed values by \cite{bib:mmas} without local search on different sized \gls{gls:tsp} instances.
+The parameters, that are not variable in a run, have the mentioned proposed values, since it can be assumed that those are already fine tuned.
+Therefore, those variations are more a test for my implementation, if everything works correctly.
+This was essential, as I first made the error to use $\mu_{ij} = d_{ij}$ for the heuristic information, where $d_{ij}$ is the distance between the nodes $i$ and $j$, instead of $\mu_{ij} = 1 / d_{ij}$.
+The inverse relationship is necessary, as travelling to the nearest node is preferable, but with the wrong, linear formula, travelling to the farthest node was preferable for the algorithm, leading to sub-optimal results and different parameter settings.
+The instances used, are ulysses16, eil51, kroA100, d198, and lin318.
+In the following figures, only the most meaningful diagrams are shown.
 
-\textbf{TODO: create really good diagrams and write some results down (generally the proposed parameters work really well)}
+The first parameter analyzed was the length of the candidate lists $l$.
+In \cite{bib:mmas} $l=20$ was proposed.
+Varying this parameter in the range from 2 to n, where n is the number of cities in each specific instance, yielded the result, that even smaller $l$ like $l=8$ lead to better solutions.
+Comparing with figure \ref{fig:seqmmas_cb_gb_kroA100_ncandidates}, we can see that for all different values of $l$ the search has converged after around 1000 iterations.
+For this reason, the final found solutions after 2000 iterations, plotted in figure \ref{fig:seqmmas_st_co_kroA100_ncandidates}, are the best the algorithm was able to achieve with the parameters.
+But regarding not only the solution quality, but also the execution time plotted in figure \ref{fig:seqmmas_st_sm_lin318_ncandidates}, for really short candidate lists, it takes longer.
+This probably comes from the fact, that all candidates can easily be already visited for shorter lists, leading to the need to find the next best neighbor out of all connected nodes.
+For this, way more nodes need to be processed as when using the candidate lists.
+With an analogous argument, it makes sense, that for longer candidate lists, the execution time rises linearly.
+With $l$ nodes in the candidate list, it is more unlikely that all have been already visited.
+For this reason $O(l)$ nodes need to be processed by calculating the probabilities, leading to $O(l)$ complexity.
+Because of the aforementioned reasons, the proposed $l=20$ was a really good choice, when regarding not only solution quality, but execution time as well.
+Nevertheless, I will use $l=10$ as the default, since it yields superior solution quality, while preserving equal execution times compared to $l=20$.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/ncandidates/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-100_kroA100.svg}
+		\caption{Development of the global best cost}
+		\label{fig:seqmmas_cb_gb_kroA100_ncandidates}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-cost_kroA100_maxiter-2000_earlystop-0_alpha-1_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-8_kroA100.svg}
+		\caption{Final global best cost}
+		\label{fig:seqmmas_st_co_kroA100_ncandidates}
+	\end{subfigure}
+	\caption{Both figures for varying lengths of candidate lists and instance kroA100}
+\end{figure}
+
+The next parameter analyzed is the number of ants $m$.
+The proposed value for it, is $m=n$.
+This is consistent with the results found by me.
+Figures \ref{fig:seqmmas_cb_gb_kroA100_nants} and \ref{fig:seqmmas_st_co_kroA100_nants} clearly show, that superior solutions are obtained, when using more ants.
+This results from keeping exploration up, by letting more ants explore before updating the pheromone matrix.
+The only drawback is, that the execution times intuitively rise linearly, as seen in \ref{fig:seqmmas_st_sm_lin318_nants}, because $m$ ants need to be processed each iteration, leading to double the work for the double amount of ants.
+If execution times might be too high, I would propose using $m=n/2$, but for now, $m=n$ is indeed a good choice.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
+		\caption{... length of candidate lists ...}
+		\label{fig:seqmmas_st_sm_lin318_ncandidates}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
+		\caption{... number of ants ...}
+		\label{fig:seqmmas_st_sm_lin318_nants}
+	\end{subfigure}
+	\caption{Execution time for varying ... on instance lin318}
+\end{figure}
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/nants/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\caption{Development of the global best cost}
+		\label{fig:seqmmas_cb_gb_kroA100_nants}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/nants/stats-cost_kroA100_maxiter-2000_earlystop-0_alpha-1_beta-0.5_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+		\caption{Final global best cost}
+		\label{fig:seqmmas_st_co_kroA100_nants}
+	\end{subfigure}
+	\caption{Both figures for varying number of ants and instance kroA100}
+\end{figure}
+
+Unlike the previous two parameters, which have not influenced how fast the \gls{gls:mmas} algorithm converged (looking back to \ref{fig:seqmmas_cb_gb_kroA100_ncandidates} and \ref{fig:seqmmas_cb_gb_kroA100_nants}), the next one does, as shown in figure \ref{fig:seqmmas_cb_gb_kroA100_alpha}.\\
+$\alpha = 1.0$ is proposed by \cite{bib:mmas}.
+Looking at \ref{fig:seqmmas_st_co_kroA100_alpha}, this is roughly in line regarding the solution quality, but for even higher values the cost is not significantly different.
+But this is only true for bigger instances.
+For smaller ones, like eil51, I observed the cost rising for $\alpha > 1$.
+Interestingly, the execution time is influenced as well, as can be seen in \ref{fig:seqmmas_st_sm_kroA100_alpha}.
+For higher values of $\alpha$, the algorithm takes shorter amounts of time. 
+This is probably a result from altering the convergence behavior.
+When convergence is achieved, the same solution is produced every time.
+This leads to the same memory addresses being accessed over and over again.
+This is perfect for the cache being used.
+Since this is a faster memory unit, execution times will drop.
+To put it in a nutshell, $\alpha = 1$ is the best default across many different \gls{gls:tsp} instances, while keeping the execution time in reasonable levels.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/alpha/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-0.25_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\caption{Development of the global best cost}
+		\label{fig:seqmmas_cb_gb_kroA100_alpha}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/alpha/stats-cost_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+		\caption{Final global best cost}
+		\label{fig:seqmmas_st_co_kroA100_alpha}
+	\end{subfigure}
+	\caption{Both figures for varying alpha and instance kroA100}
+\end{figure}
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+		\caption{... alpha on kroA100}
+		\label{fig:seqmmas_st_sm_kroA100_alpha}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/evap/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_numcandidates-10_lin318.svg}
+		\caption{... evaporation on lin318}
+		\label{fig:seqmmas_st_sm_kroA100_evap}
+	\end{subfigure}
+	\caption{Execution time for varying ...}
+\end{figure}
+
+Another parameter influencing how the pheromone trails are used or altered, is the evaporation factor $\rho$, which is defined in a way, that $\rho = 1$ corresponds to no evaporation and $\rho = 0$ corresponds to evaporating all the pheromone.
+By influencing the pheromone trails, similar to  $\alpha$ which weights $\tau_{ij}$ in equation \ref{eq:choosing_next_node}, $\rho$ changes the convergence speed.
+The higher the evaporation factor, the longer it takes for the algorithm to converge, since it takes longer to ``forget'' bad solutions.
+This can be seen in figure \ref{fig:seqmmas_cb_gb_d198_evap}.
+Regarding the final solution quality in \ref{fig:seqmmas_st_co_d198_evap}, $\rho = 0.9$ seems to be the best choice, unlike the proposed $\rho = 0.98$.
+This is further reinforced by the observation, that the execution time rises for $\rho > 0.9$.
+This could be the cause of the algorithm having converged later or not fully after 2000 iterations, meaning it would need to run even longer.
+Looking back to \cite{bib:mmas} they made a similar analysis regarding the evaporation factor.
+In their plot (figure 4 in \cite{bib:mmas}) for $\rho = 0.9$ the final solution quality was almost as good as for $\rho = 0.98$, but convergence was achieved in about halve the number of iterations.
+This is consistent with my observations, resulting in the conclusion to use $\rho = 0.9$ as the default.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/evap/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.4_num_ants-198_schedule_idx-0_evaporation-0.7_num_candidates-10_d198.svg}
+		\caption{Development of the global best cost}
+		\label{fig:seqmmas_cb_gb_d198_evap}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/evap/stats-cost_d198_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-198_scheduleidx-0_numcandidates-10_d198.svg}
+		\caption{Final global best cost}
+		\label{fig:seqmmas_st_co_d198_evap}
+	\end{subfigure}
+	\caption{Both figures for varying evaporation and instance d198}
+\end{figure}
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/beta/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-198_schedule_idx-0_evaporation-0.98_num_candidates-10_d198.svg}
+		\caption{Development of the global best cost}
+		\label{fig:seqmmas_cb_gb_d198_beta}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{seq_mmas/beta/stats-cost_d198_maxiter-2000_earlystop-0_alpha-1_numants-198_scheduleidx-0_evaporation-0.98_numcandidates-10_d198.svg}
+		\caption{Final global best cost}
+		\label{fig:seqmmas_st_co_d198_beta}
+	\end{subfigure}
+	\caption{Both figures for varying beta and instance d198}
+\end{figure}
+
+At last, the parameter weighting the heuristic information is varied: $\beta$.
+The observations shown in figures \ref{fig:seqmmas_cb_gb_d198_beta} and \ref{fig:seqmmas_st_co_d198_beta} seem to be consistent with the proposal to use $\beta = 2$.
+Noticeably, higher values for beta, do not produce significantly different solution qualities, meaning they could be used as well.
+Furthermore, $\beta$ is not influencing the convergence speed, since it does not influence the pheromone trails, but only the problem dependent heuristic information.
+The execution times are also not significantly influenced by it, why no plots are shown for this.
+To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions.
+
+\newpage
+
 
 \section{Analyzing Algorithms and Libraries}
 \label{sec:analyse_algorithms_libraries}
