@@ -549,8 +549,8 @@ The equations for them are shown below (\ref{eq:tau_max}, \ref{eq:tau_min}).
 $p_{best}$ is another parameter that influences the final solution quality of the algorithm by directly influencing the exploration via the pheromone bounds.
 If $p_{best} = 1$ then $\tau_{min}=0$ and for smaller $p_{best}$, $\tau_{min}$ becomes larger, but is limited by $\tau_{max}$.
 In this case, where $\tau_{min} = \tau_{max}$, only heuristic information is used, since the pheromones can't change.
-In general, $\tau_{min}$ needs to be higher for larger instances because more exploration is needed, which means that $p_{best}$ needs to approach 0 for larger instances.
-
+In general, $\tau_{min}$ needs to be higher for larger instances because more exploration is needed, which means that $p_{best}$ needs to approach 0 for larger instances.\\
+Additionally, at least in case of the \gls{gls:tsp} where better solutions have lower costs, the inverse relationship of $\tau_{max}$ and $f(s_{gb})$ leads to the pheromone bounds rising every time a new global best solution is found, forcing more exploration that avoids search stagnation.\\
 To avoid this constant recalculation of pheromone limits, later variants such as the \gls{gls:hcf} for \gls{gls:aco} developed by \cite{bib:hcf} used fixed pheromone limits of 0 and 1 when applied to \gls{gls:mmas}.
 
 The final addition to \gls{gls:mmas} are \textit{candidate lists}.
@@ -571,11 +571,14 @@ Local search, \gls{gls:pts} and \textit{restarting} are even more additions to \
 But since they are the icing on the cake, and the algorithm still works really well without them, I will not go into detail for them in this work.
 The goal of my thesis is to use \gls{gls:aco} on \gls{gls:tsp} instances as a benchmark for implementations with different parallelization libraries written in Rust, not to develop the \gls{gls:aco} algorithm that finds the best solutions.
 
-The parameters used by \cite{bib:mmas} for the \gls{gls:mmas} algorithm without local search, no \gls{gls:pts} and no restarts are $\beta = 2, \alpha = 1, m = n, \rho = 0. 98$ ($\rho = 0.9$ converges faster and the final solution quality is almost the same), $p_{best} = 0.05, l = 20$ and using the iteration-best ant for the pheromone update.
+The parameters used by \cite{bib:mmas} for the \gls{gls:mmas} algorithm without local search, no \gls{gls:pts} and no restarts are $\beta = 2, \alpha = 1, m = n, \rho = 0. 98$
+% ($\rho = 0.9$ converges faster and the final solution quality is almost the same)
+, $p_{best} = 0.05, l = 20$ and using the iteration-best ant for the pheromone update.
 Another proposed schedule for the pheromone update describes the frequency of using the global best solution $s^{gb}$ instead of the iteration best solution $s^{ib}$.
-For the first 25 iterations $s^{gb}$ is never used, every 5 iterations for $25 < i \leq 75$, every 3 for $75 < i \leq 125$, every 2 for $125 < i \leq 250$, and $s^{gb}$ is used every iteration for over 250 iterations.\\
+For the first 25 iterations $s^{gb}$ is never used.
+After that it is utilized every 5 iterations for $25 < i \leq 75$, every 3 for $75 < i \leq 125$, every 2 for $125 < i \leq 250$, and every iteration for over 250 iterations.\\
 Later in section \ref{sec:param_var_seq_mmas} the results of a parameter variation are shown.
-They indicate that the parameters given in \cite{bib:mmas} are indeed a really good choice.
+They indicate that the parameters given in \cite{bib:mmas} are indeed quite a good choice.
 
 
 \subsection{Parallelization Techniques for ACO}
