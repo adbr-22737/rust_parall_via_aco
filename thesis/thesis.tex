@@ -148,6 +148,9 @@
 \newacronym{gls:ssp}{$SSP$}{Structured Stream Parallelism}
 \newacronym{gls:ilp}{$ILP$}{instruction-level parallelism}
 \newacronym{gls:tbb}{$TBB$}{thread building block}
+\newacronym{gls:ppl}{$PPL$}{Parallelo Parallel Library}
+\newacronym{gls:dp}{$DP$}{Data Parallelism}
+
 \newacronym{gls:loc}{$LOC$}{lines of code}
 
 \newacronym{gls:tsp}{$TSP$}{Travelling Salesman Problem}
@@ -290,88 +293,154 @@ Test \gls{gls:aco}
 \textit{In this chapter, ...}
 
 \section{Rust}
+\label{sec:rust}
+
 \subsection{Rust}
+\label{subsec:serial_rust}
+
+Rust
+\begin{itemize}
+	\item no garbage collection but ownership instead -> compiler can ensure many things e.g. that programs are data race free
+	\item APIs for data parallelism: \textit{Rayon} and \textit{Tokio} -> they miss abstractions for stream parallelism
+	\item designed for reliability, performance, ergonomics
+	\item struct, traits, closures (lambda fucntions) and modules as central elements
+	\item ownership and borrowing similar to RAII in C++ but simpler for the programmer -> prevents most common errors (use-after-free, data-races, ...) -> valid programms can be rejected by the compiler
+	\item only one mutable reference or immutable multiple times
+	\item pointer-types (e.g. Rc that check borrowing at runtime) and low-level-pointers and unsafe Rust exist to make code run, that otherwise would be rejected
+	\item Makros -> processed after building AST -> powerful for abstractions
+	\item Rust nice for parallelism because no data races
+\end{itemize}
+
+also talk about why it is so nice for HPC (memory safety, thread-safety, and LLVM optimizations),
+static checking leading to less errors
+
 
 \subsection{Parallelization in Rust}
+\label{subsec:par_rust}
+
+Apart from catching many typical errors at compile time, like use after free, the type system and borrow checker of Rust enables it to deal with concurrent problems as well.
+Being a low-level language, Rust offers many different functionalities for concurrent programming, to meet the specific performance criteria in any given situation.
+Those elements offered by Rusts standard library are presented briefly following the documentation provided by \cite{bib:rust_lang_book} in chapter \textit{16. Fearless Concurrency}, after which external crates come into play.
+Crates together with Rusts package manager cargo make it really easy to write your own code and to make it available to others.
+Vice versa, using external libraries, which are mostly quite well documented, is made really simple.
+For this reason, some of the most popular parallelization libraries will be presented, too.
 
 \subsubsection{Standard Library}
+\label{subsubsec:std}
+
+The first element needed to run multiple tasks concurrently are threads, which are 1:1 mapped to operating system threads in Rusts standard library.
+This means, that in the standard library one application thread uses exactly one thread of the operating system.
+But with threads, problems arise like \textit{race conditions}, \textit{deadlocks} and not consistently reproducible bugs.
+Race conditions happen when data is accessed inconsistent, like when a counter needs to be incremented, but when two threads do this at the same time, the counter might only be incremented by one instead of two.
+Deadlocks happen, when at least two threads are waiting for each other, i.e. when each one will only give their resource free when the one, the other thread has, is available.
+Rust is not able to prevent each and every error like these, but it is making it considerably harder to generate such situations.
+But because of the restrictions imposed by the compiler, writing parallel code is not straightforward.\\
+But lets start with the basics: spawning threads with \texttt{std::thread::spawn}. This functions takes a closure to tell the thread, what it needs to do and returns a \texttt{JoinHandle}.
+Calling \texttt{.join()} on this handle will block the currently running thread until the one presented by the handle has finished.
+Therefore, it is important where to join threads, otherwise there might be no parallelism.
+Because the closure given when spawning a thread does not take arguments, using values from outside needs to be done with the \texttt{move} keyword.
+This gives the spawned thread explicit ownership over the variables.
+Even when only using references, the values could be dropped, before the thread finishes, which is therefore prevented by the compiler.
+On the other hand, moving the ownership to the spawned thread, prevents that others can alter the moved value.
+
+The next question is, how to let threads communicate.
+For instance, this can be done using message passing.
+Rust provides channels for this.
+To establish one, you may use \texttt{let (tx, rx) = std::sync:mpsc::channel();}.
+The transmitter \texttt{tx} can then be used from a thread to call \texttt{tx.send(\textit{data})}, which might return an \texttt{Err(\_)} if the receiver has already been dropped.
+To have multiple threads be able to send data, the transmitter can simply be cloned with \texttt{tx.clone()} and the clone used in other threads.
+Receiving the data requires to call \texttt{rx.recv()}, which may return an \texttt{Err(\_)} as well if the transmitter dropped.
+Otherwise the sent value is returned.
+There exists \texttt{try\_recv()}, too, which is non-blocking compared to \texttt{recv()}.
+Additionally, \texttt{rx} can be treated as an iterator, receiving messages until the connection is closed.
+
+A different option to let threads communicate, is by sharing memory.
+Contrary to channels, which work fine with Rusts single ownership principle, since a value that is send to another process, should or cannot be used after that, shared memory needs to enable multiple ownership.
+For that control structures need to be in place.
+One of them are mutexes, which guard the data with a lock, allowing only one thread to access it at the time.
+With a mutex it is important to attempt acquiring the lock before using the data, and to unlock it after that, such that other threads can acquire the lock as well.
+Forgetting to unlock, could produce deadlocks.
+But Rusts type system and ownership rules will prevent this, allowing a \texttt{std::sync::Mutex} to be nice to handle.
+Creating one with \texttt{Mutex::new(\textit{val})} creates a variable of type \texttt{Mutex<T>}, where the value can only be accessed, when calling \texttt{.lock()} on it, returning an \texttt{Err(\_)} if another thread is holding the lock, or a reference to the value, meaning it can be altered safely with \texttt{*val = new\_val;}, where \texttt{val} is actually a smart pointer, named \texttt{MutexGuard}.
+Releasing the lock is automatically done, when the \texttt{MutexGuard} goes out of scope or when it is dropped.\\
+To now be able to share a mutex across different threads, requires us to use an atomic reference counter \texttt{Arc<\_>}.
+This smart pointer can be cloned, yielding multiple references to the mutex, allowing it to be moved into multiple threads, while still referencing the same memory region.
+Therefore, using a mutex in multiple threads requires to use an \texttt{Arc<Mutex<T>>}.
+Since this is quite complicated, simple arithmetic operations can be done using the \texttt{std::sync::atomic} module.
+
+If the features of the standard library are not enough or suitable, implementing own structs for concurrent programming is made possible in Rust with the \texttt{Send} and \texttt{Sync} traits.
+\texttt{Send} indicates that ownership to variables of this type can be safely transferred to other threads.
+It is implemented for almost all primitive types.
+And because a \texttt{struct} is marked as \texttt{Send} automatically if all its parts are \texttt{Send}, too, most of the time, there is no need to worry about this trait.
+\texttt{Sync} marks a type for being save to reference from multiple threads.
+This means that \texttt{T} is \texttt{Sync} whenever \texttt{\&T} is \texttt{Send}.
+For example a \texttt{Mutex<T>} is \texttt{Sync} since it allows multiple threads to access the same memory.
+Implementing \texttt{Send} and \texttt{Sync} manually requires \texttt{unsafe} Rust.
+It is most easy to ``implement'' this yourself, by using only types that already have these traits.
+This way, \texttt{Send} and \texttt{Sync} are implemented automatically.
+
 
 \subsubsection{Rayon}
+\label{subsubsec:rayon}
 
-\subsubsection{Crossbeam}
-
-\subsubsection{Tokio}
+Parallelism schemata are mostly split up between \gls{gls:psp} and \gls{gls:dp}.
+While Rusts standard library offers basic support for both as presented in \ref{subsubsec:std}, Rayon (\cite{bib:rayon}) is specialized for \gls{gls:dp}, since it only takes a collection of data and parallelizes processing it.
+It utilizes the functionalities already in-place, to allow the programmer to make only minor changes to existing serial programs.
+One of the most powerful traits in Rayon is the \texttt{ParallelIterator}, making it easy to parallelize sequential code that is using \texttt{.iter()} by replacing it with \texttt{.par\_iter()}.
+Given a parallel iterator, functions such as \texttt{map, for\_each, filter, fold} and even more iterator functions are available.
+For parallelizing, Rayon is using a work stealing thread pool containing threads from the standard library.
+Additionally, there are some more parallel functions like \texttt{par\_sort} for sorting \texttt{\&mut [T]} slices in parallel.
+Additionally to these high-level constructs, work can be divided into parallel tasks manually with \texttt{join}, which executes two closures in parallel that contain no input or output operations, and \texttt{scope}, which can execute an arbitrary amount of tasks in parallel.
+The problem with \texttt{scope} is, that the thread needs to be allocated on the heap rather on the stack like with \texttt{join}.
+Furthermore, note that variables created inside a scope should not be used by the threads spawned inside it because they may get dropped before the threads finish.
+Creating custom thread pools is also possible using \texttt{ThreadPoolBuilder}.
 
 \subsubsection{Rust-SSP}
+\label{subsubsec:rustssp}
 
-Paper on Structured Stream Parallelism for Rust by Pieper et al. from 2019 \cite{bib:rust_ssp}
+Contrary to Rayon, libraries for only \gls{gls:psp} have been developed as well.
+One of them is rust-ssp that follows the principle of \gls{gls:ssp}.
+As presented in \ref{subsubsec:std}, message passing with channels was quite straightforward and worrying about, who is accessing which memory region simultaneously, was not necessary.
+Therefore, following the \gls{gls:psp} principle is done quite often in high-level languages.
+As Rust and its crates had not to offer much or at least not easy support for this paradigm, \cite{bib:rust_ssp} developed rust-ssp, that is utilizing Rusts macros a lot, to make the library easy and intuitive to use even for application programmers.
+They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
+Like them, it should be possible to easily define common patterns like \textit{pipeline}, where there is a sequence of stages that need to be done, like in an assembly line, and \textit{farmer}, where an emitter gives work to several workers, which produce results that are gathered by one collector.
+Since threads should stay in their stages, a work-stealing thread pool was no option for their implementation.\\
+In order to explain how to use rust-ssp, we first need to introduce the main building blocks of the API.
+First we have the \texttt{pipeline!} macro for setting up a pipeline.
+In it stages are defined with \texttt{parallel!, sequential!}, or \texttt{sequential\_ordered!}, which are quite self-explanatory.
+\texttt{sequential\_ordered!} is a bit special, as it ensures that the transformed data is outputted in the same order as it was given.
+Furthermore, the last stage always has to be a sequential one that receives an object implementing the \texttt{In<I>} trait to gather the results.
+The counterpart is the \texttt{InOut<I,O>} trait, that defines a transformation from type \texttt{I} to type \texttt{O}.
+For stateless transformations, functions or closures can be used while the traits need to be implemented on structs, if an internal state is necessary.
+With the pipeline being setup, using the \texttt{.post(\textit{data})} method can be used to send \textit{data}, while \texttt{.collect()} gathers the results.
+If no values should be returned \texttt{.end\_and\_wait()} can be used.
+The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the API, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.\\
+When analyzing their library, they used Rayon and Tokio, which will be presented in \ref{subsubsec:tokio}, for reference.
+In the first experiment each line of a $1000 \times 1000$ Mandelbrot set was calculated in parallel.
+Rayon varied the most in performance, while rust-ssp achieved the highest speedup.
+Comparing the \gls{gls:loc} having changed, Rayon had the least with 4, then rust-ssp with 7 and finally Tokio with 14.
+The second test involved processing a stream of images by applying 6 filters, each one taking considerably different amount of computation.
+Comparison was only done against Tokio, as Rayon has no \gls{gls:psp} functionalities.
+The throughput is roughly the same for both, but regarding the \gls{gls:loc} altered, with 68 lines changed, Tokio needed more than double the amount of change as rust-ssp with 30 lines.
+Even with writing simple macros for setting up Tokio, the line count is still at 46.\\
+Seeing this, rust-ssp is really promising, but needs further research.
+Additions could be to use non-blocking queues, to support arbitrary nesting of \gls{gls:psp} and \gls{gls:dp} features and to allow for more advanced techniques such as sliding window.
+Sadly, rust-ssp is not a official crate yet, making it harder to use in projects.
+Nevertheless, the code is available at \url{https://github.com/GMAP/rust-ssp}, making it usable for experiments.
 
-\begin{itemize}
-	\item \gls{gls:spp} in several programming languages -> good for abstracting low-level -> target is to implement high-level API for Rust targeting \gls{gls:psp} for multi-core servers
-	\item Rust lacks parallel programming abstractions espacially for \gls{gls:psp} 
-	\item they use throughput and speedup as metrics
-	\item for data parallelism there are \textit{map} (function applied to each element) and \textit{reduce} (associative function to reduce to one value)
-	\item for \gls{gls:ssp} there are \textit{Farmer} (emitter, workers, collector) and \textit{pipeline} patterns (sequence of stages, like assembly line)
-	\item nesting and composing data parallelism and \gls{gls:ssp} is possible
-	\item \gls{gls:psp} since data is offen produced continously and irregulary -> additional challenges
-	\item Rust
-	\begin{itemize}
-		\item no garbage collection but ownership instead -> compiler can ensure many things e.g. that programs are data race free
-		\item APIs for data parallelism: \textit{Rayon} and \textit{Tokio} -> they miss abstractions for stream parallelism
-		\item designed for reliability, performance, ergonomics
-		\item struct, traits, closures (lambda fucntions) and modules as central elements
-		\item ownership and borrowing similar to RAII in C++ but simpler for the programmer -> prevents most common errors (use-after-free, data-races, ...) -> valid programms can be rejected by the compiler
-		\item only one mutable reference or immutable multiple times
-		\item pointer-types (e.g. Rc that check borrowing at runtime) and low-level-pointers and unsafe Rust exist to make code run, that otherwise would be rejected
-		\item Makros -> processed after building AST -> powerful for abstractions
-		\item Rust nice for parallelism because no data races
-	\end{itemize}
-	\item What they do in the paper?: API for \gls{gls:ssp}, runtime system for linear and non-linear pipeline patterns, experiments for performance
-	\item three walls for improvements in clock rate and \gls{gls:ilp}: power wall, \gls{gls:ilp} wall, memory wall
-	\item task distribution and synchronization as solution -> may introduce deadlocks and data races, non-deterministic -> harder to reason about
-	\item "algorithmic sceletons" by Cole (2): first high level abstractions
-	\item Related work
-	\begin{itemize}
-		\item Sydow (16): graphical programming model and runtime made to run in IntelliJ IDEA
-		\item Rayon: for data-parallelism, work-stealing threadpools, parallel iterators (easy to change existing serial Rust), no parallelism for iterators of unknown size, pipelines possible with chained map functions
-		\item Tokio: for asynchronous programming, based on futures, work stealing thread pool, for \gls{gls:psp} it uses asynchronous streams (traits Stream (stage), connect linearly, spawn futures and create channels), not \gls{gls:spp} approach because of low level control
-		\item work stealing very good in ressource usage, may have drawbacks in stream processing, because not dedicated to stages
-	\end{itemize}
-	\item memory safety, thread safety, LLVM optimizations -> make it good for HPC -> essential to build pipelines easily
-	\item principles: \gls{gls:tbb} (15), FastFlow (1), SPar (4)
-	\item avoid unsafe rust, no exposure of synchronization, task scheduling or other system related stuff, application programmers must be able to use it and choose if order of received items needs to be kept
-	\item process of parallelization
-	\begin{enumerate}
-		\item identify code regions that could run in parallel
-		\item isolate into functions with inputs and outputs defined
-		\item wrap functions using api
-		\item indentify primary input of data
-		\item should program wait for all items to be processed
-	\end{enumerate}
-	\item MAKROS: pipeline! (setup), parallel! sequential" and sequential\_ordered! (stages), post (give values to pipeline) collect (collect results) and end\_and\_wait (no value returned) to control execution, In (only takes values from stream) InOut (outputs new value for each processed item) traits to define code executed by stage (for stateless stages function or closure)
-	\item last stage has to be sequential or sequential\_ordered that receives an In trait object
-	\item In and InOut trait objects become PipelineBlock (InBlock (enqueue to work queue) and InOutBlock (also call next stage)) 
-	\item to avoid manual Boxing macros are used, that box the objects automatically (necessary to overcome rusts ownership rules)
-	\item and macros allow to define stages in intuitive order
-	\item ordering by using the tag (given by post method) and storing in ordered set
-	\item first test: 1000x1000 Mandelbrot set, each line in parallel
-	\begin{itemize}
-		\item this is data-parallelism -> can be used here too
-		\item Tokio and Rayon for reference
-		\item Rayon varies the most, but in general all are roughly equally good, \gls{gls:ssp}-Rust has the biggest speedup
-		\item \gls{gls:loc} added: Rayon (4), Tokio (14), \gls{gls:ssp}-Rust (7) -> Rayon the lowest because it follows Rust iterator design, Tokio the most comes form spawning futures and creating oneshot channels (7 \gls{gls:loc})
-	\end{itemize}
-	\item second test: stream of images and apply 6 filters with unequal load
-	\begin{itemize}
-		\item Tokio for reference, Rayon has no pipeline parallelism
-		\item to test if library can handle unequal loads in different stages
-		\item throughput roughly the same for both, \gls{gls:ssp}-Rust starts better but Tokio catches up
-		\item \gls{gls:loc} added: Tokio (68), \gls{gls:ssp}-Rust (30)
-		\item with macros for setup still 46 lines changed for Tokio -> \gls{gls:ssp}-Rust is really good for \gls{gls:psp}
-	\end{itemize}
-	\item conclusion: similar performance, but more research needed
-	\item additions: non-blocking queues, support arbitrary nesting of stream and data parallelism, more advanced techniques such as sliding window, support for other architectures
-\end{itemize}
+
+\subsubsection{\gls{gls:ppl}}
+\label{subsubsec:ppl}
+
+todo
+
+
+\subsubsection{Tokio}
+\label{subsubsec:tokio}
+
+todo
+
 
 \section{Traveling Salesman Problem (TSP)}
 \label{sec:tsp}
