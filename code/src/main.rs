@@ -5,9 +5,12 @@ pub mod tsplib_test;
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{seq_mmas_test::*, sequential_mmas::*};
+use algorithms::{pir::pir_std::pir_std_mmas, seq_mmas_test::*, sequential_mmas::*};
 use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
+
+const SUPPORTED_PAR_ALGORITHMS: [&str;1] = ["pir"];
+const SUPPORTED_PAR_LIBRARIES: [&str; 1] = ["std"];
 
 const DEF_ITER: usize = 1000;
 const DEF_ALPHA: f64 = 1.0;
@@ -28,6 +31,8 @@ fn main() {
         test_main();
     }
     else {
+        let mut param_par: Option<(String, String, usize)> = None;
+
         let mut iterations = DEF_ITER;
         let mut alpha = DEF_ALPHA;
         let mut beta = DEF_BETA;
@@ -42,11 +47,7 @@ fn main() {
         while i < args.len() {
             if ! args[i].starts_with("-") {
                 // assume it's the instance name & start_seq_mmas
-                let schedule = match schedule_idx {
-                    SCHEDULE_DEFAULT => default_schedule,
-                    SCHEDULE_ONLY_ITERBEST => schedule_use_only_iteration_best,
-                    _ => panic!("You have not given a valid idx for the schedule that should be used!"),
-                };
+                let schedule = get_schedule_from_idx(schedule_idx);
 
                 let mut times = vec![];
 
@@ -67,44 +68,103 @@ fn main() {
                 let early_stop = if use_early_stopping == 0 {None} else {Some(use_early_stopping)};
                 let nants = if num_ants == 0 {problem.dim()} else {num_ants};
 
-                // execute seq_mmas
-                times.push(SystemTime::now());
-                let (tour, cost) = match seq_mmas(
-                    iterations, 
-                    &problem, 
-                    nants, 
-                    alpha, 
-                    beta, 
-                    schedule, 
-                    evaporation, 
-                    num_candidates, 
-                    callback, 
-                    early_stop
-                ) {
-                    Ok(r) => r,
-                    Err(e) => panic!("Error while executing seq_mmas: {}", e),
-                };
-                times.push(SystemTime::now());
+                // execute parallel or sequential algorithms based on params
+                if let Some((algo, lib, nthreads)) = param_par {
+                    let (tour, cost) = match (algo.as_str(), lib.as_str()) {
+                        ("pir", "std") => {
+                            times.push(SystemTime::now());
+                            let r = match pir_std_mmas(
+                                nthreads,
+                                iterations,
+                                problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_std_mmas: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        _ => panic!("Not supported combination of algorithm and library. Got algo = '{}' and lib = '{}'", algo, lib)
+                    };
 
-                // print results and stats
-                print_results_and_stats(iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                    // print results and stats
+                    // callbacks are currently not available for parallel algorithms
+                    print_results_and_stats(nthreads, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, None);
+
+                } else {
+                    // execute seq_mmas
+                    times.push(SystemTime::now());
+
+                    let (tour, cost) = match seq_mmas(
+                        iterations, 
+                        &problem, 
+                        nants, 
+                        alpha, 
+                        beta, 
+                        schedule, 
+                        evaporation, 
+                        num_candidates, 
+                        callback, 
+                        early_stop
+                    ) {
+                        Ok(r) => r,
+                        Err(e) => panic!("Error while executing seq_mmas: {}", e),
+                    };
+
+                    times.push(SystemTime::now());
+                    
+                    // print results and stats
+                    print_results_and_stats(1, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                }
+                
                 // finish program
                 return;
 
             } else {
                 // PARAMETERS
-                // -  -i <n>, --iterations=<n>     specify the number of iterations (default: {DEF_ITER})
-                // -  -a <x>, --alpha=<x>          specify the influence of pheromone (default: {DEF_ALPHA})
-                // -  -b <x>, --beta=<x>           specify the influence of the heuristic (default: {DEF_BETA})
-                // -  -n <n>, --ants=<n>           specify the number of ants that should be used (default: {DEF_ANTS})
-                // -  -s <n>, --schedule=<n>       specify index of which schedule to execute (default: {DEF_SCHEDULE})
-                //                                 options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
-                // -  -e <x>, --evaporation=<x>    specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
-                // -  -l <n>, --candidates=<n>     specify the length of the candidate_list (default: {DEF_CANDIDATES})
-                // -  -c <b>, --callback=<b>       specify if callback should be used (default: {DEF_CALLBACK})
-                // -  -q <n>, --earlystop=<n>      specify if early stopping should be used (default: {DEF_EARLYSTOP})
-                //                                 note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
+                // -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
+                //                                            - <a> describes the algorithm to use, available: 'pir', later: 'island', 'cgms' (coarse-grain master-slave), 'cellular'
+                //                                            - <c> describes the library to use, available: 'std' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
+                //                                            note: not all combinations of <a> and <c> might be valid
+                //                                            - <n> gives the number of threads to use, if n=0, all available threads are used
+                // -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
+                // -  -a <x>, --alpha=<x>                     specify the influence of pheromone (default: {DEF_ALPHA})
+                // -  -b <x>, --beta=<x>                      specify the influence of the heuristic (default: {DEF_BETA})
+                // -  -n <n>, --ants=<n>                      specify the number of ants that should be used (default: {DEF_ANTS})
+                //                 note: if n=0 the number of ants will be equal to the number of nodes in the instance, else n ants are used
+                // -  -s <n>, --schedule=<n>                  specify index of which schedule to execute (default: {DEF_SCHEDULE})
+                //                 options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
+                // -  -e <x>, --evaporation=<x>               specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
+                // -  -l <n>, --candidates=<n>                specify the length of the candidate_list (default: {DEF_CANDIDATES})
+                // -  -c <b>, --callback=<b>                  specify if callback should be used (default: {DEF_CALLBACK})
+                // -  -q <n>, --earlystop=<n>                 specify if early stopping should be used (default: {DEF_EARLYSTOP})
+                //                 note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
                 let matched = match args[i].as_str() {
+                    "-p" => {
+                        param_par = if SUPPORTED_PAR_ALGORITHMS.contains(&args[i+1].as_str()) 
+                                && SUPPORTED_PAR_LIBRARIES.contains(&args[i+2].as_str())
+                        {
+                            let nthreads: usize = match args[i+3].parse() {
+                                Ok(n) => n,
+                                Err(e) => panic!("Couldn't parse third argument after '-p' as usize: {}", e),
+                            };
+                            Some((args[i+1].clone(), args[i+2].clone(), nthreads))
+                        } else {
+                            panic!(
+"The given algorithm or library is not supported for parallelization.
+Supported algorithms are {:?}. Got: {}
+Supported libraries are {:?}. Got: {}", SUPPORTED_PAR_ALGORITHMS, args[i+1], SUPPORTED_PAR_LIBRARIES, args[i+2]);
+                        };
+                        i += 2; // we have 2 more extra parameters as usual
+                        true
+                    },
                     "-i" => {
                         iterations = match args[i+1].parse(){
                             Ok(i) => i,
@@ -173,7 +233,27 @@ fn main() {
                 if matched {
                     i += 1; // increment because we needed args[i+1]
                 } else {
-                    if args[i].starts_with("--iterations=") {
+                    if args[i].starts_with("--parallel=") {
+                        let param_str = args[i].replace("--parallel=", "");
+                        let params: Vec<&str> = param_str.split("_").collect();
+                        if params.len() != 3 {
+                            panic!("3 parameters are expected in the format for option --parallel=<a>_<c>_<n>. You gave '{}' as parameters.", param_str);
+                        }
+                        param_par = if SUPPORTED_PAR_ALGORITHMS.contains(&params[0]) 
+                                && SUPPORTED_PAR_LIBRARIES.contains(&params[1])
+                        {
+                            let nthreads: usize = match params[2].parse() {
+                                Ok(n) => n,
+                                Err(e) => panic!("Couldn't parse third argument after '--parallel=<a>_<c>_<n>' as usize: {}", e),
+                            };
+                            Some((params[0].to_string(), params[1].to_string(), nthreads))
+                        } else {
+                            panic!(
+"The given algorithm or library is not supported for parallelization.
+Supported algorithms are {:?}. Got: {}
+Supported libraries are {:?}. Got: {}", SUPPORTED_PAR_ALGORITHMS, args[i+1], SUPPORTED_PAR_LIBRARIES, args[i+2]);
+                        };
+                    } else if args[i].starts_with("--iterations=") {
                         iterations = match args[i].replace("--iterations=", "").parse(){
                             Ok(i) => i,
                             Err(e) => panic!("Couldn't parse argument after '-i' as {}: {}",get_type_name_of(&iterations) ,e),
@@ -236,21 +316,26 @@ fn print_help() {
     eprintln!(
 "usage of 'rust_parall_via_aco <-h | -? | --help | -t | --test | [options] <name>>'
 
-    -  <name>                       the path to the tsplib instance that you want to load
-    -  -h, -?, --help               display this help page   (other options get ignored)
-    -  -t, --test                   execute test_main        (other options get ignored)
-    -  -i <n>, --iterations=<n>     specify the number of iterations (default: {DEF_ITER})
-    -  -a <x>, --alpha=<x>          specify the influence of pheromone (default: {DEF_ALPHA})
-    -  -b <x>, --beta=<x>           specify the influence of the heuristic (default: {DEF_BETA})
-    -  -n <n>, --ants=<n>           specify the number of ants that should be used (default: {DEF_ANTS})
-                                    note: if n=0 the number of ants will be equal to the number of nodes in the instance, else n ants are used
-    -  -s <n>, --schedule=<n>       specify index of which schedule to execute (default: {DEF_SCHEDULE})
-                                    options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
-    -  -e <x>, --evaporation=<x>    specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
-    -  -l <n>, --candidates=<n>     specify the length of the candidate_list (default: {DEF_CANDIDATES})
-    -  -c <b>, --callback=<b>       specify if callback should be used (default: {DEF_CALLBACK})
-    -  -q <n>, --earlystop=<n>      specify if early stopping should be used (default: {DEF_EARLYSTOP})
-                                    note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
+    -  <name>                                  the path to the tsplib instance that you want to load
+    -  -h, -?, --help                          display this help page   (other options get ignored)
+    -  -t, --test                              execute test_main        (other options get ignored)
+    -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
+                                               - <a> describes the algorithm to use, available: 'pir', later: 'island', 'cgms' (coarse-grain master-slave), 'cellular'
+                                               - <c> describes the library to use, available: 'std' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
+                                               note: not all combinations of <a> and <c> might be valid
+                                               - <n> gives the number of threads to use, if n=0, all available threads are used
+    -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
+    -  -a <x>, --alpha=<x>                     specify the influence of pheromone (default: {DEF_ALPHA})
+    -  -b <x>, --beta=<x>                      specify the influence of the heuristic (default: {DEF_BETA})
+    -  -n <n>, --ants=<n>                      specify the number of ants that should be used (default: {DEF_ANTS})
+                                               note: if n=0 the number of ants will be equal to the number of nodes in the instance, else n ants are used
+    -  -s <n>, --schedule=<n>                  specify index of which schedule to execute (default: {DEF_SCHEDULE})
+                                               options: {SCHEDULE_DEFAULT} for default_schedule, {SCHEDULE_ONLY_ITERBEST} for schedule_use_only_iteration_best
+    -  -e <x>, --evaporation=<x>               specify the evaporation (needs to be in range [0,1]) (default: {DEF_EVAP})
+    -  -l <n>, --candidates=<n>                specify the length of the candidate_list (default: {DEF_CANDIDATES})
+    -  -c <b>, --callback=<b>                  specify if callback should be used (default: {DEF_CALLBACK})
+    -  -q <n>, --earlystop=<n>                 specify if early stopping should be used (default: {DEF_EARLYSTOP})
+                                               note: if n=0 no early stopping is used, if n>0 it is stopped early after n iterations without improvement"
     );
 }
 
@@ -285,6 +370,7 @@ fn get_type_name_of<T>(_: &T) -> &'static str {
 }
 
 fn print_results_and_stats(
+    nthreads: usize,
     max_iterations: usize, 
     early_stopping: usize, 
     alpha: f64, 
@@ -302,6 +388,7 @@ fn print_results_and_stats(
     println!(
 "PARAMETERS:
 name,value
+nthreads,{}
 max_iter,{}
 early_stop,{}
 alpha,{}
@@ -324,7 +411,7 @@ read,{},µs
 convert,{},µs
 seq_mmas,{},µs
 
-CALLBACK:", max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance.name, instance.comment.join(" "), best_tour, best_cost,
+CALLBACK:", nthreads, max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance.name, instance.comment.join(" "), best_tour, best_cost,
     times[1].duration_since(times[0]).unwrap().as_micros(), times[2].duration_since(times[1]).unwrap().as_micros(), times[3].duration_since(times[2]).unwrap().as_micros()
     );
     if let Some(v) = callback_stats {

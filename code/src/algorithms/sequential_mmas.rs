@@ -7,6 +7,14 @@ use crate::data_structures::upper_row_matrix::UpperRowMatrix;
 pub const SCHEDULE_DEFAULT:usize = 0;
 pub const SCHEDULE_ONLY_ITERBEST: usize = 1;
 
+pub fn get_schedule_from_idx(idx: usize) -> impl Fn(usize) -> bool {
+    match idx {
+        SCHEDULE_DEFAULT => default_schedule,
+        SCHEDULE_ONLY_ITERBEST => schedule_use_only_iteration_best,
+        _ => panic!("You have not given a valid idx for the schedule that should be used!"),
+    }
+}
+
 pub fn schedule_use_only_iteration_best(_: usize) -> bool {
     false
 }
