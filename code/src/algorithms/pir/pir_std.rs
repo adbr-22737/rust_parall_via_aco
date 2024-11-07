@@ -69,7 +69,7 @@ pub fn pir_std_mmas(
         // the master thread will execute one seq_mmas as well
         // -> only nthreads-1 other threads need to be spawned
         let mut handles = vec![];
-        for i in 0..(nthreads-1) {
+        for _ in 0..(nthreads-1) {
             let problem = problem.clone();
             handles.push(thread::spawn(move || seq_mmas(
                 num_iterations.clone(), 
