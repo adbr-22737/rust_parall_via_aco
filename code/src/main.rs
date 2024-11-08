@@ -5,12 +5,12 @@ pub mod tsplib_test;
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{pir::pir_std::pir_std_mmas, seq_mmas_test::*, sequential_mmas::*};
+use algorithms::{pir::pir_std::{pir_std_mmas, pir_std_mmas_scoped}, seq_mmas_test::*, sequential_mmas::*};
 use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
 const SUPPORTED_PAR_ALGORITHMS: [&str;1] = ["pir"];
-const SUPPORTED_PAR_LIBRARIES: [&str; 1] = ["std"];
+const SUPPORTED_PAR_LIBRARIES: [&str; 2] = ["std", "scoped"];
 
 const DEF_ITER: usize = 1000;
 const DEF_ALPHA: f64 = 1.0;
@@ -77,6 +77,26 @@ fn main() {
                                 nthreads,
                                 iterations,
                                 problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_std_mmas: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("pir", "scoped") => {
+                            times.push(SystemTime::now());
+                            let r = match pir_std_mmas_scoped(
+                                nthreads,
+                                iterations,
+                                &problem,
                                 nants,
                                 alpha,
                                 beta,
@@ -321,7 +341,7 @@ fn print_help() {
     -  -t, --test                              execute test_main        (other options get ignored)
     -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
                                                - <a> describes the algorithm to use, available: 'pir', later: 'island', 'cgms' (coarse-grain master-slave), 'cellular'
-                                               - <c> describes the library to use, available: 'std' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
+                                               - <c> describes the library to use, available: 'std', 'scoped' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
                                                note: not all combinations of <a> and <c> might be valid
                                                - <n> gives the number of threads to use, if n=0, all available threads are used
     -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
