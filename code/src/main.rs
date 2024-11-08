@@ -121,7 +121,7 @@ fn main() {
                     times.push(SystemTime::now());
                     
                     // print results and stats
-                    print_results_and_stats(1, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                    print_results_and_stats(0, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
                 }
                 
                 // finish program

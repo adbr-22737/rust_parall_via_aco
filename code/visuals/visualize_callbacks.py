@@ -4,8 +4,11 @@ import sys
 import os
 import re
 
+VERSION_WITH_NTHREADS = True
+ADD_LINES_NTHREADS = 1 if VERSION_WITH_NTHREADS else 0
+
 def load_parameters(file_path):
-    row_range = range(1,10)
+    row_range = range(1,10+ADD_LINES_NTHREADS)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
@@ -13,17 +16,17 @@ def get_params_as_str(params_df):
     return",".join(params_df['name'] + '=' + params_df['value'].astype(str))
 
 def load_info(file_path):
-    row_range = range(12,17)
+    row_range = range(12+ADD_LINES_NTHREADS,17+ADD_LINES_NTHREADS)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
 def load_stats(file_path):
-    row_range = range(19,23)
+    row_range = range(19+ADD_LINES_NTHREADS,23+ADD_LINES_NTHREADS)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
 def load_callbacks(file_path):
-    df = pd.read_csv(file_path, sep=',', skiprows=25)
+    df = pd.read_csv(file_path, sep=',', skiprows=25+ADD_LINES_NTHREADS)
     df.dropna(inplace=True)
     return df
 
@@ -72,7 +75,7 @@ def extract_from_paramstring(p_str: str, param: str):
 def main():
     if len(sys.argv) < 2:
         print("usage: python3 visualize_callbacks.py <mode> [options] <file_or_many_files>")
-        print("  mode                plot-callbacks, (future: stats-many, plot-callbacks-many)")
+        print("  mode                plot-callbacks, stats-many, plot-callbacks-many, plot-stats-parall")
         print("  file_or_many_files  (multiple) file(s) path(s) from where the data should be loaded (file for plot-callbacks, files for *-many)")
         print("  options")
         print("    --save=<True|False>  specify if the plots should be saved or not (default: True)")
@@ -283,6 +286,142 @@ def main():
                 else:
                     #print(df_stats)
                     plt.show()
+
+        case "plot-stats-parall":
+            fileidx = None
+            addname = None
+            folder = "."
+            save=True
+            var_param = None
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--folder="):
+                    folder = option.removeprefix("--folder=")
+                elif option.startswith("--addname="):
+                    addname = option.removeprefix("--addname=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            info = load_info(sys.argv[fileidx])
+            instance = "".join(info[info['name'] == 'instance']['value'])
+            instance = instance.split(".",1)[0] # to remove .tsp if present
+
+            params = load_parameters(sys.argv[fileidx])
+            p_str = get_params_as_str(params)
+
+            dfs = []
+            for file in sys.argv[fileidx:]:
+                callbacks = load_stats(file)[["name","value"]]
+                info = load_info(file)
+                info = info[info['name'] == 'cost']
+                p_str = get_params_as_str(load_parameters(file))
+                p_str = p_str.replace("_","").replace(",","_").replace("=","-").replace(".0","")
+                con = pd.concat([callbacks, info])
+                con.insert(0, "params", p_str)
+                dfs.append(con)
+
+            df_concat = pd.concat(dfs)
+            df_concat = df_concat.astype({"value": "int32"})
+            df_stats = df_concat.groupby(["name", "params"]).agg({"value": ["mean", "std", "min", "max"]}).reset_index()
+            df_stats.columns = ["name", "params", "mean", "std", "min", "max"]
+            
+            # we are explicitly interested in nthreads
+            df_stats['params'] = df_stats['params'].map(lambda x: extract_from_paramstring(x, "nthreads"))
+            df_stats = df_stats.astype({"params": 'int32'}).sort_values(by=['params'])
+
+            # plot            
+            for name,label in [('seq_mmas', 'Time in µs'), ('cost', 'Final found tour cost')]:
+                plt.clf()
+                plt.yscale('linear')
+                plt.xscale('linear')
+                plt.title(f"'{name}' with increasing number of threads ({instance})")
+                plt.xlabel('nthreads')
+                plt.ylabel(label)
+
+                df = df_stats[(df_stats['name'] == name) & (df_stats['params'] > 0)]
+                # plt.errorbar(df['params'], df['mean'], fmt='o', yerr=df['std'], label='mean')
+                plt.fill_between(df['params'], df['max'], df['min'], label='min - max', color='#ffe0e0')
+                plt.fill_between(df['params'], df['mean']+df['std'], df['mean']-df['std'], label='mean ± std', color='#c0c0ff77')
+                plt.plot(df['params'], df['mean'], 'o-', label='mean', color='#0000ff')
+            
+                plt.legend()
+
+                # save figure
+                if save:
+                    #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
+                    p_str = re.sub(f"nthreads-[0-9.]*_", "", p_str)
+                    plt.savefig(make_filename(f"parall-{name}", folder, instance, p_str, addname, "svg"))
+                else:
+                    #print(df_stats)
+                    plt.show()
+            
+            # make a speedup plot
+            # 1. seperate sequential from rest
+            sequential = df_stats[(df_stats['params'] == 0) & (df_stats['name'] == 'seq_mmas')][['name', 'mean']]
+            parallel = df_stats[(df_stats['params'] > 0) & (df_stats['name'] == 'seq_mmas')][['name', 'params', 'mean']]
+            parallel.rename(columns={'mean': 'par_mean'}, inplace=True)
+            merged = pd.merge(sequential, parallel, on='name', validate='one_to_many')
+            # algorithms with m threads executed (at least in case of pir) m colonies -> need to normalize the execution times
+            merged['norm_par_mean'] = merged['par_mean'] / merged['params']
+            merged['speedup'] = merged['mean'] / merged['norm_par_mean'] # speedup = seq / par
+            merged['efficiency'] = merged['speedup'] / merged['params']  # eff = speedup / nthreads
+
+            print(merged)
+
+            # 2. plot
+            plt.clf()
+            plt.yscale('linear')
+            plt.xscale('linear')
+            plt.title(f'Speedup for increasing number of threads ({instance})')
+            plt.xlabel('nthreads')
+            plt.ylabel('speedup')
+            # ideal speedup
+            max_nthreads = merged['params'].max()
+            plt.plot([1,max_nthreads], [1,max_nthreads], label='ideal', color="#000000")
+            # measured speedup
+            plt.plot(merged['params'], merged['speedup'], 'o-', label='measured', color="#ff0000")
+
+            plt.legend()
+
+            # save figure
+            if save:
+                #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
+                p_str = re.sub(f"nthreads-[0-9.]*_", "", p_str)
+                plt.savefig(make_filename(f"parall-speedup", folder, instance, p_str, addname, "svg"))
+            else:
+                #print(df_stats)
+                plt.show()
+
+            # make a efficiency plot
+            plt.clf()
+            plt.yscale('linear')
+            plt.xscale('linear')
+            plt.title(f'Efficiency for increasing number of threads ({instance})')
+            plt.xlabel('nthreads')
+            plt.ylabel('efficiency')
+            plt.ylim(0,max(1, merged['efficiency'].max()) + 0.1)
+            # ideal speedup
+            plt.plot([1,max_nthreads], [1,1], label='ideal', color="#000000")
+            # measured efficiency
+            plt.plot(merged['params'], merged['efficiency'], 'o-', label='measured', color="#ff0000")
+
+            plt.legend()
+
+            # save figure
+            if save:
+                #df_stats.to_csv(make_filename("stats", folder, instance, p_str, addname, "csv"))
+                p_str = re.sub(f"nthreads-[0-9.]*_", "", p_str)
+                plt.savefig(make_filename(f"parall-efficiency", folder, instance, p_str, addname, "svg"))
+            else:
+                #print(df_stats)
+                plt.show()
 
         case _:
             print("Not supported mode!")
