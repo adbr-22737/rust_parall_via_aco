@@ -293,6 +293,7 @@ def main():
             folder = "."
             save=True
             var_param = None
+            mtmc = True
             for i, option in enumerate(sys.argv[2:]):
                 if option.startswith("--save="):
                     save = option.removeprefix("--save=") == "True"
@@ -300,6 +301,8 @@ def main():
                     folder = option.removeprefix("--folder=")
                 elif option.startswith("--addname="):
                     addname = option.removeprefix("--addname=")
+                elif option.startswith("--more_threads_more_colonies="):
+                    mtmc = option.removeprefix("--more_threads_more_colonies=") == "True"
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     fileidx = i+2
@@ -364,17 +367,28 @@ def main():
             
             # make a speedup plot
             # 1. seperate sequential from rest
-            sequential = df_stats[(df_stats['params'] == 0) & (df_stats['name'] == 'seq_mmas')][['name', 'mean']]
-            parallel = df_stats[(df_stats['params'] > 0) & (df_stats['name'] == 'seq_mmas')][['name', 'params', 'mean']]
-            parallel.rename(columns={'mean': 'par_mean'}, inplace=True)
-            merged = pd.merge(sequential, parallel, on='name', validate='one_to_many')
+            sequential = df_stats[(df_stats['params'] == 0) & ((df_stats['name'] == 'seq_mmas') | (df_stats['name'] == 'cost'))][['name', 'mean']]
+            sequential['tmp'] = 'tmp'
+            sequential = sequential.pivot(index='tmp',columns='name', values='mean').reset_index()
+            
+            parallel = df_stats[(df_stats['params'] > 0) & ((df_stats['name'] == 'seq_mmas') | (df_stats['name'] == 'cost'))][['name', 'params', 'mean']]
+            parallel = parallel.pivot(index='params', columns='name', values='mean').reset_index()
+            parallel.rename(columns={"cost": "par_cost", "seq_mmas": "par_seq_mmas", "params": "nthreads"}, inplace=True)
+            parallel['tmp'] = 'tmp'
+
+            merged = pd.merge(sequential, parallel, on='tmp', validate='one_to_many')
+            merged.drop(['tmp'], axis=1, inplace=True)
             # algorithms with m threads executed (at least in case of pir) m colonies -> need to normalize the execution times
-            merged['norm_par_mean'] = merged['par_mean'] / merged['params']
-            merged['speedup'] = merged['mean'] / merged['norm_par_mean'] # speedup = seq / par
-            merged['efficiency'] = merged['speedup'] / merged['params']  # eff = speedup / nthreads
+            if mtmc:
+                merged['par_seq_mmas'] = merged['par_seq_mmas'] / merged['nthreads']
+            merged['speedup'] = merged['seq_mmas'] / merged['par_seq_mmas'] # speedup = seq / par
+            merged['efficiency'] = merged['speedup'] / merged['nthreads']  # eff = speedup / nthreads
 
             print(merged)
-
+        
+            if save:
+                merged.to_csv(make_filename(f"pir-data", folder, instance, p_str, addname, "csv"), index=False)
+            
             # 2. plot
             plt.clf()
             plt.yscale('linear')
@@ -383,10 +397,10 @@ def main():
             plt.xlabel('nthreads')
             plt.ylabel('speedup')
             # ideal speedup
-            max_nthreads = merged['params'].max()
+            max_nthreads = merged['nthreads'].max()
             plt.plot([1,max_nthreads], [1,max_nthreads], label='ideal', color="#000000")
             # measured speedup
-            plt.plot(merged['params'], merged['speedup'], 'o-', label='measured', color="#ff0000")
+            plt.plot(merged['nthreads'], merged['speedup'], 'o-', label='measured', color="#ff0000")
 
             plt.legend()
 
@@ -410,7 +424,7 @@ def main():
             # ideal speedup
             plt.plot([1,max_nthreads], [1,1], label='ideal', color="#000000")
             # measured efficiency
-            plt.plot(merged['params'], merged['efficiency'], 'o-', label='measured', color="#ff0000")
+            plt.plot(merged['nthreads'], merged['efficiency'], 'o-', label='measured', color="#ff0000")
 
             plt.legend()
 
@@ -422,6 +436,142 @@ def main():
             else:
                 #print(df_stats)
                 plt.show()
+
+        case "plot-stats-parall-many-summary":
+            # format of name of summary csv: pir-data_<algorithm>_<node>_<instance>.csv
+
+            fileidx = None
+            addname = None
+            folder = "."
+            save=True
+            var_param = None
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                # elif option.startswith("--folder="):
+                #     folder = option.removeprefix("--folder=")
+                # elif option.startswith("--addname="):
+                #     addname = option.removeprefix("--addname=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            dfs = []
+            instance = None
+            typ = None
+            for file in sys.argv[fileidx:]:
+                df = pd.read_csv(file)
+                # format of name of summary csv: pir-data_<algorithm>_<node>_<instance>.csv
+                s = file.split("/")[-1].split(".")[0].split("_")
+                algo = s[1] #+ "_" + s[2]
+                if instance is None:
+                    instance = s[3]
+                elif instance != s[3]:
+                    print("ERROR: the instance of all given data should be the same! ABORT")
+                    return
+                if typ is None:
+                    typ = s[0]
+                elif typ != s[0]:
+                    print("ERROR: the algorithm of all given data should be the same (like PIR for example)! ABORT")
+                    return
+                df["algo"] = algo
+                dfs.append(df)
+
+            # general info
+            c = pd.concat(dfs)
+            max_nthreads = c['nthreads'].max()
+
+            # execution time
+            seq_mean = c['seq_mmas'].mean()
+
+            plt.clf()
+            plt.xscale('linear')
+            plt.yscale('linear')
+            plt.xlabel('nthreads')
+            plt.ylabel('execution time per colony in µs')
+            plt.title(f'Execution time per colony in µs ({instance})')
+
+            plt.plot([1,max_nthreads], [seq_mean, seq_mean], color="#000000", label='sequential')
+            for df in dfs:
+                # sequential
+                ani = df['algo'][0]
+                plt.plot(df['nthreads'], df['par_seq_mmas'], label=ani)
+
+            plt.legend()
+            if save:
+                plt.savefig(f"many-parall-timepcolony_{typ}_{instance}.svg")
+            else:
+                plt.show()
+
+            # costs
+            cost_mean = c['cost'].mean()
+
+            plt.clf()
+            plt.xscale('linear')
+            plt.yscale('linear')
+            plt.xlabel('nthreads')
+            plt.ylabel('cost of best found tour')
+            plt.title(f'Cost of the best found tour ({instance})')
+
+            plt.plot([1,max_nthreads], [cost_mean, cost_mean], color="#000000", label='sequential')
+            for df in dfs:
+                # sequential
+                ani = df['algo'][0]
+                # plt.plot(df['nthreads'], df['cost'], color="#000000", label=f'sequential ({ani})')
+                plt.plot(df['nthreads'], df['par_cost'], label=ani)
+
+            plt.legend()
+            if save:
+                plt.savefig(f"many-parall-cost_{typ}_{instance}.svg")
+            else:
+                plt.show()
+
+            # speedup
+            plt.clf()
+            plt.xscale('linear')
+            plt.yscale('linear')
+            plt.xlabel('nthreads')
+            plt.ylabel('speedup')
+            plt.title(f'Speedup ({instance})')
+
+            plt.plot([1,max_nthreads], [1, max_nthreads], color="#000000", label='ideal speedup')
+            for df in dfs:
+                # sequential
+                ani = df['algo'][0]
+                plt.plot(df['nthreads'], df['speedup'], label=ani)
+
+            plt.legend()
+            if save:
+                plt.savefig(f"many-parall-speedup_{typ}_{instance}.svg")
+            else:
+                plt.show()
+
+            # efficiency
+            plt.clf()
+            plt.xscale('linear')
+            plt.yscale('linear')
+            plt.xlabel('nthreads')
+            plt.ylabel('efficiency')
+            plt.title(f'Efficiency ({instance})')
+            plt.ylim(0,max(1, c['efficiency'].max()) + 0.1)
+
+            plt.plot([1,max_nthreads], [1, 1], color="#000000", label='ideal efficiency')
+            for df in dfs:
+                # sequential
+                ani = df['algo'][0]
+                plt.plot(df['nthreads'], df['efficiency'], label=ani)
+
+            plt.legend()
+            if save:
+                plt.savefig(f"many-parall-efficiency_{typ}_{instance}.svg")
+            else:
+                plt.show()
+
 
         case _:
             print("Not supported mode!")
