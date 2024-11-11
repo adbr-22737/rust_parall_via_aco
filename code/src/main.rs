@@ -5,12 +5,12 @@ pub mod tsplib_test;
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}}, seq_mmas_test::*, sequential_mmas::*};
+use algorithms::{pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}, pir_tokio::pir_tokio_mmas}, seq_mmas_test::*, sequential_mmas::*};
 use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
 const SUPPORTED_PAR_ALGORITHMS: [&str;1] = ["pir"];
-const SUPPORTED_PAR_LIBRARIES: [&str; 4] = ["std", "scoped", "ssp", "rayon"];
+const SUPPORTED_PAR_LIBRARIES: [&str; 5] = ["std", "scoped", "ssp", "rayon", "tokio"];
 
 const DEF_ITER: usize = 1000;
 const DEF_ALPHA: f64 = 1.0;
@@ -137,6 +137,26 @@ fn main() {
                                 nthreads,
                                 iterations,
                                 &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_rayon_mmas: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("pir", "tokio") => {
+                            times.push(SystemTime::now());
+                            let r = match pir_tokio_mmas(
+                                nthreads,
+                                iterations,
+                                problem,
                                 nants,
                                 alpha,
                                 beta,

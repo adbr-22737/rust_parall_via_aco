@@ -28,6 +28,7 @@ rust-ssp
 - took about 1.5 h 
 - is using 1 master thread, nthreads for parallel stage, 1 thread for collect! -> n+2 threads running
 	sadly, this can't be really influenced
+- furthermore, one execution failed due to a segmentation fault (no clue how that has happened... I mean we ar eusing Rust...)
 
 rayon
 -----
@@ -39,3 +40,9 @@ rayon
 - took maybe 15 min
 - is using n+1 threads because of pending master
 
+tokio
+-----
+- due to the hugh amount of options, took long time to read and watch videos (2,5 h)
+- implementation: 30 min, really similar to std, but needed extra async function
+- bit wierd how to specify the number of threads & master & at least one worker thread need to be there & the n blocking threads (like normal threads)
+- performance seems to be okay in first tests 
