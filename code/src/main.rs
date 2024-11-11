@@ -5,12 +5,12 @@ pub mod tsplib_test;
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{pir::pir_std::{pir_std_mmas, pir_std_mmas_scoped}, seq_mmas_test::*, sequential_mmas::*};
+use algorithms::{pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}}, seq_mmas_test::*, sequential_mmas::*};
 use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
 const SUPPORTED_PAR_ALGORITHMS: [&str;1] = ["pir"];
-const SUPPORTED_PAR_LIBRARIES: [&str; 2] = ["std", "scoped"];
+const SUPPORTED_PAR_LIBRARIES: [&str; 4] = ["std", "scoped", "ssp", "rayon"];
 
 const DEF_ITER: usize = 1000;
 const DEF_ALPHA: f64 = 1.0;
@@ -106,7 +106,47 @@ fn main() {
                                 early_stop
                             ) {
                                 Ok(r) => r,
-                                Err(e) => panic!("Error while executing pir_std_mmas: {}", e),
+                                Err(e) => panic!("Error while executing pir_std_mmas_scoped: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("pir", "ssp") => {
+                            times.push(SystemTime::now());
+                            let r = match pir_ssp_mmas(
+                                nthreads,
+                                iterations,
+                                problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_ssp_mmas: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("pir", "rayon") => {
+                            times.push(SystemTime::now());
+                            let r = match pir_rayon_mmas(
+                                nthreads,
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_rayon_mmas: {}", e),
                             };
                             times.push(SystemTime::now());
                             r
@@ -151,7 +191,7 @@ fn main() {
                 // PARAMETERS
                 // -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
                 //                                            - <a> describes the algorithm to use, available: 'pir', later: 'island', 'cgms' (coarse-grain master-slave), 'cellular'
-                //                                            - <c> describes the library to use, available: 'std' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
+                //                                            - <c> describes the library to use, available: 'std' (Rust standard library), 'ssp' (rust-ssp), later: 'rayon', 'tokio'
                 //                                            note: not all combinations of <a> and <c> might be valid
                 //                                            - <n> gives the number of threads to use, if n=0, all available threads are used
                 // -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
