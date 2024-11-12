@@ -482,6 +482,8 @@ def main():
                 df["algo"] = algo
                 dfs.append(df)
 
+            dashes = [(5,0), (5,5), (5,2,10,2), (6,2,1,2), (3,3), (2,1,5,1)]
+
             # general info
             c = pd.concat(dfs)
             max_nthreads = c['nthreads'].max()
@@ -496,11 +498,11 @@ def main():
             plt.ylabel('execution time per colony in µs')
             plt.title(f'Execution time per colony in µs ({instance})')
 
-            plt.plot([1,max_nthreads], [seq_mean, seq_mean], color="#000000", label='sequential')
-            for df in dfs:
+            plt.plot([1,max_nthreads], [seq_mean, seq_mean], dashes=(1,1), color="#909090", label='sequential')
+            for i,df in enumerate(dfs):
                 # sequential
                 ani = df['algo'][0]
-                plt.plot(df['nthreads'], df['par_seq_mmas'], label=ani)
+                plt.plot(df['nthreads'], df['par_seq_mmas'], label=ani, dashes=dashes[i % len(dashes)])
 
             plt.legend()
             if save:
@@ -518,12 +520,12 @@ def main():
             plt.ylabel('cost of best found tour')
             plt.title(f'Cost of the best found tour ({instance})')
 
-            plt.plot([1,max_nthreads], [cost_mean, cost_mean], color="#000000", label='sequential')
-            for df in dfs:
+            plt.plot([1,max_nthreads], [cost_mean, cost_mean], dashes=(1,1), color="#909090", label='sequential')
+            for i,df in enumerate(dfs):
                 # sequential
                 ani = df['algo'][0]
-                # plt.plot(df['nthreads'], df['cost'], color="#000000", label=f'sequential ({ani})')
-                plt.plot(df['nthreads'], df['par_cost'], label=ani)
+                # plt.plot(df['nthreads'], df['cost'], color="#909090", label=f'sequential ({ani})')
+                plt.plot(df['nthreads'], df['par_cost'], label=ani, dashes=dashes[i % len(dashes)])
 
             plt.legend()
             if save:
@@ -539,11 +541,11 @@ def main():
             plt.ylabel('speedup')
             plt.title(f'Speedup ({instance})')
 
-            plt.plot([1,max_nthreads], [1, max_nthreads], color="#000000", label='ideal speedup')
-            for df in dfs:
+            plt.plot([1,max_nthreads], [1, max_nthreads], dashes=(1,1), color="#909090", label='ideal speedup')
+            for i,df in enumerate(dfs):
                 # sequential
                 ani = df['algo'][0]
-                plt.plot(df['nthreads'], df['speedup'], label=ani)
+                plt.plot(df['nthreads'], df['speedup'], label=ani, dashes=dashes[i % len(dashes)])
 
             plt.legend()
             if save:
@@ -560,11 +562,11 @@ def main():
             plt.title(f'Efficiency ({instance})')
             plt.ylim(0,max(1, c['efficiency'].max()) + 0.1)
 
-            plt.plot([1,max_nthreads], [1, 1], color="#000000", label='ideal efficiency')
-            for df in dfs:
+            plt.plot([1,max_nthreads], [1, 1], dashes=(1,1), color="#909090", label='ideal efficiency')
+            for i,df in enumerate(dfs):
                 # sequential
                 ani = df['algo'][0]
-                plt.plot(df['nthreads'], df['efficiency'], label=ani)
+                plt.plot(df['nthreads'], df['efficiency'], label=ani, dashes=dashes[i % len(dashes)])
 
             plt.legend()
             if save:
