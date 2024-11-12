@@ -295,7 +295,7 @@ Test \gls{gls:aco}
 \section{Rust}
 \label{sec:rust}
 
-\subsection{Rust}
+\subsection{Serial Rust}
 \label{subsec:serial_rust}
 
 Rust
@@ -390,8 +390,8 @@ This way, \texttt{Send} and \texttt{Sync} are implemented automatically.
 \subsubsection{Rayon}
 \label{subsubsec:rayon}
 
-Parallelism schemata are mostly split up between \gls{gls:psp} and \gls{gls:dp}.
-While Rusts standard library offers basic support for both as presented in \ref{subsubsec:std}, \textit{Rayon} (\cite{bib:rayon}) is specialized for \gls{gls:dp}, since it only takes a collection of data and parallelizes processing it.
+While Rusts standard library offers basic support for message passing and sharing states, more high-level parallelism schemata are mostly split up between \gls{gls:psp} and \gls{gls:dp}.
+\textit{Rayon} (\cite{bib:rayon}) is specialized for \gls{gls:dp}, since it only takes a collection of data and parallelizes processing it.
 It utilizes the functionalities already in-place, to allow the programmer to make only minor changes to existing serial programs.
 One of the most powerful traits in \textit{Rayon} is the \texttt{ParallelIterator}, making it easy to parallelize sequential code that is using \texttt{.iter()} by replacing it with \texttt{.par\_iter()}.
 Given a parallel iterator, functions such as \texttt{map, for\_each, filter, fold} and even more iterator functions are available.
@@ -443,63 +443,56 @@ But since the code is available at \url{https://github.com/GMAP/rust-ssp}, using
 \subsubsection{Tokio}
 \label{subsubsec:tokio}
 
-Contrary to the previously presented crates, that focused on one specific parallelization scheme, namely \gls{gls:dp} and \gls{gls:psp}, \textit{Tokio} (\cite{bib:tokio}) presents everything the programmer could ever need.
-It covers an asynchronous runtime, which is not even featured by the standard library, and supports to build parallel applications in any scheme you want.
-Furthermore, \textit{Tokio} is by far the most widely used library and has a huge community backing the project.
+Contrary to the previously presented crates, that focused on one specific parallelization scheme, namely \gls{gls:dp} and \gls{gls:psp}, \textit{Tokio} (\cite{bib:tokio}) supports both.
+Moreover, it covers an asynchronous runtime, making Rusts \texttt{async/await} syntax usable, since no asynchronous runtime is given by the standard library.
+Furthermore, \textit{Tokio} is one of the most widely used parallelization libraries.
+Based on \url{https://crates.io/crates}, \textit{Tokio} is the 79th most downloaded crate of all available crates, and according to a community ranking (\url{https://lib.rs/std}) it is the 7th most important crate.
+Many research papers use \textit{Tokio} as a reference for benchmarks.
+Additionally, it has a big community backing the project.
 For that reason, \textit{Tokio} is always up-to-date and does not date back to over a year ago, like \textit{rust-ssp} for example.
 Additionally, thanks to an established API and well documented code, using \textit{Tokio} is preferable over other crates, that aim to provide similar features.\\
-One example for a similar library is \gls{gls:ppl}.
-It is still under development, mainly done by one person.
-The only interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
-The results show similar performance to \textit{Rayon} and indicate the possibility to run code on multiple nodes using \gls{gls:ppl}. \cite{bib:ppl}\\
-Despite it being a promising library, for the aforementioned reason regarding documentation, support, and proven functionality, utilizing \textit{Tokio} is the choice of this thesis.
+One example for another library supporting many features of \gls{gls:spp} is \gls{gls:ppl}.
+It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' (\cite{bib:ppl}).
+The interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
+The results show similar performance to \textit{Rayon} and indicate the possibility to run code on multiple nodes using \gls{gls:ppl}.
+Furthermore, looking at the source code, it becomes obvious that inspiration was taken from \textit{rust-ssp} for the \gls{gls:psp} scheme and from \textit{Rayon} for \gls{gls:dp}.
+This means that looking into this library, would not bring a lot of new insights, regarding the offered features by different libraries, which is more important for this thesis.\\
+So, despite it being a promising library, for the aforementioned reasons regarding documentation, support, proven functionality, and offering different features than previously presented libraries, utilizing \textit{Tokio} is the choice of this thesis.
 
 Since \textit{Tokio} provides so many features, getting used to it takes time, and not everything can be covered here.
-This crate mainly builds on top of the \texttt{async/await} language feature in Rust, and therefore uses \texttt{Futures} a lot.
-A future promises, that a task will finish some time in the future.
-Therefore, tasks can be started, but waiting for them to finish before submitting or doing other tasks is not necessary.
-Hereby, \textit{Tokio} tries to offer functionalities similar to the standard library, making switching out code easy.
+As mentioned, this crate primarily offers asynchronous functionalities, which are ideal for I/O-bound tasks.
+Such tasks spend the most time waiting for data, letting the CPU in a pending state.
+That is ideal for instance for web servers, that communicate over latent networks and need to handle a lot of requests.
+Having separate normal threads for each connection would not be possible.
+Furthermore, \textit{Tokio} brings lightweight threads with it, that only need 64 bytes of memory, making it possible to spawn thousands or even millions of threads using \texttt{tokio::spawn}.\\
+Asynchronous programming offers \textit{concurrency}, which means to alternate between multiple tasks, but only one is actually run at a time. 
+For that reason, \textit{Tokio} does not seem to be suited for CPU-bound tasks, in which the CPU is the limiting factor for performance, and not the I/O operations.
+Such tasks should be executed using \texttt{tokio::spawn\_blocking}, that spawns classical, synchronous threads, making it quite similar to spawning threads using the standard library.
+Moreover, a different crate \texttt{tokio\_scoped} offers similar functionalities to \texttt{std::thread::scope}, making dealing with lifetimes way easier.
+Additionally, \textit{Tokio} is often a reference in all kinds of benchmarks.
+For example \cite{bib:rust_ssp} used it to load pictures from memory and to apply six filters to them in a pipeline pattern, which are exactly the kind of things \textit{Tokio} is not made for, as it states itself (\cite{bib:tokio}).
+Nevertheless, the results show, that it can keep up with especially designed libraries for pipeline patterns like \textit{rust-ssp}.\\
+Working with \texttt{async} and \texttt{await} requires to use \texttt{Futures} a lot.
+It resembles a task, that is lazy, meaning it will only be executed when \texttt{await} is called on it.
+The benefit is, that if the task has not finished, the asynchronous runtime will switch out for another task to run, filling the gaps, in which the CPU would normally be pending because of I/O operations.
+Hereby, \textit{Tokio} tries to offer functionalities similar to the standard library, which makes switching out code easy.
 Additionally, the runtime can be specified to use for example only a light-weight single thread or a work stealing thread pool.
-It is important to mention, that \textit{Tokio} is designed for I/O-bound processes like in web servers.
-This means, that tasks, where the CPU has to wait a lot, are ideal for \textit{Tokio} to parallelize. 
-Contrary, computationally intensive tasks are easier to solve, using for instance \textit{Rayon}.
-Therefore, \textit{Tokio} maybe should not be used here... but in \cite{bib:rust_ssp} they used Tokio for modifying images, which is also not recommended for, but still worked well...
-
-\gls{gls:ppl} is for ``computationally intensive tasks'', task, stream and data parallelism, focuses mainly on channels for communication
-
-overview on tokio greatly given by \url{https://www.youtube.com/watch?v=dOzrO40jgbU}
-\begin{itemize}
-	\item async fn main() annotated with \#[tokio::main] is needed as an entry point into the asynchronous runtime
-	\item spawning threads with tokio::spawn -> is async, join with await -> lifetime spedifications similar to std ('static)
-	\item but each thread requires on 64 bytes of memory -> thousands or millions of threads are possible to spawn
-	\item sharing a state: simple data with mutex (tokio::sync::Mutex is as fine as std::sync::Mutex), complex stuff needing asynchronous I/O with a process communicating via message passing
-	\item safest way is to put locking a mutex into a synchronous function, such that the synchronous mutex goes out of scope when something asynchronous is done
-	\item tokio::sync::Mutex can be hold across asynchronous operations, but is more expensive
-	\item to not lock the whole data, Mutex sharding can be done (e.g. on a Hashmap) -> you have e.g. 10 different maps, each with a mutex
-	\item channels: mpsc, oneshot, broadcast, watch (multi-multi, but only the most recent value can be seen)
-	\item asynchronous code is lazy -> only when .await is called, it gets executed
-	\item asynchronous I/O (reading and writing) is also possible
-	\item Rusts futures are like a state machine, advancing forward as much as possible until Poll::Ready is reached, if Poll::Pending, the caller needs to call poll later again
-	\item Waker for notifying the caller, that poll shpuld be called again
-	\item waker.wake() needs to be called by somewhere when returning Poll::Pending -> otherwise it waits indefinitly
-	\item tokio::select! branches are executed on one task and returns who ever finished first -> borrowing is allowed
-	\item Streams (``asynchronous iterators'') (extra crate tokio-stream) -> similar to iterators, but only possible for now with while let Some(...) loop
-	\item before iterating: tokio::pin! otherwise calling .next() would not be possible
-	\item stream! macro to turn into stream
-	\item own runtimes with Builder::new\_multi\_thread for example and then runtime.block\_on(...)
-	\item graceful shutdown
-	\item tracing crate for gathering data from parallel applications
-	\item tokio-console to watch what is happening in real time
-	\item opentelemetry crate for more analysis
-	\item tokio::sleep does nothing, when tokio::time::pause() is called -> futures become available quite fast
-	\item \textbf{concurrency vs parallelism}: alternating between two tasks but never executing both at the same time is concurrency, parallelism is executing multiple tasks -> parallelism is concurrency but not other way
-	\item 
-\end{itemize}
- 
+Executing asynchronous tasks on the runtime is done using \texttt{runtime.block\_on(\textit{async code})}.
+If the whole program should be asynchronous, \texttt{\#[tokio::main]} can be specified on an \texttt{async fn main()}, creating the runtimes entry point automatically.\\
+Sharing states can be done using a mutex.
+Hereby, the synchronous \texttt{std::sync::Mutex} can be used, but accessing the data, should be put inside an extra synchronous function, since the mutex cannot be held across asynchronous tasks.
+\texttt{tokio::sync::Mutex} is able to do exactly that, but is a bit more expensive.
+Channels are offered as well to support message passing.
+Available are \texttt{mpsc}, with multiple senders and one receiver, \texttt{oneshot} for sending one message from one sender to one receiver, \texttt{broadcast}, and \texttt{watch}, which is a multi-producer multi-consumer channel, that does not keep a history of the data sent.
+This causes only the last sent data to be seen by any receiver.
+Asynchronous \texttt{Streams} are offered, too, but are a bit tedious to work with right now.
+For example a stream needs to be pinned to the stack using \texttt{tokio::pin!} before iterating over it using \texttt{.next()} is possible.
+Therefore, streams are currently in an extra crate \texttt{tokio-stream}.\\
+Additionally to the aforementioned features, \textit{Tokio} offers handy macros, like \texttt{tokio::select!} or \texttt{tokio::join!} to execute multiple tasks concurrently.
 
 \newpage
 
-\section{Traveling Salesman Problem (TSP)}
+\section{Traveling Salesman Problem}
 \label{sec:tsp}
 
 The \gls{gls:tsp} is an NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words, to find the minimal Hamiltonian cycle.
@@ -524,7 +517,7 @@ The asymmetric \gls{gls:tsp} is not discussed in this thesis.
 All \gls{gls:tsp} instances used are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
 
 
-\section{Ant Colony Optimization (ACO)}
+\section{Ant Colony Optimization}
 \label{sec:aco}
 
 \gls{gls:aco} is a population-based approach for solving NP-hard static combinatorial problems.
@@ -542,7 +535,7 @@ After some time, there will be no pheromone left on these suboptimal routes, and
 The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic.
 After introducing the serial \gls{gls:aco} algorithm in section \ref{subsec:serial_aco}, we will dive deeper into parallelization techniques (\ref{subsec:parall_tech_aco}) based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco}.
 
-\subsection{Serial ACO}
+\subsection{Serial Ant Colony Optimization}
 \label{subsec:serial_aco}
 
 The goal of developing the \gls{gls:aco} algorithm is to take the indirect communication found in real ant colonies and transform it so that we can perform computations.
@@ -617,7 +610,7 @@ These local decisions are called \textit{choice points} in \cite{bib:mmas} and d
 %\end{figure}
 
 
-\subsection{Max-Min Ant System (MMAS)}
+\subsection{Max-Min Ant System}
 \label{subsec:mmas}
 
 Now that the basic \gls{gls:aco} algorithm has been presented in section \ref{subsec:serial_aco}, one of the best performing variants of \gls{gls:aco} developed by St{\"u}tzle and Hoos \cite{bib:mmas} is introduced: \gls{gls:mmas}.
@@ -707,7 +700,7 @@ Later in section \ref{sec:param_var_seq_mmas} the results of a parameter variati
 They indicate that the parameters given in \cite{bib:mmas} are indeed quite a good choice.
 
 
-\subsection{Parallelization Techniques for ACO}
+\subsection{Parallelization Techniques for Ant Colony Optimization}
 \label{subsec:parall_tech_aco}
 
 Now that the basic principle of serial \gls{gls:aco} and its variant \gls{gls:mmas}, which will be used as a baseline, has been introduced, parallelization techniques can be presented.
@@ -737,7 +730,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	For this reason, this work concentrates on coarse-grained Master-Slave. 
 	%Additionally, Master-Slave indicates the coarse-grained variant, from now on.
 	\item[Cellular] For this model there do not exist many implementations. When the presented taxonomy was published, the only work on this, comes from Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp}. They proposed to split up a single colony in small neighborhoods, where each neighborhood has its own pheromone matrix. During update, the best solution from a neighborhood is chosen for the pheromone update. This results in good solutions spreading in the colony over time. This scheme is shown in figure \ref{fig:cellular_model}.
-	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility wether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, schematically shown in figure \ref{fig:island_model}, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
+	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility whether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, schematically shown in figure \ref{fig:island_model}, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
 \end{description}
 
 The taxonomy from \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
@@ -796,6 +789,7 @@ In conclusion, island models are the optimal choice, while coarse-grained master
 In the following sections, the cellular model as well as a special master-slave implementation using shared memory as an implicit master are described in more detail.
 
 \subsubsection{Master-Slave using shared memory as an implicit master}
+\label{subsubsec:ms_shared_memory}
 
 Coarse-grained master-slave would normally use a separate task to execute the master, resulting in one less processor that can be used for actually finding new solutions.
 Since the main purpose of the master is to hold the pheromone matrix and the best-so-far solution, \cite{bib:parallel_aco_one_matrix} had the idea of using shared memory on multi-core machines as an implicit master, which is ideal for this thesis since parallelization with Rust will only be done on a multi-core machine.\\
@@ -815,6 +809,7 @@ In light of these findings and given that, as previously stated, the sequential 
 
 
 \subsubsection{Detailed explanation of the Cellular model}
+\label{subsubsec:detailed_cellular}
 
 As cellular models are not a common research topic, it would be beneficial to attempt their implementation.
 To accomplish this, additional explanation is necessary, as the concept is not as intuitive as the other models.
@@ -933,7 +928,7 @@ It will aim to identify the optimal libraries for each algorithm and to choose f
 Finally, the implementation is presented briefly.
  
  
-\section{Loading and storing TSP instances}
+\section{Loading and storing instances of the Traveling Salesman Problem}
 \label{sec:loading_tsp_instances}
 
 As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB (\cite{bib:tsplib}).
@@ -965,7 +960,7 @@ fn index(&self, index: [usize;2]) -> &Self::Output {
 \end{lstlisting}
 
 
-\section{Parameter variation on sequential MMAS}
+\section{Parameter variation on Max-Min Ant System}
 \label{sec:param_var_seq_mmas}
 
 Having established the manner in which instances can be loaded and stored, the details of the implementation of \gls{gls:mmas} are presented.
@@ -1158,35 +1153,111 @@ To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions
 \section{Analyzing Algorithms and Libraries}
 \label{sec:analyse_algorithms_libraries}
 
-\textbf{TODO}: analysing the algorithms and libraries -> what is best suited for what and so on
+The used parallelization libraries, namely the standard library, \textit{Rayon}, \textit{rust-ssp}, and \textit{Tokio}, were presented in section \ref{subsec:par_rust}.
+Since they all implement different schemes for parallelizing, the question arises whether one will be suited especially well for any specific \gls{gls:aco} parallelization technique.
 
-\section{Implementing the parallel ACO algorithms}
+First, implementing \gls{gls:pir} should be straightforward in all libraries, since no communication is required.
+$n$ colonies simply need to be executed in parallel and under all $n$ results, the one with minimal cost needs to be found.
+\textit{Rayon} will probably be perfect for that, because iterators assume independence of the elements, resulting in the possibility to simply use parallel iterators on $n$ references to the instance.
+\textit{rust-ssp} simply needs one parallel and one collect stage, which should be straightforward. 
+Using the standard library will probably require a bit more work, since threads need to be spawned and joined.
+Using \texttt{std::thread::scope} will be a bit easier, since plain references work fine, and no \texttt{Arc$<$\_$>$} needs to be used.
+Similar to that, \textit{Tokio} will be implemented.
+But because in \gls{gls:pir} no communication is involved, \textit{Tokio} might be the worst performing one, as it is developed for using it in I/O-bound tasks.
+
+When utilizing the \textit{island model}, more communication is required, making it more suitable for \textit{Tokio}.
+Generally, message passing capabilities are needed, which is doable in the standard library by using channels.
+State sharing would be possible, but is more tedious to implement, especially for the island model, where message passing is intuitive.
+\cite{bib:rust_ssp} stated, that sharing the state in \textit{rust-ssp} is not really well supported, why they needed to implement a custom solution when it was needed.
+It will be interesting to see, how difficult it becomes, to implement communication in \textit{rust-ssp}.
+Similarly, \textit{Rayon} does not offer communication capabilities.
+For that reason a clever solution using iterators needs to be found, or structures provided by the standard library will be used.
+
+Since the \textit{cellular model} is structured into a grid in which neighborhoods are defined, this fixed structure may be possible to exploit, which would make \textit{Rayon} a good library for this, as it may be realizable using iterators.
+On the other hand, the standard library and \textit{Tokio} should again perform quite well here, because they offer a lot of features for communication across different tasks.
+The implementation with \textit{rust-ssp} requires some kind of pipeline pattern.
+In the case of the cellular model, this may be done, by running all ants in parallel, and to gather the solutions in the neighborhood after each iteration by using a \texttt{mpsc} channel from the standard library.
+So, depending on how much effort it is to integrate features from the standard library into \textit{rust-ssp}, it should work quite fine.
+
+Lastly, for the master-slave model the proposed algorithm by \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
+Here, contrary to the parallelization techniques before, sharing a state is essential, because the shared memory acts as an implicit master.
+Therefore, there is no extra thread to which we could send data using message passing.
+This will introduce another problem, for that the libraries may be suited differently well.
+Since \textit{Rayon} offers no special functionalities for sharing memory, parallel iterators may be used together with the standard library.
+Similarly, \textit{rust-ssp} will use features of the standard library, to share the state, leading to less implementations than before.
+\textit{Tokio} may be quite similar as well, because sharing state is done like in the standard library.
+Therefore, it cannot be concluded, which library, or mix of libraries, will probably perform the best.
+
+\section{Implementing parallel Ant Colony Optimization algorithms}
 \label{sec:implementing_parallel}
+
+Having presented the \gls{gls:tsp}, all kinds of \gls{gls:aco} algorithms, and Rust along with its parallelization libraries, it is finally time, to implement the different parallelization techniques for \gls{gls:aco}, to evaluate later, what parallelization library of Rust is best suited for easy usage and performance.
+
+\subsection{Parallel Independent Runs}
+\label{subsec:implement_pir}
+
+As aforementioned, \gls{gls:pir} is the easiest to implement parallel variant of \gls{gls:aco}.
+When executing with $n$ threads, $n$ colonies using the sequential \gls{gls:mmas} algorithm will be executed in parallel.
+After all have completed the given amount of iterations, the solution with the lowest cost will be selected, since \gls{gls:tsp} is the problem of finding the shortest round trip.
+To ensure comparable results, no early stopping is used, as this would alter the number of iterations done significantly, leading to unusable results.
+Furthermore, the parameters given in section \ref{sec:param_var_seq_mmas} are used.
+
+standard library
+
+scoped standard library
+
+rayon
+
+rust-ssp
+
+tokio
+
+\subsection{Island Model}
+\label{subsec:implement_island}
+
+\subsection{Cellular Model}
+\label{subsec:implement_cellular}
+
+\subsection{Coarse-grain Master-Slave}
+\label{subsec:implement_ms}
 
 
 \chapter{Evaluation}
 \label{cha:evaluation}
 
-\textit{In this chapter, ...}
+In this chapter, the results of this thesis are outlined.
+First, the performance of each library across the different parallelization schemes for \gls{gls:aco} is evaluated, to find the best performant one.
+Next, the implementations are evaluated against metrics like \gls{gls:loc}, and time spent for research and implementation.
 
-% \section{Listings}
+\section{Performance}
+\label{sec:eval_performance}
 
-% \begin{lstlisting}[caption=Caption,label=lst:hello-world]
-	% printf("Hello world!\n");
-	
-	% // Comment
-	% for (int i = 0; i < m; i++) {
-		% 	for (int j = 0; j < n; j++) {
-			% 		sum += 'a';
-			% 	}
-		% }
-	% \end{lstlisting}
+pir\\
+std\\
+scoped\\
+rayon\\
+ssp\\
+tokio
 
-% You can also refer to listings (\cref{lst:hello-world}).
+island
 
-% \section*{Summary}
+cellular
 
-% \lipsum[2]
+master slave
+
+little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
+
+\section{Usability}
+\label{sec:eval_usability}
+
+std / scoped
+
+rayon
+
+rust-ssp
+
+tokio
+
 
 \chapter{Conclusion}
 \label{cha:conclusion}
