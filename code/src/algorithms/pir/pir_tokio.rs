@@ -64,56 +64,26 @@ pub fn pir_tokio_mmas(
         return Err("Error during creation of tokio runtime.".to_string());
     };
 
-    rt.block_on(execute_async(nthreads, num_iterations, problem, num_ants, alpha, beta, schedule_idx, evaporation, len_candidate_list, use_early_stopping))
-
-}
-
-async fn execute_async(
-    nthreads: usize,
-    num_iterations: usize,
-    problem: UpperRowMatrix<usize>, 
-    num_ants: usize,
-    alpha: f64, 
-    beta: f64, 
-    schedule_idx: usize, 
-    evaporation: f64,
-    len_candidate_list: usize,
-    use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
     let problem = Arc::new(problem);
 
-    let mut handles = vec![];
-    for _ in 0..nthreads {
-        let p = problem.clone();
-        // spawn_blocking because it is a cpu bound task
-        handles.push(tokio::task::spawn_blocking(move || {
-                        seq_mmas(num_iterations, &p, num_ants, alpha, beta, get_schedule_from_idx(schedule_idx), evaporation, len_candidate_list, None, use_early_stopping)
-                    }));
-    }
-    let mut res = vec![];
-    for handle in handles {
-        res.push(handle.await.ok());
-    }
-    if let Some(r) = res.into_iter().filter_map(|r| if let Some(r) = r {r.ok()} else {None}).reduce(|acc,e| if e.1 < acc.1 {e} else {acc}) {
-        Ok(r)
-    } else {
-        Err("All threads failed. No result can be returned.".to_string())
-    }
+    rt.block_on(async {
+        let mut handles = vec![];
+        for _ in 0..nthreads {
+            let p = problem.clone();
+            // spawn_blocking because it is a cpu bound task
+            handles.push(tokio::task::spawn_blocking(move || {
+                            seq_mmas(num_iterations, &p, num_ants, alpha, beta, get_schedule_from_idx(schedule_idx), evaporation, len_candidate_list, None, use_early_stopping)
+                        }));
+        }
+        let mut res = vec![];
+        for handle in handles {
+            if let Ok(r) = handle.await {res.push(r)}
+        }
+        if let Some(r) = res.into_iter().filter_map(|r| r.ok()).reduce(|acc,e| if e.1 < acc.1 {e} else {acc}) {
+            Ok(r)
+        } else {
+            Err("All threads failed. No result can be returned.".to_string())
+        }
+    })
 
-    // let problem = Arc::new(problem);
-    // let vec = vec![problem.clone(); nthreads];
-
-    // if let Some(res) = vec.into_iter()
-    //     .map(|p| {
-    //         tokio::task::spawn_blocking(move || {
-    //             seq_mmas(num_iterations, &p, num_ants, alpha, beta, get_schedule_from_idx(schedule_idx), evaporation, len_candidate_list, None, use_early_stopping)
-    //         })
-    //     })
-    //     .filter_map(|t| t.await.ok())
-    //     .reduce(|acc,e| if e.1 < acc.1 {e} else {acc}) 
-    // {
-    //     Ok(res)
-    // } else {
-    //     Err("All threads failed. No result can be returned.".to_string())
-    // }
 }

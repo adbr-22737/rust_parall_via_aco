@@ -90,7 +90,7 @@
 \usepackage{xcolor}
 
 \lstset{
-	basicstyle=\ttfamily,
+	basicstyle=\small\ttfamily,
 	commentstyle=\color{ovgu-darkgray},
 	keywordstyle=\color{ovgu-blue},
 	numberstyle=\ttfamily\color{ovgu-darkgray},
@@ -551,7 +551,7 @@ Otherwise, the algorithm will produce bad results and needs totally different pa
 Returning to the \gls{gls:tsp}, the \gls{gls:aco} algorithm for it will be described first, and then a more general description for \gls{gls:aco} will be given.
 
 \begin{lstlisting}[label=lst:pseudo_aco, caption={Pseudo-code for the basic \gls{gls:aco} algorithm}, language=python]
-def ant_colony_optimization(instance, parameters):
+ant_colony_optimization(instance, parameters):
 	initialize_pheromone_trails()
 	while not stop_condition():
 		construct_solutions()
@@ -1196,21 +1196,134 @@ Having presented the \gls{gls:tsp}, all kinds of \gls{gls:aco} algorithms, and R
 \subsection{Parallel Independent Runs}
 \label{subsec:implement_pir}
 
-As aforementioned, \gls{gls:pir} is the easiest to implement parallel variant of \gls{gls:aco}.
+As aforementioned, \gls{gls:pir} is the easiest parallel variant of \gls{gls:aco} to implement.
 When executing with $n$ threads, $n$ colonies using the sequential \gls{gls:mmas} algorithm will be executed in parallel.
 After all have completed the given amount of iterations, the solution with the lowest cost will be selected, since \gls{gls:tsp} is the problem of finding the shortest round trip.
 To ensure comparable results, no early stopping is used, as this would alter the number of iterations done significantly, leading to unusable results.
 Furthermore, the parameters given in section \ref{sec:param_var_seq_mmas} are used.
 
-standard library
+Regarding the \textbf{standard library}, slightly different implementations regarding how threads are spawned need to be considered.
+The first variant utilizes \texttt{std::thread::spawn}.
+Here, the \gls{gls:tsp} instance, i.e. the distance matrix, is put inside an \texttt{Arc$<$\_$>$} to ensure, that it will not be dropped, before all threads are joined.
+To better understand, why this is necessary, looking back to section \ref{subsubsec:std} might help.
+The main step is to spawn the given number of threads, giving each one a closure to execute one colony using sequential \gls{gls:mmas}.
+Lastly, the results are gathered, by finding the tour with lowest cost out of all produced costs.
+The basic code for this variant is shown in \ref{lst:pir_std}.
 
-scoped standard library
+\begin{lstlisting}[caption=Basic skeleton for \gls{gls:pir} using \texttt{std::thread::spawn} ,label=lst:pir_std]
+fn pir_std_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
+	let problem = Arc::new(problem);
+	let mut handles = vec![];
+	for _ in 0..(nthreads-1) {
+		let problem = problem.clone();
+		handles.push(thread::spawn(move || seq_mmas(&problem, /*params*/)));
+	}
+	// executing the n-th colony on the master
+	let main_res = seq_mmas(&problem, /*params*/);
+	let res = handles.into_iter().filter_map(|handle| {
+		match handle.join() {
+			Ok(res) => res.ok(),
+			Err(_) => None, // filter out & use others
+		}}) 
+	.reduce(|a,b| if b.1 < a.1 {b} else {a}); // minimum cost
+	/*...*/ // finding better one between res and main_res
+}
+\end{lstlisting}
 
-rayon
+While it would be possible to simply spawn $n$ additional threads and not use the master, which would make the code more concise, having the flexibility of not using a framework or something similar, I intentionally implemented it this way, to make the most out of the allocated resources.\\
+However, this changes when spawning the threads inside a \texttt{std::thread::scope} (see \ref{lst:pir_scoped}).
+A scope ensures that all threads are joined, when it gets dropped. 
+This also ensures, that no thread can outlive any references used by them.
+Therefore, there is no need for utilizing \texttt{Arc$<$\_$>$} or similar smart pointers.
+On the other hand, the master thread can no longer be used for processing one colony, too.
+It has to wait for the scope to finish, which will not influence the performance greatly, but a bit more resources need to be allocated.
+Apart from this little change, the rest, like finding the route with lowest cost, is the same.
 
-rust-ssp
+\begin{lstlisting}[caption=Basic skeleton for \gls{gls:pir} using \texttt{std::thread::scope} ,label=lst:pir_scoped]
+fn pir_std_mmas_scoped(nthreads, problem: &..., /*params*/) -> Result<(Vec<usize>, usize), String> {
+	let res = thread::scope(|scope| {
+		let mut handles = vec![];
+		for _ in 0..nthreads {
+			handles.push(scope.spawn(|| seq_mmas(problem, /*params*/)));
+		}
+		handles.into_iter().filter_map(|handle| {
+			match handle.join() {
+				Ok(res) => res.ok(),
+				Err(_) => None, // filter out & use others
+			}}) 
+		.reduce(|a,b| if b.1 < a.1 {b} else {a})
+	});
+	if let Some(r) = res {Ok(r)} else {Err(/*...*/)}
+}
+\end{lstlisting}
 
-tokio
+\begin{lstlisting}[caption=Almost full code for \gls{gls:pir} using \textit{Rayon} ,label=lst:pir_rayon]
+fn pir_rayon_mmas(nthreads, problem: &..., /*params*/) -> Result<(Vec<usize>, usize), String> {
+	let res = vec![problem; nthreads].into_par_iter()
+	.filter_map(|p| seq_mmas(p, /*params*/).ok())
+	.reduce(|| (vec![],usize::MAX), |a,b| if b.1 < a.1 {b} else {a});
+	// check if all colonies failed
+	if res.1 == usize::MAX {Err(...)} else {Ok(res)}
+}
+\end{lstlisting}
+
+Next, the implementation using \textbf{Rayon} is presented, which was by far the nicest experience.
+My idea was to take the reference to the \gls{gls:tsp} instance, called \texttt{problem}, duplicate it $n$ times in a vector and execute each of the $n$ colonies by turning the vector into an parallel iterator.
+Worrying about the lifetimes of references was simply not necessary.
+The resulting code is shown in \ref{lst:pir_rayon}.
+The only other thing I had to do, was to specify the size of \textit{Rayons} work stealing thread pool, in order to make it comparable against the other implementations.
+Otherwise, all available threads would be utilized by default.
+
+Different to \textit{Rayon}, \textit{rust-ssp} made it, surprisingly, a bit more complicated for me.
+But more on the reasons for that in chapter \ref{cha:evaluation}.
+The idea was simple again: execute $n$ colonies in a \texttt{parallel!} stage and \texttt{collect!} the results.
+After setting up the \texttt{pipeline!} this way, $n$ references to the problem needed to be posted to it.
+Here, it was again necessary to use a smart pointer.
+But still, the resulting code shown in \ref{lst:pir_ssp} is quite concise.
+
+\begin{lstlisting}[caption=Almost full code for \gls{gls:pir} using \textit{rust-ssp} ,label=lst:pir_ssp]
+fn pir_ssp_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
+	let problem = Arc::new(problem);
+	let pipeline = pipeline!(
+		parallel!(move |p: Arc<UpperRowMatrix<usize>>| seq_mmas(&p, /*params*/).ok(), nthreads as i32),
+		collect!()
+	);
+	for _ in 0..nthreads {
+		pipeline.post(problem.clone()).unwrap();}
+	if let Some(r) = pipeline.collect().into_iter()
+		.reduce(|a,b| if b.1 < a.1 {b} else {a}) {Ok(r)} 
+	else {Err(...)}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption=Skeleton for \gls{gls:pir} using \textit{Tokio} ,label=lst:pir_tokio]
+	fn pir_tokio_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
+		let Ok(rt) = tokio::runtime::Builder::new_multi_thread()
+		.worker_threads(1).max_blocking_threads(nthreads)
+		.build() else {return Err(...);};
+		let problem = Arc::new(problem);
+		rt.block_on(async {
+			let mut handles = vec![];
+			for _ in 0..nthreads {
+				let p = problem.clone();
+				// spawn_blocking because it is a cpu bound task
+				handles.push(tokio::task::spawn_blocking(move || seq_mmas(&p, /*params*/)));
+			}
+			let mut res = vec![];
+			for handle in handles {if let Ok(r) = handle.await {res.push(r)}}
+			/*...*/ // find optimal tour
+		})
+	}
+\end{lstlisting}
+
+For \textit{Tokio} to work, the first step is to setup the asynchronous runtime.
+As already mentioned in section \ref{subsubsec:tokio}, \textit{Tokio} is designed for I/O-bound tasks.
+For CPU intensive tasks, like executing the \gls{gls:mmas} algorithm, you should spawn blocking threads, which are essentially normal threads.
+For the runtime, asynchronous ones, or so called \textit{worker threads}, need to be specified as well and the minimum is 1.
+Therefore, $n+2$ threads are actually running, when specifying to run with $n$: the master thread, the one required asynchronous worker thread, and the $n$ blocking threads, that actually do the work in this case.
+Using the runtime, in an asynchronous block threads can be spawned and joined using \texttt{await} on them.
+After that, like before, the most optimal solution is taken as the result.
+The outcome from all of those considerations is shown in \ref{lst:pir_tokio}.
 
 \subsection{Island Model}
 \label{subsec:implement_island}
@@ -1232,12 +1345,31 @@ Next, the implementations are evaluated against metrics like \gls{gls:loc}, and 
 \section{Performance}
 \label{sec:eval_performance}
 
-pir\\
-std\\
-scoped\\
-rayon\\
-ssp\\
-tokio
+As described in section \ref{subsec:implement_pir}, all libraries were used to implement the most basic form of parallelizing \gls{gls:aco}, \textbf{Parallel Independent Runs}.
+Of central interest are execution time per colony, speedup, and efficiency.
+In the context of \gls{gls:pir}, since for $n$ threads $n$ colonies are executed, execution time per colony $t_n^c$ describes the total execution time $t^{total}$, divided by the number of colonies $n$: $t_n^c = t^{total} / n$.
+Because in the serial version of \gls{gls:pir} only one colony is executed, $t_n^c$ needs to be used for calculating the other metrics.
+Speedup is then $S_n = E[ t^{serial} ] / E[ t_n^c ]$ and efficiency $e_n = S_n / n$.\\
+The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
+All of them revealed similar results.
+More concrete, all libraries showed almost equal scaling behaviors.
+For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:scaling_pir}.\\
+Contrary to research done by others, (almost) linear speedup was not achieved.
+In fact, the efficiency settles only at around 60 \%.
+Apart form that, it is noticeable that \textit{rust-ssp} and \textit{Rayon} achieve worse speedup for smaller instances, like kroA100, and a high number of threads, i.e. 96, than the other implementations, and achieve equal or higher speedup on bigger instances, like lin318.
+Furthermore, \textit{Tokio}, and both variants using the standard library perform equally well across all sizes of instances, which probably comes from the fact, that their implementation is almost identical.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_lin318.svg}
+	\end{subfigure}
+	\caption{Scaling behavior of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
+	\label{fig:scaling_pir}
+\end{figure}
 
 island
 

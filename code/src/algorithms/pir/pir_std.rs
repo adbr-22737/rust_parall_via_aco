@@ -1,4 +1,4 @@
-use std::{panic, sync::Arc, thread};
+use std::{sync::Arc, thread};
 
 use crate::{data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, seq_mmas};
 
@@ -94,7 +94,7 @@ pub fn pir_std_mmas(
             .filter_map(|handle| {
                 match handle.join() {
                     Ok(res) => res.ok(),
-                    Err(e) => panic::resume_unwind(e),
+                    Err(_) => None, //ignore any errors and use the results of the other threads, before: panic::resume_unwind(e),
                 }
             }) 
             .reduce(|acc, e| if e.1 < acc.1 {e} else {acc});
@@ -200,7 +200,7 @@ pub fn pir_std_mmas_scoped(
             .filter_map(|handle| {
                 match handle.join() {
                     Ok(res) => res.ok(),
-                    Err(e) => panic::resume_unwind(e),
+                    Err(_) => None, //ignore any errors and use the results of the other threads, before: panic::resume_unwind(e),
                 }
             }) 
             .reduce(|acc, e| if e.1 < acc.1 {e} else {acc})
