@@ -378,6 +378,7 @@ def main():
 
             merged = pd.merge(sequential, parallel, on='tmp', validate='one_to_many')
             merged.drop(['tmp'], axis=1, inplace=True)
+
             # algorithms with m threads executed (at least in case of pir) m colonies -> need to normalize the execution times
             if mtmc:
                 merged['par_seq_mmas'] = merged['par_seq_mmas'] / merged['nthreads']
