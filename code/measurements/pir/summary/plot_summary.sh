@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for i in eil51 kroA100
+for i in lin318
 do
 
 cd $i
