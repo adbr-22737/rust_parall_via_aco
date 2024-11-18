@@ -259,8 +259,6 @@ abstract...
 
 \textit{In this chapter, ...}
 
-Test \gls{gls:aco}
-
 %\section{Motivation}
 
 % \begin{figure}[ht]
@@ -336,7 +334,7 @@ Deadlocks happen, when at least two threads are waiting for each other, i.e. whe
 Rust is not able to prevent each and every error like these, but it is making it considerably harder to generate such situations.
 But because of the restrictions imposed by the compiler, writing parallel code is not straightforward.
 
-But lets start with the basics: spawning threads with \texttt{std::thread::spawn}. This functions takes a closure to tell the thread, what it needs to do and returns a \texttt{JoinHandle}.
+But lets start with the basics: spawning threads with \texttt{std::thread::spawn}. This function takes a closure to tell the thread, what it needs to do and returns a \texttt{JoinHandle}.
 Calling \texttt{.join()} on this handle will block the currently running thread until the one presented by the handle has finished.
 Therefore, it is important where to join threads, otherwise there might be no parallelism.
 Because the closure given when spawning a thread does not take arguments, using values from outside needs to be done with the \texttt{move} keyword.
@@ -347,16 +345,16 @@ For that reason it is often a bit hard to deal with parallelization in Rust, sin
 A simpler option offered by the standard library is using \texttt{std::thread::scope}.
 This function takes a closure in the form \texttt{|scope| {...}} in which threads can be spawned using \texttt{scope.spawn(...)}.
 The benefit of using a scope is that it will automatically join all spawned threads, when it is dropped.
-Therefore, it is ensured, that all used references by the threads are valid, leading to having no need to use smart pointers.
+Therefore, it is ensured, that all used references by the threads are valid, which eliminates the use of smart pointers.
 Plain references can be used in a scope, making code easier to write and to understand.
 
-The next question is, how to let threads communicate.
+The next question is, how to enable communication between threads.
 For instance, this can be done using message passing.
 Rust provides channels for this.
 To establish one, you may use \texttt{let (tx, rx) = std::sync:mpsc::channel();}.
 The transmitter \texttt{tx} can then be used from a thread to call \texttt{tx.send(\textit{data})}, which might return an \texttt{Err(\_)} if the receiver has already been dropped.
 To have multiple threads be able to send data, the transmitter can simply be cloned with \texttt{tx.clone()} and the clone used in other threads.
-Receiving the data requires to call \texttt{rx.recv()}, which may return an \texttt{Err(\_)} as well if the transmitter dropped.
+Receiving the data requires to call \texttt{rx.recv()}, which may return an \texttt{Err(\_)} as well, if the transmitter dropped.
 Otherwise the sent value is returned.
 There exists \texttt{try\_recv()}, too, which is non-blocking compared to \texttt{recv()}.
 Additionally, \texttt{rx} can be treated as an iterator, receiving messages until the connection is closed.
@@ -373,6 +371,7 @@ Releasing the lock is automatically done, when the \texttt{MutexGuard} goes out 
 To now be able to share a mutex across different threads, requires us to use an atomic reference counter \texttt{Arc$<$\_$>$}.
 This smart pointer can be cloned, yielding multiple references to the mutex, allowing it to be moved into multiple threads, while still referencing the same memory region.
 Therefore, using a mutex in multiple threads requires to use an \texttt{Arc$<$Mutex$<$T$>>$}.
+Other structures like \texttt{std::sync::RwLock} will bring more functionalities compared to a mutex, but wrapping it inside an \texttt{Arc$<$\_$>$} is still needed.
 Since this is quite complicated, simple arithmetic operations can be done using the \texttt{std::sync::atomic} module.
 
 If the features of the standard library are not enough or suitable, implementing own structs for concurrent programming is made possible in Rust with the \texttt{Send} and \texttt{Sync} traits.
@@ -408,7 +407,7 @@ Creating custom thread pools is also possible using \texttt{ThreadPoolBuilder}.
 Contrary to \textit{Rayon}, libraries for only \gls{gls:psp} have been developed as well.
 One of them is \textit{rust-ssp} that follows the principle of \gls{gls:ssp}.
 As presented in \ref{subsubsec:std}, message passing with channels was quite straightforward and worrying about, who is accessing which memory region simultaneously, was not necessary.
-Therefore, following the \gls{gls:psp} principle is done quite often in high-level languages.
+Thinking about streams is often intuitive, why following the \gls{gls:psp} principle is done quite often in high-level languages.
 As Rust and its crates had not to offer much or at least not easy support for this paradigm, \cite{bib:rust_ssp} developed \textit{rust-ssp}, that is utilizing Rusts macros a lot, to make the library easy and intuitive to use even for application programmers.
 They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
 Like them, it should be possible to easily define common patterns like \textit{pipeline}, where there is a sequence of stages that need to be executed, like in an assembly line, and \textit{farmer}, where an emitter gives work to several workers, which produce results that are gathered by one collector.
@@ -464,7 +463,7 @@ As mentioned, this crate primarily offers asynchronous functionalities, which ar
 Such tasks spend the most time waiting for data, letting the CPU in a pending state.
 That is ideal for instance for web servers, that communicate over latent networks and need to handle a lot of requests.
 Having separate normal threads for each connection would not be possible.
-Furthermore, \textit{Tokio} brings lightweight threads with it, that only need 64 bytes of memory, making it possible to spawn thousands or even millions of threads using \texttt{tokio::spawn}.\\
+\textit{Tokio} comes in handy here, as it offers lightweight, asynchronous worker threads, that only need 64 bytes of memory, making it possible to spawn thousands or even millions of them using \texttt{tokio::spawn}.\\
 Asynchronous programming offers \textit{concurrency}, which means to alternate between multiple tasks, but only one is actually run at a time. 
 For that reason, \textit{Tokio} does not seem to be suited for CPU-bound tasks, in which the CPU is the limiting factor for performance, and not the I/O operations.
 Such tasks should be executed using \texttt{tokio::spawn\_blocking}, that spawns classical, synchronous threads, making it quite similar to spawning threads using the standard library.
@@ -495,60 +494,76 @@ Additionally to the aforementioned features, \textit{Tokio} offers handy macros,
 \section{Traveling Salesman Problem}
 \label{sec:tsp}
 
-The \gls{gls:tsp} is an NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words, to find the minimal Hamiltonian cycle.
-We will not worry about whether a Hamiltonian cycle exists or not.
-For now, just assume that all vertices of the graph are connected to each other.
-This assumption ensures that we can find round trips.
+The \gls{gls:tsp} is an NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
+Hereby, static means that the problem will not develop over time.
+It rather stays the same throughout solving it.\\
+A graph is defined as the tuple of the set of nodes $N$ and the set of edges $E$, expressed as $G = (N,E)$.
+The edges relate nodes to each other: $E: N \times N$.
+If an edge $(i,j) \in E$, it means that the nodes $i$ and $j$ are connected.
+Furthermore, a value $d_{ij}$ is assigned to each edge $(i,j)$.
+In the context of the \gls{gls:tsp} we will call this \textit{distance} between $i$ and $j$.
+Lastly, a tour $t$ is a sequence of nodes with the constraint that $(t[i], t[i+1]) \in E, \forall i < length(t)$, meaning that node $i$ has to be connected to node $i+1$.
+A cycle is a tour where $t[0] = t[length(t)]$.
+Or expressed verbally, it is a tour in which the starting node is also the final node.\\
+With the above definitions, a \textit{Hamiltonian cycle} is a cycle through $G$ in which all nodes $n \in N$ are visited exactly once, making \textit{round trip} a descriptive synonym.\\
+In the case of the \gls{gls:tsp} a round trip is optimal, if the total distance $d_{total} = \sum_{k=1}^{|N|} d_{(k-1),k}$ is minimal.
 
-The best way to imagine the \gls{gls:tsp} is to think about planning your personal road trip, starting from your hometown.
+Now the question might arise, whether a Hamiltonian cycle exists or not.
+Assuming that all nodes of the graph are connected to each other, ensures that at least one Hamiltonian cycle exists, making this question obsolete.\\
+Moreover, only the symmetric \gls{gls:tsp} will be of interest in this thesis.
+This means that $\forall (i,j) \in E: d_{ij} = d_{ji}$.
+If the aforementioned proposition is found to be false, it is referred to as the asymmetric \gls{gls:tsp}.
+
+Since this was all quite abstract, an example is given to better visualize the symmetric \gls{gls:tsp}.
+Think about planning your personal road trip, starting from your hometown.
 You want to visit $n-1$ other cities exactly once and need to return to your hometown.
 Since you want to save money on gas, you want to travel the shortest distance possible.
-We can model this as a graph with n nodes. 
-Since it is possible to drive from any city to any other city, all nodes are connected to each other, fulfilling the assumption above.
-Furthermore, the distance between two cities i and j is the same whether you drive from city i to city j or vice versa.
-This is called \textit{symmetric \gls{gls:tsp}}.
+This can be modeled as a graph with n nodes, where each city including your hometown is a node. 
+Because it is possible to drive from any city to any other one, all nodes are connected to each other, fulfilling the assumption on fully-connectedness above.
+Furthermore, the distance between two cities i and j is the same whether you drive from city i to city j or vice versa, making the problem symmetrical.
+And since the cities do not move, the distances between them are not altered, making it a static problem.
 
-More formally, we define a graph $G = (N, E)$, where $N$ is the set of nodes (or cities in our example above) and $E$ is the set of edges between the nodes.
-For each edge $(i,j) \in E$ we assign a value $d_{ij}$ representing the distance between nodes $i$ and $j$. 
-The \gls{gls:tsp} is then the problem of finding the shortest closed tour that visits each one of the $n = |N|$ nodes of $G$ exactly once.
-For the symmetric \gls{gls:tsp}, $d_{ij} = d_{ji}$ holds for all edges $(i,j) \in E$.
-The asymmetric \gls{gls:tsp} is not discussed in this thesis.
+In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
 
-All \gls{gls:tsp} instances used are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
-
+\newpage
 
 \section{Ant Colony Optimization}
 \label{sec:aco}
 
-\gls{gls:aco} is a population-based approach for solving NP-hard static combinatorial problems.
-It was proposed by Dorigo and Di Caro \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
-As the name suggests, \gls{gls:aco} was inspired by the foraging behavior of real ant colonies.
+\gls{gls:aco} is a population-based approach for solving NP-hard static combinatorial problems, like the \gls{gls:tsp} presented in section \ref{sec:tsp}.
+It was proposed by \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
+As the name suggests, \gls{gls:aco} was inspired by real ant colonies, more concrete by their foraging behavior.
 
-Most ants are blind.
-Therefore, they cannot rely on their eyesight to find food.
-Instead, they will wander randomly, tracking where they came from by laying down special pheromones, until they find food.
-They will then return to the nest, laying down different pheromones to show the other ants where they can find the food.
-The current route to the food source is not optimal, but more ants will follow it with random variations, reinforcing shorter and shorter routes.
-Because pheromones evaporate, the amount of pheromone on longer routes will decrease.
-After some time, there will be no pheromone left on these suboptimal routes, and all ants will follow the optimal route, meaning the search has converged.
+Most ants are almost blind and therefore unable to rely on their eyesight to locate food sources.
+Instead, they wander around mostly randomly, tracking where they came from with pheromones.
+Upon finding food, they return to the nest by following their previously laid down pheromones.
+During this backtracking different pheromones are dropped, to show the other ants where the nutrition can be found.
+The current route to the found food source is not optimal.
+But other ants from the colony will follow it with random variations, eventually finding shorter ones.
+Because pheromones evaporate and ants cannot place new ones fast enough on longer routes, the amount of them on these routes will decrease over time.
+And since ants prefer to follow traces with high amounts of pheromone, this process reinforces ever shorter routes.
+After some time, there will be no pheromone left on long, suboptimal routes, and all ants eventually follow the shorter, optimal route.
 
 The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic.
-After introducing the serial \gls{gls:aco} algorithm in section \ref{subsec:serial_aco}, we will dive deeper into parallelization techniques (\ref{subsec:parall_tech_aco}) based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco}.
+After that, we will dive deeper into parallelization techniques in section \ref{subsec:parall_tech_aco} based on a taxonomy developed by Pedemonte et al. \cite{bib:survey_parallel_aco}.
 
 \subsection{Serial Ant Colony Optimization}
 \label{subsec:serial_aco}
 
-The goal of developing the \gls{gls:aco} algorithm is to take the indirect communication found in real ant colonies and transform it so that we can perform computations.
+The goal of developing the \gls{gls:aco} algorithm is to take the indirect communication found within real ant colonies and transform it for performing computations.
 
-First, we can think of the ants environment as a graph with nodes and edges.
+By discretizing the environment of the ant colony into multiple possible locations that are some distance apart from each other, it can be imagined as a graph.
 Since pheromones are deposited along the route traveled, we need to deposit the pheromone on the edges of the graph.
 We will call the pheromone trail \textit{global} or \textit{stigmergic information}.
-The edges of a graph can be stored in some form of adjacency list or matrix.
-Furthermore, the distances between nodes are problem dependent, too, since making the local decision to travel to the nearest node is probably better than to travel to the farthest.
-We will call this \textit{local} or \textit{heuristic information}, which should have an inverse relationship to the distance between nodes in the case of traveling preferably to the nearest node.
-Otherwise, the algorithm will produce bad results and needs totally different parameter settings, as I experienced when the first implementation was done.
+%The edges of a graph can be stored in some form of adjacency list or matrix.
+Furthermore, the distances between the nodes are problem dependent, too.
+We will call this \textit{local} or \textit{heuristic information}.
+In the case of the \gls{gls:tsp}, it should have an inverse relationship to the distance between nodes because traveling to the nearest node is preferable.
+Otherwise, the algorithm will produce bad results and needs different parameter settings as expected from related research.
+%, as I experienced when the first implementation was done.
 
-Returning to the \gls{gls:tsp}, the \gls{gls:aco} algorithm for it will be described first, and then a more general description for \gls{gls:aco} will be given.
+Next, the \gls{gls:aco} algorithm for the \gls{gls:tsp} will be described.
+%, and after that a more general description for \gls{gls:aco} will be given.
 
 \begin{lstlisting}[label=lst:pseudo_aco, caption={Pseudo-code for the basic \gls{gls:aco} algorithm}, language=python]
 ant_colony_optimization(instance, parameters):
@@ -560,30 +575,30 @@ ant_colony_optimization(instance, parameters):
 	return global_best_tour
 \end{lstlisting}
 
-Compared to the pseudo code (\ref{lst:pseudo_aco}), the first step is to initialize the pheromone trails.
+Comparing with the pseudo code in listing \ref{lst:pseudo_aco}, the first step is to initialize the pheromone trails.
 This is done by setting all values in the matrix that stores the trails to a common initial value.
 Normally this would be zero, because no ant has traveled yet, but for the weighted random decisions later on, it is better to have values greater than zero.\\
 After that, the iteration is started.
 To construct a solution, we place $m$ artificial ants at some random nodes.
 For each ant and its current city, we consider all unvisited neighboring cities.
 To keep track of the visited cities, each ant is given a limited amount of memory.
-Now, the stigmergic information $\tau_{ij}$ and the heuristic information $\mu_{ij}$ are used to compute the probability for choosing the next city j from the current city i out of all possible candidates:
+The stigmergic information $\tau_{ij}$ and the heuristic information $\mu_{ij}$ are used to compute the probability for choosing the next city $j$ from the current city $i$:
 
 \begin{equation}\label{eq:choosing_next_node}
 p_{ij} = \frac{{\tau_{ij}}^\alpha \times {\mu_{ij}}^\beta}{\sum_{l \in N_i} {\tau_{il}}^\alpha \times {\mu_{il}}^\beta}
 \end{equation}
 
 $\alpha$ and $\beta$ are parameters for weighting the influence of stigmergic and heuristic information.
-$N_i$ specifies the feasible neighborhood of node i, i.e. the non-visited cities reachable from city i.
+$N_i$ specifies the feasible neighborhood of node $i$, i.e. the non-visited cities reachable from city $i$.
 The ant proceeds to the city chosen by weighted random sampling according to the computed probabilities.
 Here it follows the same process as before, calculating probabilities with equation \ref{eq:choosing_next_node} and keeping track of visited nodes.\\
-The next step of applying local search is optional and will not be covered in this thesis, since the \gls{gls:aco} algorithm is only used as a benchmark to evaluate the performance of Rust parallelization libraries, for which the computational load without local search is sufficient.
+The next step, to apply local search, is optional and will not be covered in this thesis, since the \gls{gls:aco} algorithm is only used as a benchmark to evaluate the performance of Rust parallelization libraries, for which the computational load without local search is sufficient.
 For a detailed explanation of local search, I would recommend \cite{bib:mmas}.
 They use different local search algorithms like \textit{3-opt local search} to further improve the solution quality.\\
 Finally, the pheromone trails are updated.
 There are two processes involved. 
-First, we have evaporation. 
-By multiplying all values in the pheromone matrix by the evaporation factor $\rho$, the pheromone trails are reduced, allowing bad solutions to be forgotten over time, just like with real ants.
+First evaporation, where all values in the pheromone matrix are multiplied by the evaporation factor $\rho$.
+Hereby, the pheromone trails are reduced, allowing bad solutions to be forgotten over time, just like with real ants.
 Second, the artificial ant has to apply new pheromone to the edges it used to construct its solution.
 A common choice is to use $\Delta \tau_{ij}^{k} = 1 / L^k$ if the edge was used and $0$ if not, where $L^k$ is the tour length constructed by ant $k$.
 $\Delta \tau_{ij}^{k}$ is then the amount of pheromone ant $k$ (out of all $m$ ants) will add to edge $(i,j)$.
@@ -596,11 +611,10 @@ This results in the final update equation:
 This equation ensures that better solutions are reinforced, resulting from evaporation and the inverse relationship $1/L^k$.
 As a result, more pheromone is placed on edges that are contained in shorter round trips, meaning that ants in subsequent iterations are more likely to follow them.
 
-In general, \gls{gls:aco} can be applied to any static combinatorial problem, since solutions can be decomposed into \textit{components} on which the ants may deposit pheromone.
-For the \gls{gls:tsp} the solution components are the edges between cities.
-The ants use them to build tours (the solution) and deposit pheromone on them. The pheromone acts as global information because the deposition and evaporation leads to good components having more pheromone on them, making them more attractive for the next ant to choose.
-This leads to a globally good solution based on local decisions.
-These local decisions are called \textit{choice points} in \cite{bib:mmas} and describe the weighted random sampling for choosing the next solution component to iteratively build the solution.
+In general, \gls{gls:aco} can be applied to any static combinatorial problem, where \textit{solutions} can be decomposed into \textit{components} on which the ants may deposit pheromone.
+For the \gls{gls:tsp} the solution components are the edges between cities, and are used to build round trips, which are the solution. 
+Deposition and evaporation leads to good components having more pheromone on them, which makes it more attractive for the next ant to choose this component.
+This leads to a globally good solution based on local decisions made by weighted random sampling with the probabilities according to \ref{eq:choosing_next_node}.
 
 %\begin{figure}[h]
 %	\label{fig:basic_aco_mult_ants_one_colony}
@@ -613,9 +627,9 @@ These local decisions are called \textit{choice points} in \cite{bib:mmas} and d
 \subsection{Max-Min Ant System}
 \label{subsec:mmas}
 
-Now that the basic \gls{gls:aco} algorithm has been presented in section \ref{subsec:serial_aco}, one of the best performing variants of \gls{gls:aco} developed by St{\"u}tzle and Hoos \cite{bib:mmas} is introduced: \gls{gls:mmas}.
+Now that the basic \gls{gls:aco} algorithm has been presented in the previous section, one of the best performing variants of \gls{gls:aco} developed by St{\"u}tzle and Hoos \cite{bib:mmas} is introduced: \gls{gls:mmas}.
 
-They found that the original \gls{gls:aco} algorithm \gls{gls:as} developed by \cite{bib:original_aco} was promising, but performed poorly on larger instances.
+They found that the original \gls{gls:aco} algorithm, \gls{gls:as}, developed by \cite{bib:original_aco} was promising, but performed poorly on larger instances.
 As research continued, algorithmic variants emerged.
 Notably, those that performed better used a greedier search, such as allowing only certain ants to contribute to the pheromone update.
 Some of these variants and what they did differently are listed below:
@@ -703,7 +717,7 @@ They indicate that the parameters given in \cite{bib:mmas} are indeed quite a go
 \subsection{Parallelization Techniques for Ant Colony Optimization}
 \label{subsec:parall_tech_aco}
 
-Now that the basic principle of serial \gls{gls:aco} and its variant \gls{gls:mmas}, which will be used as a baseline, has been introduced, parallelization techniques can be presented.
+Having introduced the basic principle of serial \gls{gls:aco} and its variant \gls{gls:mmas}, which will be used as a baseline, parallelization techniques can be presented.
 Since there is a lot of work on this topic with many small variations, a taxonomy is essential for understanding the basic ideas.
 The taxonomy followed in this thesis comes from Pedemonte et al. \cite{bib:survey_parallel_aco}.
 They analyzed \gls{gls:sota} software-based parallel \gls{gls:aco} algorithms and previous taxonomies to find common features.
@@ -720,7 +734,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 
 \begin{description}
 	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
-	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work, like it si shown in figure \ref{fig:master_slave}. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
+	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work, like it is shown in figure \ref{fig:master_slave}. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
 	\begin{description}
 		\item[Coarse-grained] There is one ant per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
 		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
@@ -860,10 +874,11 @@ However, the latter proposals are likely to be less effective, as numerous studi
 
 
 \section{Metrics}
+\label{sec:metrics}
 
-\subsection{Literature}
+\textbf{Literature}
 
-for comparing \gls{gls:aco} parallelization techniques
+for comparing \gls{gls:aco} parallelization techniques 
 \begin{itemize}
 	\item speedup \& efficiency \cite{bib:survey_parallel_aco}
 	\item solution quality
@@ -879,9 +894,10 @@ for comparing Rust's parallelization libraries
 \end{itemize}
 
 
-\subsection{Own thoughts}
 
-for comparing \gls{gls:aco} parallelization techniques
+\textbf{Own thoughts}
+
+for comparing \gls{gls:aco} parallelization techniques 
 \begin{itemize}
 	\item quality of the solution
 	\item convergence speed
@@ -898,6 +914,47 @@ for comparing Rust's parallelization libraries
 	\item performance comparison based on the stuff for comparing parallelization techniques
 \end{itemize}
 
+
+\section{Profiling}
+\label{sec:profiling}
+
+\textbf{TODO: write what this means and what options are there}
+
+- perf stat: part of Linux kernel -> can monitor CPU usage, branch misses, page faults etc. without a lot of overhead
+
+\begin{lstlisting}[language={}, caption={example output from perf stat}, label=lst:perf_example]
+Performance counter stats for './rust_parall_via_aco -p pir std 8 ../../TSPLIB/supported_tsp/eil51.tsp':
+
+	8.992,98 msec task-clock         #    6,912 CPUs utilized             
+	41      context-switches         #    4,559 /sec                      
+	6      cpu-migrations            #    0,667 /sec                      
+	312      page-faults             #   34,694 /sec                      
+	26.468.016.099      cycles       #    2,943 GHz                       
+	283.456.856      stalled-cycles-frontend   #    1,07% frontend cycles idle      
+	63.223.731.437      instructions #    2,39  insn per cycle            
+                              #    0,00  stalled cycles per insn   
+	8.377.562.042      branches      #  931,567 M/sec                     
+	25.106.651      branch-misses    #    0,30% of all branches           
+	
+	1,301060599 seconds time elapsed
+	
+	8,986711000 seconds user
+	0,008000000 seconds sys
+\end{lstlisting}
+
+- valgrind --tool=callgrind: offers various program profiling including cache and branches, simulates everything -> runs quite slow, but offers a lot of options, analyze output of callgrind with callgrind\_annotate, also possible to collect for separate threads
+
+- valgrind --tool=massif or dhat: for heap profiling, massif can do stack profiling too
+
+-> valgrind offers more options, but everything is simulated -> not real environment and takes a really long time
+
+in Rust itself
+
+- most used profiling crates listed at \url{https://lib.rs/development-tools/profiling}
+
+- most promising and easy: \textbf{perf\_monitor} (cpu, memory, i/o, fd usage), tracing and tracing\_profile (counting and time), perf-event (counting), \textbf{pprof and pprof2} (profiling mostly time, can output multiple formats e.g. flamegraph, possible to integrate with criterion (benchmarking)), coz (causal profiling -> shows optimization potential, measure throughput (progress!) and latency (scope! or begin! end!), need to install coz and execute with \texttt{coz run --- ...})
+
+- get context switches by reading PID using \texttt{std::process::id()} and then read \texttt{/proc/\$\{pid\}/status} right before the program would finish -> last 2 lines are (non)voluntary\_ctxt\_switches
 
 % \begin{table}[ht]
 	% 	\centering
@@ -918,7 +975,7 @@ for comparing Rust's parallelization libraries
 \chapter{Methodology}
 \label{cha:methodology}
 
-As previously stated, the objective of this thesis is to evaluate the parallelization libraries of the Rust programming language by employing different \gls{gls:aco} algorithms applied to the symmetric \gls{gls:tsp} as benchmarks.
+As previously stated, the objective of this thesis is to evaluate the parallelization libraries of the Rust programming language by employing different \gls{gls:aco} algorithms applied to the symmetric \gls{gls:tsp} as a benchmark.
 Since it is advisable to utilize a sequential baseline when comparing parallel implementations, \gls{gls:mmas}, described in section \ref{subsec:mmas}, will be utilized, as it is one of the most effective algorithms while remaining relatively straightforward to implement.
 Moreover, the majority of subsequent research has been based on \gls{gls:mmas}, and validated clearly documented parameters that are largely consistent across different publications.
 
@@ -969,8 +1026,8 @@ The function \texttt{seq\_mmas} expects the \gls{gls:tsp} instance as an \texttt
 Furthermore, a schedule for using the global best solution instead of the iteration best solution needs to be given as a function, that takes the current iteration count and returns true if the global best should be used.
 Optionally, early stopping can be specified with \texttt{Some(k)}. 
 The search is stopped if there was no improvement in the global best solution for \texttt{k} iterations.
-And finally, variables like the global best cost, iteration best cost, and the pheromone bounds can optionally be stored in a vector for each iteration.\\
-The algorithm then starts by computing the pheromone bounds via a nearest neighbor tour, as described in \ref{subsec:mmas}, and initializes the pheromone matrix to $\tau_{max}$.
+And finally, variables like the global best cost, iteration best cost, and the pheromone bounds can optionally be stored in a vector for each iteration, giving an insight on how the algorithm has evolved.\\
+It then starts by computing the pheromone bounds via a nearest neighbor tour, as described in \ref{subsec:mmas}, and initializes the pheromone matrix to $\tau_{max}$.
 Next, the nearest neighbors of each city are determined to later use them in the solution construction.
 Setup is now finished and the iterations are started.
 Each ant is placed in a random start city, and for constructing the solution equation \ref{eq:choosing_next_node} is followed, but only considering the candidate list.
@@ -983,12 +1040,13 @@ Upon completion, the function returns the global best tour together with its cos
 
 With the implementation in place, all numeric parameters are varied according to \textit{ceteris paribus}.
 This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter having changed.
-All parameters were varied around the proposed values by \cite{bib:mmas} without local search on different sized \gls{gls:tsp} instances.
-The parameters, that are not variable in a run, have the mentioned proposed values, since it can be assumed that those are already fine tuned.
-Therefore, those variations are more a test for my implementation, if everything works correctly.
+For the update schedule the proposed one was utilized, where the frequency of using the global best solution increases over time.
+Additionally, no early stopping was used, to ensure comparable results.
+All parameters were varied around the proposed values by \cite{bib:mmas} (without local search) on different sized \gls{gls:tsp} instances, namely eil51, kroA100, d198, and lin318.\\
+%For non-variable parameters in a run the proposed values are utilized, since it can be assumed that those are already fine tuned.\\
+Those variations are a test for my implementation, to check if everything works correctly.
 This was essential, as I first made the error to use $\mu_{ij} = d_{ij}$ for the heuristic information, where $d_{ij}$ is the distance between the nodes $i$ and $j$, instead of $\mu_{ij} = 1 / d_{ij}$.
-The inverse relationship is necessary, as travelling to the nearest node is preferable, but with the wrong, linear formula, travelling to the farthest node was preferable for the algorithm, leading to sub-optimal results and different parameter settings.
-The instances used, are ulysses16, eil51, kroA100, d198, and lin318.
+The inverse relationship is necessary, as travelling to the nearest node is preferable, but with the wrong, linear formula, travelling to the farthest node was preferable for the algorithm, leading to sub-optimal results and different parameter settings.\\
 In the following figures, only the most meaningful diagrams are shown.
 
 The first parameter analyzed was the length of the candidate lists $l$.
@@ -1147,8 +1205,6 @@ Furthermore, $\beta$ is not influencing the convergence speed, since it does not
 The execution times are also not significantly influenced by it, why no plots are shown for this.
 To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions.
 
-\newpage
-
 
 \section{Analyzing Algorithms and Libraries}
 \label{sec:analyse_algorithms_libraries}
@@ -1156,7 +1212,7 @@ To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions
 The used parallelization libraries, namely the standard library, \textit{Rayon}, \textit{rust-ssp}, and \textit{Tokio}, were presented in section \ref{subsec:par_rust}.
 Since they all implement different schemes for parallelizing, the question arises whether one will be suited especially well for any specific \gls{gls:aco} parallelization technique.
 
-First, implementing \gls{gls:pir} should be straightforward in all libraries, since no communication is required.
+First, implementing \textbf{Parallel Independent Runs} should be straightforward in all libraries, since no communication is required.
 $n$ colonies simply need to be executed in parallel and under all $n$ results, the one with minimal cost needs to be found.
 \textit{Rayon} will probably be perfect for that, because iterators assume independence of the elements, resulting in the possibility to simply use parallel iterators on $n$ references to the instance.
 \textit{rust-ssp} simply needs one parallel and one collect stage, which should be straightforward. 
@@ -1165,7 +1221,7 @@ Using \texttt{std::thread::scope} will be a bit easier, since plain references w
 Similar to that, \textit{Tokio} will be implemented.
 But because in \gls{gls:pir} no communication is involved, \textit{Tokio} might be the worst performing one, as it is developed for using it in I/O-bound tasks.
 
-When utilizing the \textit{island model}, more communication is required, making it more suitable for \textit{Tokio}.
+When utilizing the \textbf{island model}, more communication is required, making it more suitable for \textit{Tokio}.
 Generally, message passing capabilities are needed, which is doable in the standard library by using channels.
 State sharing would be possible, but is more tedious to implement, especially for the island model, where message passing is intuitive.
 \cite{bib:rust_ssp} stated, that sharing the state in \textit{rust-ssp} is not really well supported, why they needed to implement a custom solution when it was needed.
@@ -1173,13 +1229,16 @@ It will be interesting to see, how difficult it becomes, to implement communicat
 Similarly, \textit{Rayon} does not offer communication capabilities.
 For that reason a clever solution using iterators needs to be found, or structures provided by the standard library will be used.
 
-Since the \textit{cellular model} is structured into a grid in which neighborhoods are defined, this fixed structure may be possible to exploit, which would make \textit{Rayon} a good library for this, as it may be realizable using iterators.
+Since the \textbf{cellular model} is structured into a grid in which neighborhoods are defined, this fixed structure may be possible to exploit, which would make \textit{Rayon} a good library for this, as it may be realizable using iterators.
 On the other hand, the standard library and \textit{Tokio} should again perform quite well here, because they offer a lot of features for communication across different tasks.
 The implementation with \textit{rust-ssp} requires some kind of pipeline pattern.
 In the case of the cellular model, this may be done, by running all ants in parallel, and to gather the solutions in the neighborhood after each iteration by using a \texttt{mpsc} channel from the standard library.
-So, depending on how much effort it is to integrate features from the standard library into \textit{rust-ssp}, it should work quite fine.
+So, depending on how much effort it is to integrate features from the standard library into \textit{rust-ssp}, it should work quite fine.\\
+It seems, that implementing the cellular model might use similar features from the parallelization libraries as for the island model.
+This might be true, but contrary to the island model, where $n$ colonies are executed on $n$ threads, each one executing the sequential \gls{gls:mmas} algorithm, and which communicate occasionally with each other, in the cellular model only one colony with a fixed amount of ants will be split across $n$ threads.
+Furthermore, the ants need to find the best solution in each neighborhood in every iteration, resulting in much more communication, which in turn will shift the parallelization task more to I/O instead of CPU-bound.
 
-Lastly, for the master-slave model the proposed algorithm by \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
+Lastly, for the \textbf{master-slave model} the proposed algorithm by \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
 Here, contrary to the parallelization techniques before, sharing a state is essential, because the shared memory acts as an implicit master.
 Therefore, there is no extra thread to which we could send data using message passing.
 This will introduce another problem, for that the libraries may be suited differently well.
@@ -1323,7 +1382,7 @@ For the runtime, asynchronous ones, or so called \textit{worker threads}, need t
 Therefore, $n+2$ threads are actually running, when specifying to run with $n$: the master thread, the one required asynchronous worker thread, and the $n$ blocking threads, that actually do the work in this case.
 Using the runtime, in an asynchronous block threads can be spawned and joined using \texttt{await} on them.
 After that, like before, the most optimal solution is taken as the result.
-The outcome from all of those considerations is shown in \ref{lst:pir_tokio}.
+The outcome from all of those considerations is shown in listing \ref{lst:pir_tokio}.
 
 \subsection{Island Model}
 \label{subsec:implement_island}
@@ -1340,7 +1399,11 @@ The outcome from all of those considerations is shown in \ref{lst:pir_tokio}.
 
 In this chapter, the results of this thesis are outlined.
 First, the performance of each library across the different parallelization schemes for \gls{gls:aco} is evaluated, to find the best performant one.
-Next, the implementations are evaluated against metrics like \gls{gls:loc}, and time spent for research and implementation.
+Next, the implementations are evaluated against metrics presented in section \ref{sec:metrics}, like \gls{gls:loc} or time spent for research and implementation.
+
+%The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
+All experiments were conducted on one \textbf{(TODO)} AMD Epyc ... with ... GHz and 24 cores, each run having 2 threads.
+The RAM for this node is 256 GB and it is running CentOS 8.
 
 \section{Performance}
 \label{sec:eval_performance}
@@ -1349,15 +1412,18 @@ As described in section \ref{subsec:implement_pir}, all libraries were used to i
 Of central interest are execution time per colony, speedup, and efficiency.
 In the context of \gls{gls:pir}, since for $n$ threads $n$ colonies are executed, execution time per colony $t_n^c$ describes the total execution time $t^{total}$, divided by the number of colonies $n$: $t_n^c = t^{total} / n$.
 Because in the serial version of \gls{gls:pir} only one colony is executed, $t_n^c$ needs to be used for calculating the other metrics.
-Speedup is then $S_n = E[ t^{serial} ] / E[ t_n^c ]$ and efficiency $e_n = S_n / n$.\\
-The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
-All of them revealed similar results.
-More concrete, all libraries showed almost equal scaling behaviors.
-For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:scaling_pir}.\\
-Contrary to research done by others, (almost) linear speedup was not achieved.
-In fact, the efficiency settles only at around 60 \%.
-Apart form that, it is noticeable that \textit{rust-ssp} and \textit{Rayon} achieve worse speedup for smaller instances, like kroA100, and a high number of threads, i.e. 96, than the other implementations, and achieve equal or higher speedup on bigger instances, like lin318.
-Furthermore, \textit{Tokio}, and both variants using the standard library perform equally well across all sizes of instances, which probably comes from the fact, that their implementation is almost identical.
+Speedup is then $S_n = E[ t^{serial} ] / E[ t_n^c ]$ and efficiency $e_n = S_n / n$.
+Substituting all equations into $e_n$ results in $e_n = E[ t^{serial} ] / E[ t^{total} ]$.\\
+The experiments revealed similar results.
+More concrete, all libraries showed almost equal scaling behavior across all tested instances.
+For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:scaling_pir}.
+In accordance to previous research on \gls{gls:pir}, almost linear speedup could be achieved.
+The efficiency settles at around 90 \%, while tending to lower values for bigger instances.\\
+\textbf{explain this using profiling information}\\
+Furthermore, no significant differences between the libraries could be observed.
+The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary.
+This can be observed best in figure \ref{fig:efficiency_pir} for the \gls{gls:tsp} instance kroA100.
+This similarity probably comes from the fact, that with \textit{Tokio} $n$ normal, blocking threads are spawned just like with the standard library (comparing to listings \ref{lst:pir_std} and \ref{lst:pir_tokio}).
 
 \begin{figure}[h]
 	\centering
@@ -1389,10 +1455,57 @@ cellular
 
 master slave
 
-little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
+\textbf{TODO: include profiling information, e.g. lower efficiency because more time spent loading from memory...}
+
+\textbf{TODO:} little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
 
 \section{Usability}
 \label{sec:eval_usability}
+
+for PIR
+
+- idea straightforward for all
+
+std with thread::spawn\\
+- fiddling around with Arc<\_> because \&problem didn't work\\
+- first implementation -> still needed to gain some experience\\
+- took about 1.5 h until it worked\\
+- if n threads should be used, n threads are used (bit more code for that)
+
+std with thread::scope\\
+- really nice, because \&problem was usable because the scope ensures that no process is running after this\\
+- was able to take implementation from std and put it inside scope\\
+- to make it easy: master thread is pending -> n threads specified, n+1 are used\\
+- took about 30 min, because I forgot to change thread::spawn for s.spawn -> the stuff with using \&problem produced errors
+
+rust-ssp\\
+- thought it should be easy, but many errors because \&problem is not usable -> Arc<\_> instead\\
+- and documentation / examples are old and use a different API
+-> therefore, collecting the results was really hard\\
+- eventually, looking inside the mandelbrot benchmarks revealed, that collect! is yet another makro, that just calls sequential!(move |item| item) 
+(that an In trait object could return something was also not obvious)\\
+- now that I know how it works, it is really consise and quite okay to work with\\
+- took about 1.5 h \\
+- is using 1 master thread, nthreads for parallel stage, 1 thread for collect! -> n+2 threads running... 
+sadly, this can't be really influenced\\
+- furthermore, one execution failed due to a segmentation fault (no clue how that has happened... I mean we ar eusing Rust...)
+
+rayon\\
+- the best implementation for now\\
+- since par\_iter is so powerful and easy to use, I created a vec![\&problem; nthreads] and then with .into\_par\_iter turned it into a ParallelIterator\\
+- using .filter\_map I called seqmmas and reduced the results to the best one
+-> leads to really short code and nice to look at\\
+- little addition for rayon to use only given number of threads\\
+- took maybe 15 min\\
+- is using n+1 threads because of pending master
+
+tokio\\
+- due to the hugh amount of options, took long time to read and watch videos (2,5 h)\\
+- implementation: 30 min, really similar to std, but needed extra async function\\
+- bit wierd how to specify the number of threads \\
+- master \& at least one worker thread need to be there \& the n blocking threads (like normal threads) = n+2 threads\\
+- performance seems to be okay in first tests 
+
 
 std / scoped
 
