@@ -10,7 +10,9 @@ use crate::{compute_total, data_structures::upper_row_matrix::UpperRowMatrix, ge
 /// 
 /// # Input
 /// - _nthreads_: specifies the number of htreads that should be used; if <= 1, sequential mmas will be executed
-/// - _comm_frequency_: specifies after how many iterations the colonies should exchange their best solutions, should be > 0, if 0, an Err is returned
+/// - _comm_: (intial_cooldown, frequency)
+///     - intial_cooldown specifies how many intial iterations no communication should be performed
+///     - frequency specifies after how many iterations the colonies should exchange their best solutions, should be > 0, if 0, an Err is returned
 /// - _num_iterations_: number of iterations when to stop
 /// - _problem_: the problem (distance matrix) of a symmetric TSP
 /// - _num_ants_: number of ants used to tackle the problem
@@ -31,7 +33,7 @@ use crate::{compute_total, data_structures::upper_row_matrix::UpperRowMatrix, ge
 /// see for example [seq_mmas]
 pub fn island_std_mmas_ring(
     nthreads: usize,
-    comm_frequency: usize,
+    comm: (usize, usize),
     num_iterations: usize,
     problem: &UpperRowMatrix<usize>, 
     num_ants: usize,
@@ -43,6 +45,8 @@ pub fn island_std_mmas_ring(
     use_early_stopping: Option<usize>,
 ) -> Result<(Vec<usize>, usize), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
+
+    let (comm_initial, comm_frequency) = comm;
 
     if comm_frequency == 0 {return Err("The comm_frequency should be > 0. If you don't want the colonies to exchange information, use pir_<lib>_mmas instead".to_string());}
 
@@ -74,6 +78,7 @@ pub fn island_std_mmas_ring(
             // 1,
             // bc,
             comm_frequency,
+            comm_initial,
             next_tx,
             zero_rx,
             num_iterations, 
@@ -98,6 +103,7 @@ pub fn island_std_mmas_ring(
                 // (i+1) % nthreads,
                 // bc,
                 comm_frequency,
+                comm_initial,
                 next_tx,
                 next_rx,
                 num_iterations, 
@@ -121,6 +127,7 @@ pub fn island_std_mmas_ring(
             // 0,
             // sync_iter_bar,
             comm_frequency,
+            comm_initial,
             zero_tx,
             next_rx,
             num_iterations, 
@@ -153,6 +160,7 @@ fn island_std_mmas_main(
     // successor: usize,
     //sync_iter_bar: Arc<Barrier>,
     comm_frequency: usize,
+    comm_initial_cooldown: usize,
     suc_send: Sender<(usize, Vec<usize>)>,
     pre_recv: Receiver<(usize, Vec<usize>)>,
     num_iterations: usize,
@@ -333,8 +341,8 @@ fn island_std_mmas_main(
             iters_without_improvement += 1;
         }
 
-        // check if communication, +1 otherwise communication would be done in the first iteration (0 % ... == 0)
-        if (iteration+1) % comm_frequency == 0 {
+        // check if communication
+        if iteration > comm_initial_cooldown && iteration % comm_frequency == 0 {
             // send
             if let Err(e) = suc_send.send((global_best_cost, global_best.clone())) {
                 return Err(format!("Error when sending data to successor: {}", e.to_string()));

@@ -5,11 +5,11 @@ pub mod tsplib_test;
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}, pir_tokio::pir_tokio_mmas}, seq_mmas_test::*, sequential_mmas::*};
+use algorithms::{island::island_std::island_std_mmas_ring, pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}, pir_tokio::pir_tokio_mmas}, seq_mmas_test::*, sequential_mmas::*};
 use tsplib::Instance;
 use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
-const SUPPORTED_PAR_ALGORITHMS: [&str;1] = ["pir"];
+const SUPPORTED_PAR_ALGORITHMS: [&str;2] = ["pir", "island"];
 const SUPPORTED_PAR_LIBRARIES: [&str; 5] = ["std", "scoped", "ssp", "rayon", "tokio"];
 
 const DEF_ITER: usize = 1000;
@@ -22,6 +22,12 @@ const DEF_CANDIDATES: usize = 10;
 const DEF_CALLBACK: bool = false;
 const DEF_EARLYSTOP: usize = 0;
 
+// === FOR ISLAND ===
+/// another proposal was n/2 where n is the instance size
+const DEF_COMM_INI: usize = 100;
+/// another proposal was n/4 where n is the instance size
+const DEF_COMM_FREQ: usize = 25;
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 || args.iter().any(|x| x == "-h" || x == "-?" || x == "--help") {
@@ -32,6 +38,7 @@ fn main() {
     }
     else {
         let mut param_par: Option<(String, String, usize)> = None;
+        let mut param_comm_island: (usize, usize) = (DEF_COMM_INI, DEF_COMM_FREQ);
 
         let mut iterations = DEF_ITER;
         let mut alpha = DEF_ALPHA;
@@ -171,6 +178,27 @@ fn main() {
                             times.push(SystemTime::now());
                             r
                         },
+                        ("island", "std") => {
+                            times.push(SystemTime::now());
+                            let r = match island_std_mmas_ring(
+                                nthreads,
+                                param_comm_island,
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing pir_rayon_mmas: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
                         _ => panic!("Not supported combination of algorithm and library. Got algo = '{}' and lib = '{}'", algo, lib)
                     };
 
@@ -214,6 +242,9 @@ fn main() {
                 //                                            - <c> describes the library to use, available: 'std' (Rust standard library), 'ssp' (rust-ssp), later: 'rayon', 'tokio'
                 //                                            note: not all combinations of <a> and <c> might be valid
                 //                                            - <n> gives the number of threads to use, if n=0, all available threads are used
+                // -  -f <i> <f>, --comm=<i>_<f>              if the parallel algorithm specified is 'island', this option does something, otherwise it does not affect anything
+                //                                            - <i> describes the initial number of iterations without communciation between the colonies (default: {DEF_COMM_INI})
+                //                                            - <f> describes the frequency of communication (every f iterations) (default: {DEF_COMM_FREQ})
                 // -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
                 // -  -a <x>, --alpha=<x>                     specify the influence of pheromone (default: {DEF_ALPHA})
                 // -  -b <x>, --beta=<x>                      specify the influence of the heuristic (default: {DEF_BETA})
@@ -243,6 +274,18 @@ Supported algorithms are {:?}. Got: {}
 Supported libraries are {:?}. Got: {}", SUPPORTED_PAR_ALGORITHMS, args[i+1], SUPPORTED_PAR_LIBRARIES, args[i+2]);
                         };
                         i += 2; // we have 2 more extra parameters as usual
+                        true
+                    },
+                    "-f" => {
+                        param_comm_island.0 = match args[i+1].parse() {
+                            Ok(ini) => ini,
+                            Err(e) => panic!("Couldn't parse first argument after '-f' as usize: {}", e),
+                        };
+                        param_comm_island.1 = match args[i+2].parse() {
+                            Ok(freq) => freq,
+                            Err(e) => panic!("Couldn't parse second argument after '-f' as usize: {}", e),
+                        };
+                        i += 1; // 1 more extra parameter as usual
                         true
                     },
                     "-i" => {
@@ -333,6 +376,20 @@ Supported libraries are {:?}. Got: {}", SUPPORTED_PAR_ALGORITHMS, args[i+1], SUP
 Supported algorithms are {:?}. Got: {}
 Supported libraries are {:?}. Got: {}", SUPPORTED_PAR_ALGORITHMS, args[i+1], SUPPORTED_PAR_LIBRARIES, args[i+2]);
                         };
+                    } else if args[i].starts_with("--comm=") {
+                        let p_str = args[i].replace("--comm=", "");
+                        let ps: Vec<&str> = p_str.split("_").collect();
+                        if ps.len() != 2 {
+                            panic!("2 parameters are expected in the format for option --comm=<i>_<f>. You gave '{}' as parameters.", p_str);
+                        }
+                        param_comm_island.0 = match ps[0].parse() {
+                            Ok(ini) => ini,
+                            Err(e) => panic!("Couldn't parse argument <i> in '--comm=<i>_<f>' as usize: {}", e),
+                        };
+                        param_comm_island.1 = match ps[1].parse() {
+                            Ok(freq) => freq,
+                            Err(e) => panic!("Couldn't parse argument <f> in '--comm=<i>_<f>' as usize: {}", e),
+                        };
                     } else if args[i].starts_with("--iterations=") {
                         iterations = match args[i].replace("--iterations=", "").parse(){
                             Ok(i) => i,
@@ -400,10 +457,13 @@ fn print_help() {
     -  -h, -?, --help                          display this help page   (other options get ignored)
     -  -t, --test                              execute test_main        (other options get ignored)
     -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
-                                               - <a> describes the algorithm to use, available: 'pir', later: 'island', 'cgms' (coarse-grain master-slave), 'cellular'
-                                               - <c> describes the library to use, available: 'std', 'scoped' (Rust standard library), later: 'rayon', 'ssp' (rust-ssp), 'tokio'
+                                               - <a> describes the algorithm to use, available: 'pir', 'island', 'cgms' (coarse-grain master-slave), 'cellular'
+                                               - <c> describes the library to use, available: 'std', 'scoped' (only for pir), 'rayon', 'ssp' (rust-ssp), 'tokio'
                                                note: not all combinations of <a> and <c> might be valid
                                                - <n> gives the number of threads to use, if n=0, all available threads are used
+    -  -f <i> <f>, --comm=<i>_<f>              if the parallel algorithm specified is 'island', this option does something, otherwise it does not affect anything
+                                               - <i> describes the initial number of iterations without communciation between the colonies (default: {DEF_COMM_INI})
+                                               - <f> describes the frequency of communication (every f iterations) (default: {DEF_COMM_FREQ})
     -  -i <n>, --iterations=<n>                specify the number of iterations (default: {DEF_ITER})
     -  -a <x>, --alpha=<x>                     specify the influence of pheromone (default: {DEF_ALPHA})
     -  -b <x>, --beta=<x>                      specify the influence of the heuristic (default: {DEF_BETA})
