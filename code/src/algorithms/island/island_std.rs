@@ -1,8 +1,8 @@
 use std::{sync::{atomic::{self, AtomicBool}, mpsc::{self, Receiver, Sender, SyncSender}, Arc, Barrier}, thread::scope};
 
-use rand::{seq::SliceRandom, thread_rng, Rng};
+use rand::thread_rng;
 
-use crate::{compute_total, data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, nn_tour, seq_mmas, update_pheromones_on_tour, update_tmin_tmax};
+use crate::{data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, mmas_finish_iteration, mmas_init_candidate_lists, mmas_iterate, nn_tour, seq_mmas, update_tmin_tmax};
 
 
 
@@ -188,25 +188,7 @@ fn island_std_mmas_main(
 
     // define the candidate lists (indices of closest neighbors)
     let len_candidate_list = usize::min(len_candidate_list, n-1);
-    let mut candidate_lists = vec![vec![0usize; len_candidate_list]; n];
-
-    // candidate lists are sorted 
-    for i in 0..n {
-        let mut v = vec![];
-        v.reserve_exact(len_candidate_list);
-        for j in 0..n {
-            // filter out not connected nodes
-            if i == j || problem[[i,j]] == 0 {continue;}
-
-            v.push((j,problem[[i,j]]));
-        }
-        // sort by ascending distances, distance of zero is no problem because filtered out before
-        v.sort_unstable_by(|(_,ad), (_,bd)| ad.cmp(bd));
-        // keep only the nn best candidates
-        v.truncate(len_candidate_list);
-        // set the candiodate list of node i -> use the index of the neighbors...
-        candidate_lists[i] = v.into_iter().map(|(j,_)| j).collect();
-    }
+    let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
 
     // declare global best
     let mut global_best: Vec<usize> = vec![];
@@ -237,114 +219,12 @@ fn island_std_mmas_main(
             }
         }
 
-        // declare iteration best
-        let mut iteration_best: Vec<usize> = vec![];
-        iteration_best.reserve_exact(n);
-        let mut iteration_best_cost = usize::MAX;
-
-        // for each ant
-        for _ in 0..num_ants {
-
-            // place in random start node
-            let node = rng.gen_range(0..n);
-
-            // wander around until all nodes visited (dim-times)
-            // track travelled distance (tour length) and the tour
-            let mut tour: Vec<usize> = vec![node];
-            tour.reserve_exact(n);
-            let mut tour_cost = 0usize;
-            let mut visited = (0..n).map(|i| i == node).collect::<Vec<bool>>();
-
-            // original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
-            for i in 0..(n-1) {
-                let current_node = tour[i];
-                let new_node = if candidate_lists[current_node].iter()    
-                    .all(|neighbor| visited[*neighbor]) 
-                {
-                    // special case: if all from candidate list are done -> choose deterministically the one with highest prob
-                    // reserve index 0 for NOT_FOUND -> subtract -1 at the end
-                    let mut max_j = 0usize;
-                    let mut max_prob = 0f64;
-                    // denom not necessary because it's the same for all and we only care about the maximum
-                    for j in 0..n {
-                        // current node also already visited
-                        if visited[j] {continue;}
-
-                        let new_prob = compute_total(pheromones[[current_node, j]], problem[[current_node, j]], alpha, beta);
-                        if new_prob > max_prob {
-                            max_prob = new_prob;
-                            // add 1 because 0 is reserved for NOT_FOUND
-                            max_j = j+1;
-                        }
-                    }
-                    if max_j == 0 {
-                        return Err(format!("Couldn't find a next node outside the already visited nodes in the candidate list that wasn't visited. node={}, nth_visited_node={}, current_node={}", node, i, current_node));
-                    } else {
-                        // subtract minus one because 0 is reserved for NOT_FOUND
-                        max_j - 1
-                    }
-                } else {
-                    // actually, only calculate the numerator because choose weighted handles it
-                    let probs = candidate_lists[current_node].iter()    
-                        .filter_map(|neighbor| if visited[*neighbor] {None} else {
-                            Some((*neighbor, compute_total(pheromones[[current_node, *neighbor]], problem[[current_node, *neighbor]], alpha, beta)))
-                        })
-                        .collect::<Vec<(usize, f64)>>();
-                    // choose randomly
-                    let next_node = match probs.choose_weighted(&mut rng, |(_, prob)| *prob) {
-                        Ok((node, _)) => node, 
-                        Err(e) => {return Err(format!("Error while choosing randomly the next node: {}, probs={:?}", e, probs));}
-                    };
-                    *next_node
-                };
-                // update the tour
-                tour_cost += problem[[current_node, new_node]];
-                tour.push(new_node);
-                visited[new_node] = true;
-            }
-            // add the cost for returning to the start node
-            tour_cost += problem[[tour[n-1], tour[0]]];
-
-            // let check = visited.into_iter().all(|x| x);
-            // if ! check {
-            //     eprintln!("check failed");
-            // }
-
-            // check if found tour is better than iteration_best
-            if tour_cost < iteration_best_cost {
-                iteration_best = tour;
-                iteration_best_cost = tour_cost;
-            }
-
-        }
-
+        let (iteration_best_cost, iteration_best) = mmas_iterate(&mut rng, &pheromones, problem, &candidate_lists, num_ants, alpha, beta)?;
+        
         // no callbacks
 
-        // evaporate
-        // original implementation evaporates everything and only evaporates the nn_list when local search is used
-        pheromones.mult_scalar(evaporation);
-
-        // update pheromone matrix based on schedule
-        if schedule_use_global(iteration) && ! global_best.is_empty() {
-            update_pheromones_on_tour(&global_best, global_best_cost, &mut pheromones, &tmin, &tmax);
-        } else {
-            update_pheromones_on_tour(&iteration_best, iteration_best_cost, &mut pheromones, &tmin, &tmax);
-        }
-
-        // DO THIS HERE BECAUSE OTHERWISE YOU HAVE TO DEAL WITH MOVED VALUES ETC
-        // check if iteration-best is better than global-best and update if necessary
-        // -> update t_min and t_max in this case
-        if iteration_best_cost < global_best_cost {
-            global_best = iteration_best;
-            global_best_cost = iteration_best_cost;
-
-            update_tmin_tmax(n, len_candidate_list, global_best_cost, evaporation, &mut tmin, &mut tmax);
-
-            // found new best -> reset counter
-            iters_without_improvement = 0;
-        } else {
-            iters_without_improvement += 1;
-        }
+        (global_best_cost, global_best) = mmas_finish_iteration(n, &mut pheromones, global_best, global_best_cost, iteration_best, iteration_best_cost, 
+            iteration, evaporation, len_candidate_list, &schedule_use_global, &mut tmin, &mut tmax, &mut iters_without_improvement);
 
         // check if communication
         if iteration > comm_initial_cooldown && iteration % comm_frequency == 0 {
