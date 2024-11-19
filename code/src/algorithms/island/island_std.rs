@@ -305,6 +305,11 @@ fn island_std_mmas_main(
             // add the cost for returning to the start node
             tour_cost += problem[[tour[n-1], tour[0]]];
 
+            // let check = visited.into_iter().all(|x| x);
+            // if ! check {
+            //     eprintln!("check failed");
+            // }
+
             // check if found tour is better than iteration_best
             if tour_cost < iteration_best_cost {
                 iteration_best = tour;

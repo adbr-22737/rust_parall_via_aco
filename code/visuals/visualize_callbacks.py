@@ -575,6 +575,88 @@ def main():
             else:
                 plt.show()
 
+        case "plot-cost-island-comm":
+            # format of name of summary csv: island-comm_<algorithm>_par-<nthreads>_<instance>_<freq>_<idx>.csv
+
+            fileidx = None
+            addname = None
+            folder = "."
+            save=True
+            var_param = None
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                # elif option.startswith("--folder="):
+                #     folder = option.removeprefix("--folder=")
+                # elif option.startswith("--addname="):
+                #     addname = option.removeprefix("--addname=")
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            df = pd.DataFrame(columns=['nthreads', 'frequency', 'cost'])
+            instance = None
+            lib = None
+            for file in sys.argv[fileidx:]:
+                info = load_info(file)
+
+                if instance is None:
+                    instance = info[info['name'] == 'instance'].reset_index()['value'][0]
+                elif instance != info[info['name'] == 'instance'].reset_index()['value'][0]:
+                    print("ERROR: not the same instance for all files")
+                    return
+                
+                cost = int(info[info['name'] == 'cost'].reset_index()['value'][0])
+            
+                file_split = file.split("_") if "/" not in file else file.split("/")[-1].split("_")
+
+                if file_split[0] != "island-comm":
+                    print("ERROR: expected only files named 'island-comm_<algorithm>_par-<nthreads>_<instance>_<freq>_<idx>.csv'")
+                    return
+
+                if lib is None:
+                    lib = file_split[1]
+                elif lib != file_split[1]:
+                    print("ERROR: the library for all files should be the same e.g. 'std'")
+                    return
+
+                nthreads = int(file_split[2].split("-")[1])
+                frequency = int(file_split[4])
+                df.loc[len(df.index)] = [nthreads, frequency, cost]
+
+            grouped = df.groupby(["nthreads", "frequency"]).agg({"cost": ["mean", "std", "min", "max"]})#.reset_index()
+            sorted = grouped.sort_values(by=['nthreads', 'frequency']).reset_index()
+            sorted.columns = ['nthreads', 'frequency', 'c_mean', 'c_std', 'c_min', 'c_max']
+
+            plt.clf()
+            plt.xlabel('comm frequency')
+            plt.xscale('linear')
+            plt.ylabel('final cost')
+            plt.yscale('linear')
+            plt.suptitle(f'cost for variable communication frequency ({instance}, {lib})')
+            plt.title('no communication in first 100 iterations', fontsize=10)
+
+            dashes = [(1,1), (5,5), (6,2,1,2), (4,2), (2,1,5,1)]
+            for i,n in enumerate(sorted['nthreads'].unique()):
+                tmp = sorted[sorted['nthreads'] == n]
+                # plt.fill_between(df['frequency'], df['c_max'], df['c_min'], label='min - max', color='#ffe0e0')
+                # plt.fill_between(tmp['frequency'], tmp['c_mean']+tmp['c_std'], tmp['c_mean']-tmp['c_std'], label=f'mean ± std, nthreads={n}', alpha=0.3)
+                plt.errorbar(tmp['frequency'], tmp['c_mean'], tmp['c_std'], label=f'nthreads={n}', dashes=dashes[i % len(dashes)])
+                # plt.plot(df['frequency'], df['c_mean'], 'o-', label='mean', color='#0000ff')
+            
+            plt.legend()
+
+            if save:
+                sorted.to_csv(f"summary-island-comm_{lib}_{instance}.csv", index=False)
+                plt.savefig(f"plot-island-comm_{lib}_{instance}.svg")
+            else:
+                print(sorted)
+                plt.show()
 
         case _:
             print("Not supported mode!")
