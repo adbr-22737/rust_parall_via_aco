@@ -25,8 +25,10 @@ const DEF_EARLYSTOP: usize = 0;
 // === FOR ISLAND ===
 /// another proposal was n/2 where n is the instance size
 const DEF_COMM_INI: usize = 100;
-/// another proposal was n/4 where n is the instance size
-const DEF_COMM_FREQ: usize = 25;
+/// another proposal was n/4 where n is the instance size  
+/// or every 25 iterations  
+/// I found 50 to be well suited across different instances
+const DEF_COMM_FREQ: usize = 50;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
