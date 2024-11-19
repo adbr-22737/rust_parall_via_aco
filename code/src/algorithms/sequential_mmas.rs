@@ -224,7 +224,7 @@ pub fn seq_mmas(
 
 }
 
-// #[inline]
+#[inline]
 pub fn mmas_init_candidate_lists(
     problem: &UpperRowMatrix<usize>,
     len_candidate_list: usize,
@@ -254,7 +254,7 @@ pub fn mmas_init_candidate_lists(
     candidate_lists
 }
 
-// #[inline]
+#[inline]
 pub fn mmas_iterate(
     rng: &mut ThreadRng,
     pheromones: &UpperRowMatrix<f64>,
@@ -350,7 +350,7 @@ pub fn mmas_iterate(
     Ok((iteration_best_cost, iteration_best))
 }
 
-// #[inline]
+#[inline]
 pub fn mmas_finish_iteration(
     n: usize,
     mut pheromones: &mut UpperRowMatrix<f64>,
