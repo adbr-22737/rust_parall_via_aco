@@ -1,6 +1,7 @@
 pub mod island_std;
 pub mod island_rayon;
 pub mod island_ssp;
+pub mod island_tokio;
 
 use std::sync::{atomic::{self, AtomicBool}, mpsc::{Receiver, Sender}, Barrier};
 

@@ -23,4 +23,19 @@ island_ssp_mmas_ring
 - the compiler just marks the whole stage red instead of the specific error (e.g. I forgot to specify nthreads in the parallel stage -> needed 15min to find what I need to change)
 - took about 30 to 45 min despite everything being ready to go...
 
+- got illegial instruction and segmentation fault during construction...
+-> ssp probably not the nicest library
 
+island_tokio_mmas_ring
+----------------------
+- tried tokio::spawn instead of spawn_blockign this time -> still needed Arc etc
+- about 15min to do with all the previous stuff already in-place
+- tried different settings for runtime
+    - found that worker_threads reduce thread count by one compared to blocking threads 
+    - new_multi_thread and new_current_thread only specify where the task queues are stored etc -> not much difference in execution time
+-> this took about 15min again
+
+
+==> std::thread::scope and rayon make the most fun, because no Arc is needed
+
+==> maybe should have tried crossbeam, but is really similar to standard library...
