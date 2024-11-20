@@ -1,34 +1,25 @@
-pub mod data_structures;
-pub mod algorithms;
-pub mod tsplib_test;
-
+// standard
 use core::panic;
 use std::{env, time::SystemTime};
 
-use algorithms::{island::island_std::island_std_mmas_ring, pir::{pir_rayon::pir_rayon_mmas, pir_ssp::pir_ssp_mmas, pir_std::{pir_std_mmas, pir_std_mmas_scoped}, pir_tokio::pir_tokio_mmas}, seq_mmas_test::*, sequential_mmas::*};
+// other crates
 use tsplib::Instance;
-use tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*};
 
-const SUPPORTED_PAR_ALGORITHMS: [&str;2] = ["pir", "island"];
-const SUPPORTED_PAR_LIBRARIES: [&str; 5] = ["std", "scoped", "ssp", "rayon", "tokio"];
+// this crate
+use rust_parall_via_aco::{
+    algorithms::{
+        island::{island_rayon::island_rayon_mmas_ring, island_std::island_std_mmas_ring}, 
+        pir::{
+            pir_rayon::pir_rayon_mmas, 
+            pir_ssp::pir_ssp_mmas, 
+            pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
+            pir_tokio::pir_tokio_mmas
+        }, 
+        seq_mmas_test::*, 
+        sequential_mmas::*
+    }, default_parameters::*, tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*}
+};
 
-const DEF_ITER: usize = 1000;
-const DEF_ALPHA: f64 = 1.0;
-const DEF_BETA: f64 = 2.0;
-const DEF_ANTS: usize = 0;
-const DEF_SCHEDULE: usize = 0;
-const DEF_EVAP: f64 = 0.9;
-const DEF_CANDIDATES: usize = 10;
-const DEF_CALLBACK: bool = false;
-const DEF_EARLYSTOP: usize = 0;
-
-// === FOR ISLAND ===
-/// another proposal was n/2 where n is the instance size
-const DEF_COMM_INI: usize = 100;
-/// another proposal was n/4 where n is the instance size  
-/// or every 25 iterations  
-/// I found 50 to be well suited across different instances
-const DEF_COMM_FREQ: usize = 50;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -175,7 +166,7 @@ fn main() {
                                 early_stop
                             ) {
                                 Ok(r) => r,
-                                Err(e) => panic!("Error while executing pir_rayon_mmas: {}", e),
+                                Err(e) => panic!("Error while executing pir_tokio_mmas: {}", e),
                             };
                             times.push(SystemTime::now());
                             r
@@ -196,7 +187,28 @@ fn main() {
                                 early_stop
                             ) {
                                 Ok(r) => r,
-                                Err(e) => panic!("Error while executing pir_rayon_mmas: {}", e),
+                                Err(e) => panic!("Error while executing island_std_mmas_ring: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("island", "rayon") => {
+                            times.push(SystemTime::now());
+                            let r = match island_rayon_mmas_ring(
+                                nthreads,
+                                param_comm_island,
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing island_rayon_mmas_ring: {}", e),
                             };
                             times.push(SystemTime::now());
                             r

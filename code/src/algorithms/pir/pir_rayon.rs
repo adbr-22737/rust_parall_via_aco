@@ -1,6 +1,6 @@
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
-use crate::{data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, seq_mmas};
+use crate::{data_structures::upper_row_matrix::UpperRowMatrix, algorithms::sequential_mmas::{get_schedule_from_idx, seq_mmas}};
 
 
 
@@ -80,8 +80,8 @@ pub fn pir_rayon_mmas(
             use_early_stopping
         ).ok())
         .reduce(|| (vec![], usize::MAX), |acc,e| if e.1 < acc.1 {e} else {acc});
-    // check if all colonies failed -> res.1 will be usize::MAX
-    if res.1 == usize::MAX {
+    // check if all colonies failed 
+    if res.0.is_empty() {
         Err("All colonies produced errors. No results can be returned.".to_string())
     } else {
         Ok(res)

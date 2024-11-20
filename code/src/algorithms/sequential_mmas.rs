@@ -214,7 +214,7 @@ pub fn seq_mmas(
             v.push((tmin, tmax, global_best_cost, iteration_best_cost));
         }
 
-        (global_best_cost, global_best) = mmas_finish_iteration(n, &mut pheromones, global_best, global_best_cost, iteration_best, iteration_best_cost, 
+        mmas_finish_iteration(n, &mut pheromones, &mut global_best, &mut global_best_cost, iteration_best, iteration_best_cost, 
                 iteration, evaporation, len_candidate_list, &schedule_use_global, &mut tmin, &mut tmax, &mut iters_without_improvement);
 
     }
@@ -353,9 +353,9 @@ pub fn mmas_iterate(
 #[inline]
 pub fn mmas_finish_iteration(
     n: usize,
-    mut pheromones: &mut UpperRowMatrix<f64>,
-    mut global_best: Vec<usize>,
-    mut global_best_cost: usize,
+    pheromones: &mut UpperRowMatrix<f64>,
+    global_best: &mut Vec<usize>,
+    global_best_cost: &mut usize,
     iteration_best: Vec<usize>,
     iteration_best_cost: usize,
     iteration: usize,
@@ -365,7 +365,7 @@ pub fn mmas_finish_iteration(
     tmin: &mut f64,
     tmax: &mut f64,
     iters_without_improvement: &mut usize,
-) -> (usize, Vec<usize>) {
+) {
     // evaporate
     // original implementation evaporates everything and only evaporates the nn_list when local search is used
     pheromones.mult_scalar(evaporation);
@@ -378,25 +378,23 @@ pub fn mmas_finish_iteration(
 
     // update pheromone matrix based on schedule
     if schedule_use_global(iteration) && ! global_best.is_empty() {
-        update_pheromones_on_tour(&global_best, global_best_cost, &mut pheromones, tmin, tmax);
+        update_pheromones_on_tour(&global_best, *global_best_cost, pheromones, tmin, tmax);
     } else {
-        update_pheromones_on_tour(&iteration_best, iteration_best_cost, &mut pheromones, tmin, tmax);
+        update_pheromones_on_tour(&iteration_best, iteration_best_cost, pheromones, tmin, tmax);
     }
 
     // DO THIS HERE BECAUSE OTHERWISE YOU HAVE TO DEAL WITH MOVED VALUES ETC
     // check if iteration-best is better than global-best and update if necessary
     // -> update t_min and t_max in this case
-    if iteration_best_cost < global_best_cost {
-        global_best = iteration_best;
-        global_best_cost = iteration_best_cost;
+    if iteration_best_cost < *global_best_cost {
+        *global_best = iteration_best;
+        *global_best_cost = iteration_best_cost;
 
-        update_tmin_tmax(n, len_candidate_list, global_best_cost, evaporation, tmin, tmax);
+        update_tmin_tmax(n, len_candidate_list, *global_best_cost, evaporation, tmin, tmax);
 
         // found new best -> reset counter
         *iters_without_improvement = 0;
     } else {
         *iters_without_improvement += 1;
     }
-
-    (global_best_cost, global_best)
 }

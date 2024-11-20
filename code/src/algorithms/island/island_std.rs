@@ -2,7 +2,18 @@ use std::{sync::{atomic::{self, AtomicBool}, mpsc::{self, Receiver, Sender, Sync
 
 use rand::thread_rng;
 
-use crate::{data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, mmas_finish_iteration, mmas_init_candidate_lists, mmas_iterate, nn_tour, seq_mmas, update_tmin_tmax};
+use crate::{
+    data_structures::upper_row_matrix::UpperRowMatrix, 
+    algorithms::sequential_mmas::{
+        get_schedule_from_idx, 
+        mmas_finish_iteration, 
+        mmas_init_candidate_lists, 
+        mmas_iterate, 
+        nn_tour, 
+        seq_mmas, 
+        update_tmin_tmax
+    }
+};
 
 
 
@@ -191,8 +202,7 @@ fn island_std_mmas_main(
     let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
 
     // declare global best
-    let mut global_best: Vec<usize> = vec![];
-    global_best.reserve_exact(n);
+    let mut global_best: Vec<usize> = Vec::with_capacity(n);
     let mut global_best_cost = usize::MAX;
 
     let mut iters_without_improvement = 0usize;
@@ -223,7 +233,7 @@ fn island_std_mmas_main(
         
         // no callbacks
 
-        (global_best_cost, global_best) = mmas_finish_iteration(n, &mut pheromones, global_best, global_best_cost, iteration_best, iteration_best_cost, 
+        mmas_finish_iteration(n, &mut pheromones, &mut global_best, &mut global_best_cost, iteration_best, iteration_best_cost, 
             iteration, evaporation, len_candidate_list, &schedule_use_global, &mut tmin, &mut tmax, &mut iters_without_improvement);
 
         // check if communication

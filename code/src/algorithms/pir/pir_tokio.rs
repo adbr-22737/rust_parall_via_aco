@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::{data_structures::upper_row_matrix::UpperRowMatrix, get_schedule_from_idx, seq_mmas};
+use crate::{data_structures::upper_row_matrix::UpperRowMatrix, algorithms::sequential_mmas::{get_schedule_from_idx, seq_mmas}};
 
 
 
