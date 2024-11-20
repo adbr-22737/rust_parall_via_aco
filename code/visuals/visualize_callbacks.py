@@ -379,6 +379,8 @@ def main():
             merged = pd.merge(sequential, parallel, on='tmp', validate='one_to_many')
             merged.drop(['tmp'], axis=1, inplace=True)
 
+            print(merged)
+
             # algorithms with m threads executed (at least in case of pir) m colonies -> need to normalize the execution times
             if mtmc:
                 merged['par_seq_mmas'] = merged['par_seq_mmas'] / merged['nthreads']
@@ -388,7 +390,7 @@ def main():
             print(merged)
         
             if save:
-                merged.to_csv(make_filename(f"pir-data", folder, instance, p_str, addname, "csv"), index=False)
+                merged.to_csv(make_filename(f"parall-summary", folder, instance, p_str, addname, "csv"), index=False)
             
             # 2. plot
             plt.clf()

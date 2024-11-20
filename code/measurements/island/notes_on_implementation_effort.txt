@@ -1,0 +1,26 @@
+island_std_mmas_ring
+--------------------
+- relatively straightforward 
+- early stopping not used for experiments, but still wanted to implement it -> coordinating threads to stop in same iteration is hard because only mpsc available (tokio offers way more)
+- because of borrow checker, needed to define first and last thread extra -> more code
+- about 3h total
+
+island_rayon_mmas_ring
+----------------------
+- forced to think more strucutred and in iterators -> better more concise setup 
+- could use this for the other implementations and found a better solution to letting all threads stop when early stopping is used
+- some wierd stuff happened with early stopping (checked here if it works, it didn't for rayon or std)
+-> fixed it with additional use of barrier
+- took about 2,5h too, but most time was for fixing the early stopping error, that would also have been needed for std and other implementations
+- and made more structured code possible i.e. setup for communication & island_main_per_thread
+- implementing just with rayon without the non rayon specific error search: about 1,5h
+- used standard stuff for communication (tried to do it without at first)
+- again, really nice to just use references instead of Arc etc.
+
+island_ssp_mmas_ring
+--------------------
+- despite everything being ready to go, a lot of unclear errors because Arc needed to be used again
+- the compiler just marks the whole stage red instead of the specific error (e.g. I forgot to specify nthreads in the parallel stage -> needed 15min to find what I need to change)
+- took about 30 to 45 min despite everything being ready to go...
+
+

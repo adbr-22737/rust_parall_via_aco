@@ -8,7 +8,7 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        island::{island_rayon::island_rayon_mmas_ring, island_std::island_std_mmas_ring}, 
+        island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring}, 
         pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
@@ -199,6 +199,27 @@ fn main() {
                                 param_comm_island,
                                 iterations,
                                 &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing island_rayon_mmas_ring: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("island", "ssp") => {
+                            times.push(SystemTime::now());
+                            let r = match island_ssp_mmas_ring(
+                                nthreads,
+                                param_comm_island,
+                                iterations,
+                                problem,
                                 nants,
                                 alpha,
                                 beta,

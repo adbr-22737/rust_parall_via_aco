@@ -1,20 +1,16 @@
-use std::{iter::zip, sync::{atomic::{self, AtomicBool}, mpsc, Barrier}};
+use std::{iter::zip, sync::{atomic::AtomicBool, mpsc, Barrier}};
 
-use rand::thread_rng;
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};
 
 use crate::{
     data_structures::upper_row_matrix::UpperRowMatrix, 
     algorithms::sequential_mmas::{
         get_schedule_from_idx, 
-        mmas_finish_iteration, 
-        mmas_init_candidate_lists, 
-        mmas_iterate, 
-        nn_tour, 
         seq_mmas, 
-        update_tmin_tmax
     }
 };
+
+use super::island_main_per_thread;
 
 
 
@@ -42,7 +38,7 @@ use crate::{
 /// - Err(_): if some errors occure 
 /// 
 /// # Further documentation
-/// see for example [seq_mmas]
+/// see for example [`crate::algorithms::sequential_mmas::seq_mmas`]
 pub fn island_rayon_mmas_ring(
     nthreads: usize,
     comm: (usize, usize),
@@ -72,14 +68,14 @@ pub fn island_rayon_mmas_ring(
         return Err(format!("Building a rayon thread pool with {} threads failed: {}", nthreads, e.to_string()));
     }
 
+    let stop = AtomicBool::new(true);
+    let bar = Barrier::new(nthreads);
     let use_early_stopping = if let Some(k) = use_early_stopping {
         // start with should stop = true, because all should stop signals get && 
-        Some((k, AtomicBool::new(true), Barrier::new(nthreads)))
+        Some((k, &stop, &bar))
     } else {
         None
     };
-
-    let n = problem.dim();
 
     // === SETUP FOR ITERATION === 
     let problems = (0..nthreads).map(|_| problem);
@@ -112,82 +108,22 @@ pub fn island_rayon_mmas_ring(
                 recv_from_pred
             )
         )
-    )| {
-        let mut rng = thread_rng();
-
-        // calculate original pheromone range
-        // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
-        let mut tmax = 1f64;
-        let mut tmin = 0f64;
-        update_tmin_tmax(n, len_candidate_list, nn_tour(problem), evaporation, &mut tmin, &mut tmax);
-
-        // initalize with t_max
-        let mut pheromones = UpperRowMatrix::<f64>::init(tmax, n);
-
-        // define the candidate lists (indices of closest neighbors)
-        let len_candidate_list = usize::min(len_candidate_list, n-1);
-        let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
-
-        let schedule_use_global = get_schedule_from_idx(schedule_idx);
-
-        // declare global best
-        let mut global_best: Vec<usize> = Vec::with_capacity(n);
-        let mut global_best_cost = usize::MAX;
-
-        let mut iters_without_improvement = 0usize;
-
-        // start the iterations
-        for iteration in 0..num_iterations {
-            // quit early when no improvements in all colonies
-            // atomic bool starts at true
-            if let Some((k, ref should_stop, ref bar)) = use_early_stopping {
-                // current value && new should stop as one atomic operation
-                should_stop.fetch_and(iters_without_improvement >= k, atomic::Ordering::Relaxed);
-                // wait for all threads to have done this
-                bar.wait();
-                // check if stopping ok
-                if should_stop.load(atomic::Ordering::Relaxed) {
-                    eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
-                    break
-                } 
-                // reset to true for next time (only one thread needs to do this)
-                if thread_idx == 0 {
-                    should_stop.store(true, atomic::Ordering::Relaxed);
-                }
-            }
-
-            let (iteration_best_cost, iteration_best) = match mmas_iterate(&mut rng, &pheromones, problem, &candidate_lists, num_ants, alpha, beta) {
-                Ok(r) => r,
-                Err(e) => {return Err(format!("{}: Error from mmas_iterate: {}", thread_idx, e));}
-            };
-            
-            // no callbacks
-
-            mmas_finish_iteration(n, &mut pheromones, &mut global_best, &mut global_best_cost, iteration_best, iteration_best_cost, 
-                iteration, evaporation, len_candidate_list, &schedule_use_global, &mut tmin, &mut tmax, &mut iters_without_improvement);
-
-            // check if communication
-            if iteration > comm_initial && iteration % comm_frequency == 0 {
-                // send
-                if let Err(e) = send_to_succ.send((global_best_cost, global_best.clone())) {
-                    return Err(format!("{}: Error when sending data to successor: {}", thread_idx, e.to_string()));
-                }
-                // receive
-                match recv_from_pred.recv() {
-                    Ok((c,t)) => if c < global_best_cost {
-                        // update own global best if better
-                        global_best_cost = c;
-                        global_best = t;
-                    },
-                    Err(e) => {return Err(format!("{}: Error when receiving from predecessor: {}", thread_idx, e.to_string()));}
-                }
-                // sync iterations - probably not necessary...
-                // sync_iter_bar.wait();
-            }
-        }
-
-        Ok((global_best, global_best_cost))
-    })
+    )| island_main_per_thread(
+        thread_idx, 
+        comm_initial, 
+        comm_frequency, 
+        send_to_succ, 
+        recv_from_pred, 
+        num_iterations, 
+        problem, 
+        num_ants, 
+        alpha, 
+        beta, 
+        schedule_idx, 
+        evaporation, 
+        len_candidate_list, 
+        use_early_stopping
+    ))
     .filter_map(|x| x.ok())
     .reduce(|| (vec![], usize::MAX), |a,b| if a.1 < b.1 {a} else {b});
 
