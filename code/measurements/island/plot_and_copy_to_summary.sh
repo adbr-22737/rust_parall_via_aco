@@ -7,7 +7,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in ssp tokio-std
+for a in tokio
 do 
 
 cd $a

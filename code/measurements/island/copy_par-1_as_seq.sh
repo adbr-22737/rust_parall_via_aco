@@ -4,7 +4,7 @@ for i in eil51 kroA100 d198 lin318 #$(ls -d */)
 do 
 cd $i
 
-for a in $(ls -d */)
+for a in tokio #$(ls -d */)
 do 
 cd $a
 
