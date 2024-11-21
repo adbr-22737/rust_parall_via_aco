@@ -233,37 +233,6 @@ pub async fn island_tokio_main_per_thread(
                 eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
                 break;
             }
-            // if thread_idx == 0 {
-            //     // only check the others if thread 0 itself wants to stop
-            //     let mut stop = iters_without_improvement >= k; 
-            //     if stop {
-            //         // wait for the other threads to send if stop
-            //         for _ in 1..nthreads {
-            //             if watch_rx.changed().await.is_ok() {
-            //                 let recved = watch_rx.borrow_and_update();
-            //                 if *recved == 1 {
-            //                     // if one wants to stop, all need to stop
-            //                     stop = false;
-            //                     break;
-            //                 } else if *recved == 2 {
-            //                     if let Err(e) = watch_tx.send(3) {
-            //                         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
-            //                     }
-            //                 }
-            //             } else {
-            //                 return Err(format!("{}: The watch channel for early stopping hung up. Should not happen.", thread_idx));
-            //             }
-            //         }
-            //     }
-            //     // send stop to others
-            //     if let Err(e) = watch_tx.send(if stop {5} else {4}) {
-            //         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
-            //     }
-            // } else {
-            //     if let Err(e) = watch_tx.send(if iters_without_improvement >= k {2} else {1}) {
-            //         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
-            //     }
-            // }
         }
 
         let (iteration_best_cost, iteration_best) = match mmas_iterate(&mut thread_rng(), &pheromones, problem, &candidate_lists, num_ants, alpha, beta) {
