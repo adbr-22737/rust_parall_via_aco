@@ -1,14 +1,13 @@
-use std::{iter::zip, sync::{atomic::AtomicBool, mpsc, Arc, Barrier}};
+use std::{iter::zip, sync::Arc};
+
+use rand::thread_rng;
+use tokio::sync::{broadcast, mpsc};
 
 use crate::{
-    data_structures::upper_row_matrix::UpperRowMatrix, 
     algorithms::sequential_mmas::{
-        get_schedule_from_idx, 
-        seq_mmas, 
-    }
+        get_schedule_from_idx, mmas_finish_iteration, mmas_init_candidate_lists, mmas_iterate, nn_tour, seq_mmas, update_tmin_tmax 
+    }, data_structures::upper_row_matrix::UpperRowMatrix
 };
-
-use super::island_main_per_thread;
 
 
 
@@ -67,15 +66,18 @@ pub fn island_tokio_mmas_ring(
 
 
     rt.block_on(async {
-        let stop = Arc::new(AtomicBool::new(true));
-        let bar = Arc::new(Barrier::new(nthreads));
+        let (collect_tx, collect_rx) = mpsc::channel(nthreads);
+        let (stop_tx, _) = broadcast::channel(nthreads);
         let problem = Arc::new(problem);
-        let problems_stops_bars = (0..nthreads).map(|_| (problem.clone(), stop.clone(), bar.clone()));
+        let mut others = (1..nthreads)
+                .map(|_| (problem.clone(), Err((collect_tx.clone(), stop_tx.subscribe()))))
+                .collect::<Vec<_>>();
+        let zero = (problem, Ok((collect_rx, stop_tx)));
 
         let (mut senders, mut receivers) = (Vec::with_capacity(nthreads), Vec::with_capacity(nthreads));
         let zero_sender = (0..nthreads).into_iter()
                 .filter_map(|i| {
-                    let (t,r) = mpsc::channel::<(usize, Vec<usize>)>();
+                    let (t,r) = mpsc::channel::<(usize, Vec<usize>)>(1);
                     receivers.push(r);
                     // the sender of the first channel is used by the n-th thread to send data to the 1st thread -> therefore, move it at the end of senders / shift senders vector
                     if i == 0 {
@@ -90,7 +92,8 @@ pub fn island_tokio_mmas_ring(
         // sender for receiver of 1st thread at the end -> is used by nth thread to send data
         senders.push(zero_sender);
 
-        let problems_and_channels: Vec<_> = zip(problems_stops_bars, zip(senders, receivers)).collect();
+        others.push(zero);
+        let problems_and_channels: Vec<_> = zip(others, zip(senders, receivers)).collect();
         // ==========================
 
         let mut handles = Vec::with_capacity(nthreads);
@@ -98,42 +101,40 @@ pub fn island_tokio_mmas_ring(
             thread_idx, 
             (
                 (
-                    problem,
-                    stop,
-                    bar
+                    problem, 
+                    stop_channels
                 ), (
                     send_to_succ, 
                     recv_from_pred
                 )
             )
         ) in problems_and_channels.into_iter().enumerate() {
-            handles.push(tokio::spawn(async move {
-                island_main_per_thread(
-                    thread_idx, 
-                    comm_initial, 
-                    comm_frequency, 
-                    send_to_succ, 
-                    recv_from_pred, 
-                    num_iterations, 
-                    &problem, 
-                    num_ants, 
-                    alpha, 
-                    beta, 
-                    schedule_idx, 
-                    evaporation, 
-                    len_candidate_list, 
-                    if let Some(k) = use_early_stopping {
-                        Some((k, &stop, &bar))
-                    } else {
-                        None
-                    }
-                )
-            }));
+            handles.push(tokio::spawn(island_tokio_main_per_thread(
+                thread_idx, 
+                nthreads,
+                comm_initial, 
+                comm_frequency, 
+                send_to_succ, 
+                recv_from_pred, 
+                num_iterations, 
+                problem, 
+                num_ants, 
+                alpha, 
+                beta, 
+                schedule_idx, 
+                evaporation, 
+                len_candidate_list, 
+                if let Some(k) = use_early_stopping {
+                    Some((k, stop_channels))
+                } else {
+                    None
+                }
+            )));
         } 
         let mut results = Vec::with_capacity(nthreads);
         for handle in handles {
-            if let Ok(Ok(x)) = handle.await {
-                results.push(x);
+            if let Ok(Ok(res)) = handle.await {
+                results.push(res);
             }
         }
         
@@ -143,4 +144,157 @@ pub fn island_tokio_mmas_ring(
             Err("All threads produced errors.".to_string())
         }
     })
+}
+
+/// watch channel
+/// - 0: from initialization
+/// - 1: thread > 0 has sent NOT STOP
+/// - 2: thread > 0 has sent STOP
+/// - 3: thread = 0 said received
+/// - 4: thread = 0 has sent NOT STOP
+/// - 5: thread = 0 has sent STOP
+pub async fn island_tokio_main_per_thread(
+    thread_idx: usize,
+    nthreads: usize,
+    comm_initial: usize,
+    comm_frequency: usize,
+    send_to_succ: mpsc::Sender<(usize, Vec<usize>)>,
+    mut recv_from_pred: mpsc::Receiver<(usize, Vec<usize>)>,
+    num_iterations: usize,
+    problem: Arc<UpperRowMatrix<usize>>, 
+    num_ants: usize,
+    alpha: f64, 
+    beta: f64, 
+    schedule_idx: usize, 
+    evaporation: f64,
+    len_candidate_list: usize,
+    mut use_early_stopping: Option<(usize, Result<(mpsc::Receiver<bool>, broadcast::Sender<bool>), (mpsc::Sender<bool>, broadcast::Receiver<bool>)>)>,
+) -> Result<(Vec<usize>, usize), String> {
+    let problem = &problem;
+
+    let n = problem.dim();
+
+    // calculate original pheromone range
+    // in [ACOTSP](http://www.aco-metaheuristic.org/aco-code/public-software.html) they do a random nearest neighbor tour and use 1/(rho * nn_tour()) for tmax
+    let mut tmax = 1f64;
+    let mut tmin = 0f64;
+    update_tmin_tmax(n, len_candidate_list, nn_tour(problem), evaporation, &mut tmin, &mut tmax);
+
+    // initalize with t_max
+    let mut pheromones = UpperRowMatrix::<f64>::init(tmax, n);
+
+    // define the candidate lists (indices of closest neighbors)
+    let len_candidate_list = usize::min(len_candidate_list, n-1);
+    let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
+
+    let schedule_use_global = get_schedule_from_idx(schedule_idx);
+
+    // declare global best
+    let mut global_best: Vec<usize> = Vec::with_capacity(n);
+    let mut global_best_cost = usize::MAX;
+
+    let mut iters_without_improvement = 0usize;
+
+    // start the iterations
+    for iteration in 0..num_iterations {
+        // quit early when no improvements in all colonies
+        // atomic bool starts at true
+        if let Some((k, ref mut stop_channels)) = use_early_stopping {
+            if match stop_channels {
+                // "master"
+                Ok((c_rx, s_tx)) => {
+                    let mut stop = iters_without_improvement >= k;
+                    // collect from (n-1) other threads
+                    for _ in 1..nthreads {
+                        let Some(b) = c_rx.recv().await else {
+                            return Err(format!("{}: The collect channel has been dropped. Should not happen.", thread_idx));
+                        };
+                        stop = stop && b;
+                    }
+                    // send result
+                    if let Err(e) = s_tx.send(stop) {
+                        return Err(format!("{}: Error when sending: {}", thread_idx, e));
+                    }
+                    stop
+                },
+                // "slaves"
+                Err((c_tx, s_rx)) => {
+                    // send to master if stop
+                    if let Err(e) = c_tx.send(iters_without_improvement >= k).await {
+                        return Err(format!("{}: Error when sending: {}", thread_idx, e));
+                    }
+                    // receive if stop
+                    match s_rx.recv().await {
+                        Ok(stop) => stop,
+                        Err(e) => {return Err(format!("{}: Error when receiving: {}", thread_idx, e));}
+                    }
+                }
+            } {
+                eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                break;
+            }
+            // if thread_idx == 0 {
+            //     // only check the others if thread 0 itself wants to stop
+            //     let mut stop = iters_without_improvement >= k; 
+            //     if stop {
+            //         // wait for the other threads to send if stop
+            //         for _ in 1..nthreads {
+            //             if watch_rx.changed().await.is_ok() {
+            //                 let recved = watch_rx.borrow_and_update();
+            //                 if *recved == 1 {
+            //                     // if one wants to stop, all need to stop
+            //                     stop = false;
+            //                     break;
+            //                 } else if *recved == 2 {
+            //                     if let Err(e) = watch_tx.send(3) {
+            //                         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
+            //                     }
+            //                 }
+            //             } else {
+            //                 return Err(format!("{}: The watch channel for early stopping hung up. Should not happen.", thread_idx));
+            //             }
+            //         }
+            //     }
+            //     // send stop to others
+            //     if let Err(e) = watch_tx.send(if stop {5} else {4}) {
+            //         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
+            //     }
+            // } else {
+            //     if let Err(e) = watch_tx.send(if iters_without_improvement >= k {2} else {1}) {
+            //         return Err(format!("{}: watch channel has hung up, send failed: {}", thread_idx, e));
+            //     }
+            // }
+        }
+
+        let (iteration_best_cost, iteration_best) = match mmas_iterate(&mut thread_rng(), &pheromones, problem, &candidate_lists, num_ants, alpha, beta) {
+            Ok(r) => r,
+            Err(e) => {return Err(format!("{}: Error from mmas_iterate: {}", thread_idx, e));}
+        };
+        
+        // no callbacks
+
+        mmas_finish_iteration(n, &mut pheromones, &mut global_best, &mut global_best_cost, iteration_best, iteration_best_cost, 
+            iteration, evaporation, len_candidate_list, &schedule_use_global, &mut tmin, &mut tmax, &mut iters_without_improvement);
+
+        // check if communication
+        if iteration > comm_initial && iteration % comm_frequency == 0 {
+            // send
+            if let Err(e) = send_to_succ.send((global_best_cost, global_best.clone())).await {
+                return Err(format!("{}: Error when sending to successor: {}", thread_idx, e));
+            }
+            // receive
+            match recv_from_pred.recv().await {
+                Some((c,t)) => if c < global_best_cost {
+                    // update own global best if better
+                    global_best_cost = c;
+                    global_best = t;
+                    iters_without_improvement = 0;
+                },
+                None => {return Err(format!("{}: Channel dropped. Should not happen.", thread_idx));}
+            }
+            // sync iterations - probably not necessary...
+            // sync_iter_bar.wait();
+        }
+    }
+    Ok((global_best, global_best_cost))
 }

@@ -7,7 +7,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in std rayon
+for a in ssp tokio-std
 do 
 
 cd $a
