@@ -1387,6 +1387,155 @@ The outcome from all of those considerations is shown in listing \ref{lst:pir_to
 \subsection{Island Model}
 \label{subsec:implement_island}
 
+When thinking about how the \textit{island model} is working, one might come to the conclusion that it is essentially \gls{gls:pir} but with communication every so often.
+For that reason implementing it could be done similarly to \gls{gls:pir}, where each thread executed the sequential \gls{gls:mmas} algorithm independently.
+For the island model, the code of this algorithm was taken and extended by message passing to enable the required communication.
+As discussed in section \ref{subsec:parall_tech_aco} regarding the analysis of \cite{bib:parallel_aco_for_tsp}, the unidirectional ring-topology is one of the best performing communication topologies for the island model while being straightforward to implement.
+Therefore, I chose this topology as well.
+
+The first implementation was made using Rusts \textbf{standard library}, and the threads were spawned with \texttt{std::thread::scope} to make the implementation easier against the borrow checker.
+For the communication between the colonies via a unidirectional ring-topology each colony needs one sender to the next colony and one receiver from the previous colony.
+Therefore, a one-to-one channel would be sufficient.
+But since the standard library only offers \texttt{std::sync::mpsc} for message passing, this many-to-one channel was utilized.
+Distributing this across the threads was quite straight forward, since the sender and receiver returned by \texttt{mpsc::channel()} could be passed directly to the corresponding threads.
+But because of borrowing rules, this needed to be done separately for the first and last thread.\\
+The colonies send their global-best solution to their successor, which will replace its own global-best solution with the received one, if it has a lower cost.
+The code for this exchange is shown in listing \ref{lst:island_exchange}.\\
+Even if it is not necessary for the experiments that are conducted in this thesis, I wanted to implement synchronized early stopping, too, to further examine how easy the different libraries make it for a developer.
+I settled on using shared memory, more concrete \texttt{std::sync::atomic::AtomicBool} that is initialized to true, together with a \texttt{std::sync::Barrier}.
+The resulting code is shown in listing \ref{lst:island_earlystop}.
+First, all threads write to the shared state using the \texttt{.fetch\_and} method.
+Here, true stands for stopping.
+If at least one thread is not ready to stop early, the atomic bool will have the value false, indicating that no thread should stop.
+After waiting on the barrier, all threads can read the shared state and stop, in case it is true.
+If not, after waiting on the barrier again to ensure that all have read the value, the thread with index 0 will reset the shared state to true for the next iteration.
+
+Using this implementation and before doing any scaling experiments, finding good parameters for the communication frequency was necessary.
+Referring back to \cite{bib:parallel_aco_for_tsp}, the colonies communicate every 25 iterations except for the first 100.
+They then found, that reducing the communication is advantageous, and proposed to exchange the best-solutions every n/4 iterations with n/2 initial iterations of solidarity.
+Hereby, n is the size of the \gls{gls:tsp} instance.
+As can be seen in figure \ref{fig:island-comm}, while not being significant, there is a tendency that the best solutions can be found when communicating every 50 iterations.
+This observation was consistent across all tested instances, which are eil51, kroA100, d198, and lin318.
+For larger instances the effect of using this frequency was more extreme, why it is plotted only for lin318.
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.5\textwidth]{island/plot-island-comm_std_lin318.svg}
+	\caption{Final solution quality plotted over varying amount of communication for different number of threads/colonies on instance lin318. An initial period of solidarity lasting 100 iterations was used in every case.}
+	\label{fig:island-comm}
+\end{figure}
+
+\begin{lstlisting}[caption={code snippet used for exchanging the colony-best solutions}, label=lst:island_exchange]
+if iteration > comm_initial && iteration % comm_frequency == 0 {
+	if let Err(e) = send_to_succ.send((global_best_cost, global_best.clone())) {
+		return Err(/*...*/);
+	}
+	match recv_from_pred.recv() {
+		Ok((c,t)) => if c < global_best_cost {
+			global_best_cost = c;
+			global_best = t;
+			iters_without_improvement = 0;
+		},
+		Err(e) => {return Err(/*...*/);}
+	}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={code snippet used for early stopping}, label=lst:island_earlystop]
+// use_early_stopping: Option<(usize, &AtomicBool, &Barrier)>,
+if let Some((k, should_stop, bar)) = use_early_stopping {
+	should_stop.fetch_and(iters_without_improvement >= k, atomic::Ordering::Relaxed);
+	bar.wait();
+	if should_stop.load(atomic::Ordering::Relaxed) {
+		break;
+	} 
+	bar.wait();
+	if thread_idx == 0 {
+		should_stop.store(true, atomic::Ordering::Relaxed);
+	}
+}
+\end{lstlisting}
+
+Next, \textbf{Rayon} was utilized, for which I first tried to find a way to get around using features of the standard library.
+Unfortunately, but not really surprising, this was not possible.
+But, since \textit{Rayon} is specialized for using iterators, structured thinking is required, to make using iterators possible.
+Because of that, a way could be found, to pack all variables needed for the communication in one element of a vector.
+This idea is shown in listing \ref{lst:rayon_setup}, and theoretically, it could then be put back in the variant using the standard library, to make spawning the threads way easier.
+\textit{Rayon} forced me to bring a really nice structure into the code, but not being to hard to realize this.
+After implementing the \textit{island model} with \textit{Rayon} it was more or less again about how to spawn the threads.
+
+\begin{lstlisting}[caption={code snippet from implementation using \textit{Rayon} for setting up the data to iterate over it}, label=lst:rayon_setup]
+let stop = AtomicBool::new(true);
+let bar = Barrier::new(nthreads);
+let use_early_stopping = if let Some(k) = use_early_stopping {
+	Some((k, &stop, &bar))} else {None};
+
+let problems = (0..nthreads).map(|_| problem);
+
+let (mut senders, mut receivers) = (Vec::with_capacity(nthreads), Vec::with_capacity(nthreads));
+let zero_sender = (0..nthreads).into_iter()
+.filter_map(|i| {
+	let (t,r) = mpsc::channel::<(usize, Vec<usize>)>();
+	receivers.push(r);
+	// because senders need to be shifted relative to recv
+	if i == 0 {Some(t)} else {
+		senders.push(t);
+		None}
+})
+.reduce(|a,_| a).unwrap();
+senders.push(zero_sender);
+
+let res: Vec<_> = zip(problems, zip(senders, receivers)).collect();
+\end{lstlisting}
+
+Coming to \textbf{rust-ssp}, a pipeline needed to be setup, that executes the island-model-function in a \texttt{parallel!} stage and that collects the results at the end.
+But like with \gls{gls:pir}, this was way harder then I thought, because of the need to use \texttt{Arc$<$\_$>$} instead of references, like it is possible with \textit{Rayon}.
+For that reason, the setup like for \textit{Rayon}, as shown in the above listing (\ref{lst:rayon_setup}), needed to be extended.
+The resulting vector now had to include the variables for early stopping, too, since \texttt{Arc$<$AtomicBool$>$} and \texttt{Arc$<$Barrier$>$} needed to be used now instead of references.
+
+Lastly, \textbf{Tokio} was utilized.
+With this library, two implementations were made.
+For the first one, asynchronous worker threads were spawned and executed the synchronous island-model-function that is also used by all the previous implementations.
+Since this function uses features of the standard library for communication, this implementation is called \textit{tokio-std}.
+More interesting is to only use \textit{Tokio}.
+Because it does not offer any features for shared memory, but more features for message passing, the idea to coordinate early stopping has changed.
+Here, one thread acts as a master, that collects the stop requests of the others via a \texttt{tokio::sync::mpsc}.
+Next, the combined result, if it should be stopped, is send from the master to all other threads via a \texttt{tokio::sync::broadcast}, which would not be possible using the standard library, as it does not offer such many-to-many channels.
+The implementation is shown in listing \ref{lst:tokio_earlystop} below.
+The exchange between the colonies was implemented structurally the same way, but now with mpsc-channels from \textit{Tokio}.
+All of these channels are asynchronous, which means that attention has to be paid to not hold any synchronous data structures across an await.
+An example for this is the \texttt{std::sync::Mutex}.
+In my case the \texttt{thread\_rng()} for generating random numbers was problematic, but could be fixed easily, once I understood what is causing the error, the compiler was showing.
+
+\begin{lstlisting}[caption={code snippet from the implmentation using \textit{Tokio} for coordinating early stopping}, label=lst:tokio_earlystop]
+if let Some((k, ref mut stop_channels)) = use_early_stopping {
+	if match stop_channels {
+		// "master"
+		Ok((c_rx, s_tx)) => {
+			let mut stop = iters_without_improvement >= k;
+			for _ in 1..nthreads {
+				let Some(b) = c_rx.recv().await else {
+					return Err(/*...*/);};
+				stop = stop && b;
+			}
+			// send result
+			if let Err(e) = s_tx.send(stop) {
+				return Err(/*...*/);}
+			stop
+		},
+		// "slaves"
+		Err((c_tx, s_rx)) => {
+			if let Err(e) = c_tx.send(iters_without_improvement >= k).await {
+				return Err(/*...*/);}
+			match s_rx.recv().await {
+				Ok(stop) => stop,
+				Err(e) => {return Err(/*...*/);}
+			}
+		}
+	} {break;}
+}
+\end{lstlisting}
+
 \subsection{Cellular Model}
 \label{subsec:implement_cellular}
 
@@ -1519,7 +1668,7 @@ tokio
 \chapter{Conclusion}
 \label{cha:conclusion}
 
-\textit{In this chapter, ...}
+\textbf{a word on crossbeam, why it was not utilized and that not all libraries could be tested (tried to choose libraries with different schemes and the most promising ones)}
 
 % \section{Todos}
 
