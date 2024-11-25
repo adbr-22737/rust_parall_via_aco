@@ -75,7 +75,7 @@ def extract_from_paramstring(p_str: str, param: str):
 def main():
     if len(sys.argv) < 2:
         print("usage: python3 visualize_callbacks.py <mode> [options] <file_or_many_files>")
-        print("  mode                plot-callbacks, stats-many, plot-callbacks-many, plot-stats-parall")
+        print("  mode                combine-stats-many, plot-callbacks, plot-stats-many, plot-callbacks-many, plot-stats-parall")
         print("  file_or_many_files  (multiple) file(s) path(s) from where the data should be loaded (file for plot-callbacks, files for *-many)")
         print("  options")
         print("    --save=<True|False>  specify if the plots should be saved or not (default: True)")
@@ -85,6 +85,49 @@ def main():
         return
     
     match sys.argv[1]:
+        case "combine-stats-many":
+            fileidx = None
+            folder = "."
+            save=True
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            dfs = []
+            instance = None
+            for file in sys.argv[fileidx:]:
+                info = load_info(file)
+                i = info[info['name'] == 'instance'].reset_index()['value'][0]
+                if instance is None:
+                    instance = i 
+                elif i != instance:
+                    print("ERROR: not all data comes from the same instance")
+                    return
+                cost = info[(info['name'] == 'cost')]
+                stats = load_stats(file)[['name', 'value']]
+                time = stats[stats['name'] == 'seq_mmas']
+                con = pd.concat([cost, time])
+                dfs.append(con)
+
+            df_concat = pd.concat(dfs)
+            df_concat = df_concat.astype({"value": "int32"})
+            df_concat['instance'] = instance
+            df_stats = df_concat.groupby(["instance", "name"]).agg({"value": ["mean", "std", "min", "max"]}).reset_index()
+            df_stats.columns = ["instance", "name", "mean", "std", "min", "max"]
+
+            if save:
+                df_stats.to_csv(f"combined-{instance}.csv", index=False)
+            else:
+                print(df_stats)
+
         case "plot-callbacks": 
             file = None
             addname = None

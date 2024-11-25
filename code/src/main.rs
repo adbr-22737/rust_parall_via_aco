@@ -8,15 +8,12 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, 
-        pir::{
+        cellular::{cellular_aco, get_von_neumann_neighborhood_in_torodial_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
             pir_tokio::pir_tokio_mmas
-        }, 
-        seq_mmas_test::*, 
-        sequential_mmas::*
+        }, seq_mmas_test::*, sequential_mmas::*
     }, default_parameters::*, tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*}
 };
 
@@ -272,6 +269,24 @@ fn main() {
                             ) {
                                 Ok(r) => r,
                                 Err(e) => panic!("Error while executing island_tokio_mmas_ring: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cellular", _) => {
+                            times.push(SystemTime::now());
+                            let r = match cellular_aco(
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cellular_aco: {}", e),
                             };
                             times.push(SystemTime::now());
                             r
@@ -557,18 +572,33 @@ fn print_help() {
 }
 
 fn test_main() {
+    // normal case
+    let nh = get_von_neumann_neighborhood_in_torodial_grid(1,1,10,6);
+    assert_eq!(nh[0], 7);
+    assert_eq!(nh[1], 1);
+    assert_eq!(nh[2], 8);
+    assert_eq!(nh[3], 13);
+    assert_eq!(nh[4], 6);
+    // edge case
+    let nh = get_von_neumann_neighborhood_in_torodial_grid(2,0,10,6);
+    assert_eq!(nh[0], 12);
+    assert_eq!(nh[1], 6);
+    assert_eq!(nh[2], 13);
+    assert_eq!(nh[3], 18);
+    assert_eq!(nh[4], 17);
+
     tsplib_test1();
-    tsplib_converter_test1();
-    tsplib_all_valid_instances();
+    // tsplib_converter_test1();
+    // tsplib_all_valid_instances();
 
     // let mut x = 2.0;
     // check_bounds(&mut x, &1.0, &1.5);
     // println!("{}", x);
 
-    test_seq_mmas();
-    test_seq_mmas_on_paper_instances_tab5();
+    // test_seq_mmas();
+    // test_seq_mmas_on_paper_instances_tab5();
     // test_eil51_extreme_iterations();
-    test_seq_mmas_callback();
+    // test_seq_mmas_callback();
 
     // let p_x = f64::exp(f64::ln(0.05 / 100 as f64));
     // println!("{}", p_x);

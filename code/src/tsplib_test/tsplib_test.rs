@@ -6,7 +6,7 @@ use super::tsplib_matrix_converter::matrix_from_tsplib_instance;
 
 pub fn tsplib_test1() {
 
-    let instance = tsplib::read("../TSPLIB/supported_tsp/a280.tsp").expect("IO-Error while reading a tsp file");
+    let instance = tsplib::read("../../TSPLIB/supported_tsp/a280.tsp").expect("IO-Error while reading a tsp file");
 
     assert_eq!("a280", instance.name);
     assert_eq!(Some(Type::Tsp), instance.type_);
