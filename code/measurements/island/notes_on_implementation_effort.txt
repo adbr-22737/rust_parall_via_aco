@@ -26,8 +26,8 @@ island_ssp_mmas_ring
 - got illegial instruction and segmentation fault during construction...
 -> ssp probably not the nicest library
 
-island_tokio_mmas_ring
-----------------------
+island_tokio_std_mmas_ring
+--------------------------
 - tried tokio::spawn instead of spawn_blockign this time -> still needed Arc etc
 - about 15min to do with all the previous stuff already in-place
 - tried different settings for runtime
@@ -35,7 +35,14 @@ island_tokio_mmas_ring
     - new_multi_thread and new_current_thread only specify where the task queues are stored etc -> not much difference in execution time
 -> this took about 15min again
 
+island_tokio_mmas_ring
+----------------------
+- quite annoying to get it working because error messages were not really clear (thread_rng() was held across an await)
+- and first tried early stopping with watch, but settled on mpsc and broadcast to make it easier...
+-> took a while
+- only about 60 % efficiency is achieved, because tasks are now asynchronous and can be executed diferently... -> island is still cpu-bound making asynchronous worker threads a bad choice
+
 
 ==> std::thread::scope and rayon make the most fun, because no Arc is needed
 
-==> maybe should have tried crossbeam, but is really similar to standard library...
+==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...

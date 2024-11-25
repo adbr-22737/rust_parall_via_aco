@@ -1414,9 +1414,10 @@ Using this implementation and before doing any scaling experiments, finding good
 Referring back to \cite{bib:parallel_aco_for_tsp}, the colonies communicate every 25 iterations except for the first 100.
 They then found, that reducing the communication is advantageous, and proposed to exchange the best-solutions every n/4 iterations with n/2 initial iterations of solidarity.
 Hereby, n is the size of the \gls{gls:tsp} instance.
-As can be seen in figure \ref{fig:island-comm}, while not being significant, there is a tendency that the best solutions can be found when communicating every 50 iterations.
+As can be seen in figure \ref{fig:island-comm}, while not being significant, in my case there is a tendency that the best solutions can be found when communicating every 50 iterations.
 This observation was consistent across all tested instances, which are eil51, kroA100, d198, and lin318.
 For larger instances the effect of using this frequency was more extreme, why it is plotted only for lin318.
+Because of this observation, the colonies will exchange information every 50 iterations in the following experiments.
 
 \begin{figure}[h]
 	\centering
@@ -1434,8 +1435,7 @@ if iteration > comm_initial && iteration % comm_frequency == 0 {
 		Ok((c,t)) => if c < global_best_cost {
 			global_best_cost = c;
 			global_best = t;
-			iters_without_improvement = 0;
-		},
+			iters_without_improvement = 0;},
 		Err(e) => {return Err(/*...*/);}
 	}
 }
@@ -1447,12 +1447,10 @@ if let Some((k, should_stop, bar)) = use_early_stopping {
 	should_stop.fetch_and(iters_without_improvement >= k, atomic::Ordering::Relaxed);
 	bar.wait();
 	if should_stop.load(atomic::Ordering::Relaxed) {
-		break;
-	} 
+		break;} 
 	bar.wait();
 	if thread_idx == 0 {
-		should_stop.store(true, atomic::Ordering::Relaxed);
-	}
+		should_stop.store(true, atomic::Ordering::Relaxed);}
 }
 \end{lstlisting}
 
@@ -1598,7 +1596,38 @@ This similarity probably comes from the fact, that with \textit{Tokio} $n$ norma
 	\label{fig:efficiency_pir}
 \end{figure}
 
-island
+\newpage
+
+The next implemented parallelization variant for \gls{gls:aco} is the \textbf{island model}.
+Referring back to section \ref{subsec:implement_island}, it is not too different from \gls{gls:pir}, since each thread executes one colony, with an occasional exchange of the best solutions found by each colony yet.
+Therefore, not much difference regarding the employed metrics should be observed because communication between threads is still rare.\\
+This is exactly what can be observed in figures \ref{fig:speedup_island} and \ref{fig:efficiency_island}. 
+The efficiency stays at around 90 \% just like with \gls{gls:pir}.
+The only exception is \textit{tokio}, which uses asynchronous worker threads and Tokios asynchronous channels.\\
+The reason for this implementation being so much worse, comes from the fact, that the \textit{island model} is still CPU-bound, since, as already stated, there is not much communication happening.
+Therefore, an asynchronous runtime is disadvantageous as it is made for I/O-bound tasks. 
+The reason for that lies in how tasks are distributed in Tokios runtime.
+Everytime \texttt{.await} is called, tasks can be reassigned to threads.
+This is nice for moving pending tasks, that for instance wait for data to arrive over a network, out of the way, but bad for the island model as this only has $n$ colonies that should stay distributed across $n$ threads.
+The runtime does not know that and may move two tasks on one thread and leave another one pending.
+This can be seen in the fact, that when using $n$ threads, about $n/2$ CPUs are utilized.
+\textbf{TODO: add profiling information e.g. data from top command}\\
+The reason that this is not happening with the implementation \textit{tokio-std} is, that each worker thread executes synchronous functions, leaving no option for the runtime to reassign two tasks to one thread.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{island/many-parall-speedup_island-data_d198.svg}
+		\caption{speedup}
+		\label{fig:speedup_island}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
+		\caption{efficiency}
+		\label{fig:efficiency_island}
+	\end{subfigure}
+	\caption{Results for the island model parallelization variant regarding speedup and efficiency on \gls{gls:tsp} instance d198}
+\end{figure}
 
 cellular
 
@@ -1607,6 +1636,8 @@ master slave
 \textbf{TODO: include profiling information, e.g. lower efficiency because more time spent loading from memory...}
 
 \textbf{TODO:} little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
+
+\newpage
 
 \section{Usability}
 \label{sec:eval_usability}
@@ -1656,13 +1687,50 @@ tokio\\
 - performance seems to be okay in first tests 
 
 
-std / scoped
+for island
 
-rayon
+island\_std\_mmas\_ring
+\\- relatively straightforward 
+\\- early stopping not used for experiments, but still wanted to implement it -> coordinating threads to stop in same iteration is hard because only mpsc available (tokio offers way more)
+\\- because of borrow checker, needed to define first and last thread extra -> more code
+\\- about 3h total
 
-rust-ssp
+island\_rayon\_mmas\_ring
+\\- forced to think more strucutred and in iterators -> better more concise setup 
+\\- could use this for the other implementations and found a better solution to letting all threads stop when early stopping is used
+\\- some wierd stuff happened with early stopping (checked here if it works, it didn't for rayon or std)
+-> fixed it with additional use of barrier
+\\- took about 2,5h too, but most time was for fixing the early stopping error, that would also have been needed for std and other implementations
+\\- and made more structured code possible i.e. setup for communication \& island\_main\_per\_thread
+\\- implementing just with rayon without the non rayon specific error search: about 1,5h
+\\- used standard stuff for communication (tried to do it without at first)
+\\- again, really nice to just use references instead of Arc etc.
 
-tokio
+island\_ssp\_mmas\_ring
+\\- despite everything being ready to go, a lot of unclear errors because Arc needed to be used again
+\\- the compiler just marks the whole stage red instead of the specific error (e.g. I forgot to specify nthreads in the parallel stage -> needed 15min to find what I need to change)
+\\- took about 30 to 45 min despite everything being ready to go...
+\\- got illegial instruction and segmentation fault during construction...
+-> ssp probably not the nicest library
+
+island\_tokio\_std\_mmas\_ring
+\\- tried tokio::spawn instead of spawn\_blockign this time -> still needed Arc etc
+\\- about 15min to do with all the previous stuff already in-place
+\\- tried different settings for runtime
+\\- found that worker\_threads reduce thread count by one compared to blocking threads 
+\\- new\_multi\_thread and new\_current\_thread only specify where the task queues are stored etc -> not much difference in execution time
+-> this took about 15min again
+
+island\_tokio\_mmas\_ring
+\\- quite annoying to get it working because error messages were not really clear (thread\_rng() was held across an await)
+\\- and first tried early stopping with watch, but settled on mpsc and broadcast to make it easier...
+-> took a while
+\\- only about 60 \% efficiency is achieved, because tasks are now asynchronous and can be executed diferently... -> island is still cpu-bound making asynchronous worker threads a bad choice
+\\- about 3 h until everything worked
+
+==> std::thread::scope and rayon make the most fun, because no Arc is needed
+
+==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...
 
 
 \chapter{Conclusion}
