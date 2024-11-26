@@ -4,7 +4,52 @@ use crate::data_structures::upper_row_matrix::UpperRowMatrix;
 
 use super::sequential_mmas::{compute_total, mmas_init_candidate_lists};
 
+/// # Description
+/// - tries to find the as square as possible grid dimensions for the given number of ants
+/// - intended for cellular aco
+/// 
+/// # Returns
+/// - (rows, cols)
+/// - cols >= rows
+pub fn find_grid_dim(num_ants: usize) -> (usize, usize) {
+    // special case num_ants=2 -> get_divisors returns [2] instead of [] as usual...
+    if num_ants == 2 {
+        return (1,2);
+    }
+    let divisors = divisors::get_divisors(num_ants);
+    let len = divisors.len();
+    let k = len / 2;
+    if divisors.is_empty() {
+        // prime number
+        (1,num_ants)
+    } else if len % 2 == 1 {
+        // square number has uneven amount of divisors -> take middle
+        (divisors[k], divisors[k])
+    } else {
+        // any other number -> len is even -> k = len/2 will be first value in second half of divisors -> k-1 is corresponding factor
+        (divisors[k-1], divisors[k])
+    }
+}
 
+/// # Description
+/// - tries to split up a grid into n regions with the same number of cells
+/// - it will first try to split up the longer side leading to not always optimal as-square-as-possible splits
+/// 
+/// # Parameters
+/// - grid: side length of the grid in format (shorter,longer)
+/// - n: number of regions it should be split into
+/// 
+/// # Returns
+/// - Some((shorter_split, longer_split)) if splitting is possible
+/// - None else
+pub fn get_n_even_splits_of_grid(grid: (usize,usize), n: usize) -> Option<(usize,usize)> {
+    // divide up longer side
+    let longer_split = num_integer::gcd(grid.1, n);
+    // divide up shorter side with remaining number of splits 'n/longer_split'
+    let shorter_split = num_integer::gcd(grid.0, n/longer_split);
+    // check if split possible
+    if shorter_split*longer_split == n {Some((shorter_split, longer_split))} else {None}
+}
 
 pub fn update_pheromones_on_tour_cellular(tour: &Vec<usize>, pheromones: &mut UpperRowMatrix<f64>, evaporation: f64) {
     let evap = 1.0-evaporation;
@@ -49,12 +94,16 @@ pub fn cellular_aco(
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
 ) -> Result<(Vec<usize>, usize), String> {
-    if num_ants != 60 {return Err(format!("Any other amount of ants other than 60 is not supported for now. Got {}", num_ants))}
     if let Some(_) = use_early_stopping {return Err("early stopping is not supported in cellular for now.".to_string());}
 
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
-    let ant_grid_layout = (6,10); // temporary for now
+    let ant_grid_layout = find_grid_dim(num_ants); 
+    println!("{:?}", ant_grid_layout);
+    // shorter side comes first
+    if ant_grid_layout.0 < 3 {
+        return Err(format!("The specified number of ants ({}) resulted in grid dimensions of {:?}, which is a not allowed format since one side is smaller than 3 (neighborhoods don't make sense in such small cases)", num_ants, ant_grid_layout));
+    }
 
     let mut rng = thread_rng();
 

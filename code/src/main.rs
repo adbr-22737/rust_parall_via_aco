@@ -8,7 +8,7 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_aco, get_von_neumann_neighborhood_in_torodial_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_aco, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_torodial_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
@@ -572,22 +572,45 @@ fn print_help() {
 }
 
 fn test_main() {
-    // normal case
-    let nh = get_von_neumann_neighborhood_in_torodial_grid(1,1,10,6);
-    assert_eq!(nh[0], 7);
-    assert_eq!(nh[1], 1);
-    assert_eq!(nh[2], 8);
-    assert_eq!(nh[3], 13);
-    assert_eq!(nh[4], 6);
-    // edge case
-    let nh = get_von_neumann_neighborhood_in_torodial_grid(2,0,10,6);
-    assert_eq!(nh[0], 12);
-    assert_eq!(nh[1], 6);
-    assert_eq!(nh[2], 13);
-    assert_eq!(nh[3], 18);
-    assert_eq!(nh[4], 17);
+    for n in [1,2,4,6,10,16,20,24,25,60,120] {
+        let grid = find_grid_dim(n);
+        println!("{}: grid={:?}", n, grid);
+        for t in [1,2,3,4,5,6,8,16,24] {
+            let split = get_n_even_splits_of_grid(grid, t);
+            println!("{}, t={}: split={:?}", n, t, split);
+        }
+    }
 
-    tsplib_test1();
+    // let n = 17usize;
+    // let v = divisors::get_divisors(n);
+    // assert_eq!(v, vec![]);
+    // let n = 60usize;
+    // let v = divisors::get_divisors(n);
+    // assert_eq!(v, vec![2,3,4,5,6,10,12,15,20,30]);
+    // let n = 49usize;
+    // let v = divisors::get_divisors(n);
+    // assert_eq!(v, vec![7]);
+    // let n = 2usize;
+    // let v = divisors::get_divisors(n);
+    // assert_eq!(v, vec![2]);
+    // eprintln!("PASSED");
+
+    // // normal case
+    // let nh = get_von_neumann_neighborhood_in_torodial_grid(1,1,10,6);
+    // assert_eq!(nh[0], 7);
+    // assert_eq!(nh[1], 1);
+    // assert_eq!(nh[2], 8);
+    // assert_eq!(nh[3], 13);
+    // assert_eq!(nh[4], 6);
+    // // edge case
+    // let nh = get_von_neumann_neighborhood_in_torodial_grid(2,0,10,6);
+    // assert_eq!(nh[0], 12);
+    // assert_eq!(nh[1], 6);
+    // assert_eq!(nh[2], 13);
+    // assert_eq!(nh[3], 18);
+    // assert_eq!(nh[4], 17);
+
+    // tsplib_test1();
     // tsplib_converter_test1();
     // tsplib_all_valid_instances();
 
@@ -609,7 +632,7 @@ fn test_main() {
     // tmin *= tmax;
     // println!("{}", tmin);
 
-    test_seq_mmas_early_stopping();
+    // test_seq_mmas_early_stopping();
 }
 
 fn get_type_name_of<T>(_: &T) -> &'static str {
