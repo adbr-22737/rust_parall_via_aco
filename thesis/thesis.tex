@@ -1537,6 +1537,79 @@ if let Some((k, ref mut stop_channels)) = use_early_stopping {
 \subsection{Cellular Model}
 \label{subsec:implement_cellular}
 
+In contrast to the previous implementations, that used the sequential \gls{gls:mmas} algorithm as their basis, the cellular model is working differently, as explained in section \ref{subsubsec:detailed_cellular}.
+For a quick summary, it is based on \gls{gls:hcf}, which is using a different pheromone update rule (eq. \ref{eq:pheromone_update_cellular}) compared to \gls{gls:mmas} (eq. \ref{eq:pheromone_update_mmas}).
+Furthermore, fixed pheromone bounds of $0$ and $1$ are utilized opposed to variable ones, that update every time a new best solution is found.
+The more obvious difference is that in the cellular model every ant has its own pheromone matrix rather than one shared across all ants in the colony.
+And rather than updating the pheromone matrix with the best solution, each ant has a neighborhood and uses the best solution inside it for update.\\
+Because of the mentioned differences, the first step is to implement a sequential cellular model algorithm before any parallelization can be done.
+Since the ants are placed inside a toroidal grid, its dimensions first need to be determined from the given number of ants, $m$.
+For this I chose to find the as-square-as-possible grid, for that $rows \times cols = m$ is fulfilled.
+This is done by taking the two most median factors out of all divisors of $m$.
+When $m$ is prime using this approach the grid dimensions will be $(1,m)$ since there are no other factors.
+When $k^2 = m$ the grid dimensions are $(k,k)$, and as an example, when $m=60$ $(6,10)$ will be used.
+Furthermore, the Von-Neumann neighborhood will be utilized, as it was successfully used by \cite{bib:cellular_aco_for_gsp}.
+Therefore, each cell needs one neighbor on top, at the bottom, as well as left and right of it.
+Otherwise, each cell would have less than 4 neighbors, and in some cases, it would even account itself as its neighbor.
+For this reason, if any of the grid dimensions $(rows,cols)$ is smaller than 3, the cellular model will not be executed.
+So, the minimum number of ants for it is $9$.\\
+Instead of one global best solution, each ant will have its own best solution that it will update after each iteration, if it is able to find a better one.
+The main difference is then the pheromone update.
+The code is shown in listing \ref{lst:cellular_finish_iteration}.
+The pheromone matrix of each ant first gets evaporated.
+After that \texttt{get\_von\_neumann\_neighborhood\_in\_toroidal\_grid} returns the indices from all ants inside the current neighborhood, including the current ant itself, which are then used to find the best solution inside it.
+This \texttt{neighborhood\_best} is then utilized to update the relevant pheromone matrix.
+
+\begin{lstlisting}[caption={Pheromone update for the cellular model. Done after every iteration.}, label=lst:cellular_finish_iteration]
+pub fn cellular_finish_iteration(
+	pheromones: &mut Vec<UpperRowMatrix<f64>>, ant_grid_layout: (usize, usize), best_solutions: &Vec<(usize, Vec<usize>)>, evaporation: f64
+) {
+	for (ant, p) in pheromones.iter_mut().enumerate() {
+		p.mult_scalar(evaporation);
+		// find best solution in neighborhood
+		let (rows, cols) = ant_grid_layout;
+		let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(
+			ant / cols, ant % cols, rows, cols
+		).into_iter()
+			.map(|i| best_solutions.get(i).unwrap())
+			.reduce(|a,b| if a.0 < b.0 {a} else {b})
+			.unwrap();  
+		
+		update_pheromones_on_tour_cellular(neighborhood_best, p, evaporation);
+	}
+}
+\end{lstlisting}
+
+With the sequential implementation in place, experiments were conducted to determine the optimal number of ants required for the cellular model and to assess its performance against the sequential \gls{gls:mmas} algorithm.
+This is a topic worth looking into, as the cellular model employs one pheromone matrix per ant, which results in a significant memory requirement.
+Therefore, it would be advantageous if fewer ants were required to achieve an equivalent solution quality.
+The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-vs-mmas_time}.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_d198_cost.svg}
+		\caption{... cost of the best found solution ...}
+		\label{fig:cell-vs-mmas_cost}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_d198_time.svg}
+		\caption{... execution time in µs ...}
+		\label{fig:cell-vs-mmas_time}
+	\end{subfigure}
+	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding the ... with variable number of ants on \gls{gls:tsp} instance d198}
+\end{figure}
+
+As illustrated, the sequential cellular model is producing significantly better solutions for the same number of ants in comparison to the sequential \gls{gls:mmas} algorithm.
+Moreover, with an ever increasing number of ants, the solution quality improves while it converges for \gls{gls:mmas}.
+This can be seen in figure \ref{fig:cell-vs-mmas_cost}.
+Here, with $120$ and $198$ ants \gls{gls:mmas} was unable to find significantly better solutions.
+In contrast, the cellular model requires a considerably longer time to execute.
+The more interesting question is, which algorithm performs better for a given amount of time, or alternatively, which one executes faster for a given solution quality.
+In both cases the sequential cellular model is better because with $m=60$ ants the execution time is about $2/3$ of the time the sequential \gls{gls:mmas} algorithm needs with 120 ants, while the quality of the found solutions is almost the same.
+The cellular model finds even slightly better ones.
+But, fair enough, this comes at the cost of needing $m$ pheromone matrices instead of one.
+
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
 
