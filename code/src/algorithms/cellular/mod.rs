@@ -1,3 +1,6 @@
+pub mod cellular_std;
+
+
 use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
 
 use crate::data_structures::upper_row_matrix::UpperRowMatrix;
@@ -60,6 +63,31 @@ pub fn update_pheromones_on_tour_cellular(tour: &Vec<usize>, pheromones: &mut Up
     pheromones[[tour[tour.len()-1], tour[0]]] += evap;
 }
 
+/// # Returns
+/// Ok(((grid_rows, grids_cols), (row_splits, col_splits)))
+/// Err(e) if some parameter was in a not supported range, no grid could be found, or no split for the grid could be found 
+pub fn cellular_check_parameters(nthreads: usize, evaporation: f64, num_ants: usize) -> Result<((usize, usize), (usize, usize)), String> {
+    if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
+
+    let grid = find_grid_dim(num_ants); 
+    // println!("{:?}", ant_grid_layout);
+    // shorter side comes first
+    if grid.0 < 3 {
+        return Err(format!("The specified number of ants ({}) resulted in grid dimensions of {:?}, which is a not allowed format since one side is smaller than 3 (neighborhoods don't make sense in such small cases)", num_ants, grid));
+    }
+
+    let split = if nthreads < 2 {
+        (1usize,1usize)
+    } else {
+        let Some(s) = get_n_even_splits_of_grid(grid, nthreads) else {
+            return Err(format!("For the grid {:?} no split into {} equal regions could be found.", grid, nthreads));
+        };
+        s
+    };
+
+    Ok((grid, split))
+}
+
 /// performs cellular ant colony optimization using a von-neumann neighborhood
 /// 
 /// is based on Hyper cube framework
@@ -83,7 +111,6 @@ pub fn update_pheromones_on_tour_cellular(tour: &Vec<usize>, pheromones: &mut Up
 /// 
 /// # Recommended parameters (from paper)
 /// 1. beta=5, alpha=5, m=60, evaporation=0.9, schedule_use_only_iteration_best, p_best=0.05 (not quite tmin=tmax/2n), candidate lsits of length 20
-
 pub fn cellular_aco(
     num_iterations: usize,
     problem: &UpperRowMatrix<usize>, 
@@ -94,16 +121,7 @@ pub fn cellular_aco(
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
 ) -> Result<(Vec<usize>, usize), String> {
-    if let Some(_) = use_early_stopping {return Err("early stopping is not supported in cellular for now.".to_string());}
-
-    if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
-
-    let ant_grid_layout = find_grid_dim(num_ants); 
-    println!("{:?}", ant_grid_layout);
-    // shorter side comes first
-    if ant_grid_layout.0 < 3 {
-        return Err(format!("The specified number of ants ({}) resulted in grid dimensions of {:?}, which is a not allowed format since one side is smaller than 3 (neighborhoods don't make sense in such small cases)", num_ants, ant_grid_layout));
-    }
+    let (ant_grid_layout, _) = cellular_check_parameters(1,evaporation, num_ants)?;
 
     let mut rng = thread_rng();
 
@@ -118,10 +136,18 @@ pub fn cellular_aco(
 
     // declare global best
     let mut best_solutions = vec![(usize::MAX, Vec::with_capacity(n)); num_ants];
+    let mut iters_without_improvement = vec![0usize;num_ants];
 
     // start the iterations
-    for _ in 0..num_iterations {
-        cellular_iterate(&mut rng, &pheromones, &mut best_solutions, problem, &candidate_lists, alpha, beta)?;
+    for iteration in 0..num_iterations {
+        if let Some(k) = use_early_stopping {
+            if iters_without_improvement.iter().all(|m| *m >= k) {
+                eprintln!("Early stopping in iteration {}", iteration);
+                break;
+            }
+        }
+
+        cellular_iterate(&mut rng, &pheromones, &mut best_solutions, problem, &candidate_lists, alpha, beta, &mut iters_without_improvement)?;
 
         cellular_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions, evaporation);
     }
@@ -145,6 +171,7 @@ pub fn cellular_iterate(
     candidate_lists: &Vec<Vec<usize>>,
     alpha: f64,
     beta: f64,
+    iters_without_improvement: &mut Vec<usize>,
 ) -> Result<(), String> {
     let n = problem.dim();
 
@@ -215,6 +242,9 @@ pub fn cellular_iterate(
         if tour_cost < *best_cost {
             *best_cost = tour_cost;
             *best = tour;
+            iters_without_improvement[ant] = 0;
+        } else {
+            iters_without_improvement[ant] += 1;
         }
 
     }
@@ -251,7 +281,7 @@ fn add_one(row_or_col: usize, rows_or_cols: usize) -> usize {
 /// assert_eq!(nh[3], 18);
 /// assert_eq!(nh[4], 17);
 /// ```
-pub fn get_von_neumann_neighborhood_in_torodial_grid(
+pub fn get_von_neumann_neighborhood_in_toroidal_grid(
     row: usize,
     col: usize,
     rows: usize,
@@ -289,7 +319,7 @@ pub fn cellular_finish_iteration(
 
         // find best solution in neighborhood
         let (grid_rows, grid_cols) = ant_grid_layout;
-        let (_,neighborhood_best) = get_von_neumann_neighborhood_in_torodial_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
+        let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
             .map(|i| best_solutions.get(i).unwrap())
             .reduce(|a,b| if a.0 < b.0 {a} else {b})
             .unwrap();  // there will always be 5 elements in the iterator...

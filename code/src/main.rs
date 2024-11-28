@@ -8,7 +8,7 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_aco, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_torodial_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_aco, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 

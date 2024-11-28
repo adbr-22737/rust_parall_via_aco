@@ -1583,28 +1583,31 @@ pub fn cellular_finish_iteration(
 With the sequential implementation in place, experiments were conducted to determine the optimal number of ants required for the cellular model and to assess its performance against the sequential \gls{gls:mmas} algorithm.
 This is a topic worth looking into, as the cellular model employs one pheromone matrix per ant, which results in a significant memory requirement.
 Therefore, it would be advantageous if fewer ants were required to achieve an equivalent solution quality.
+Furthermore, the variant \textit{cellular} is using $\alpha = 1, \beta = 2$ while \textit{cellular-a-b-5} has the parameter setting $\alpha = \beta = 5$, which was proposed in \cite{bib:cellular_aco_for_gsp}.
 The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-vs-mmas_time}.
 
 \begin{figure}[h]
 	\centering
 	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_d198_cost.svg}
+		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_lin318_cost.svg}
 		\caption{... cost of the best found solution ...}
 		\label{fig:cell-vs-mmas_cost}
 	\end{subfigure}
 	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_d198_time.svg}
+		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_lin318_time.svg}
 		\caption{... execution time in µs ...}
 		\label{fig:cell-vs-mmas_time}
 	\end{subfigure}
-	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding the ... with variable number of ants on \gls{gls:tsp} instance d198}
+	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding the ... with variable number of ants on \gls{gls:tsp} instance lin318}
 \end{figure}
 
 As illustrated, the sequential cellular model is producing significantly better solutions for the same number of ants in comparison to the sequential \gls{gls:mmas} algorithm.
 Moreover, with an ever increasing number of ants, the solution quality improves while it converges for \gls{gls:mmas}.
 This can be seen in figure \ref{fig:cell-vs-mmas_cost}.
-Here, with $120$ and $198$ ants \gls{gls:mmas} was unable to find significantly better solutions.
-In contrast, the cellular model requires a considerably longer time to execute.
+Here, with $120$ and $318$ ants \gls{gls:mmas} was unable to find significantly better solutions.
+In contrast, the cellular model requires a considerably longer time to execute.\\
+With $\alpha = \beta = 5$ the cellular model is unable to find as good solutions as the one with $\alpha = 1$ and $\beta = 2$, but execution times are roughly the same.
+Therefore, $\alpha = 1, \beta = 2$ will be utilized from now on.\\
 The more interesting question is, which algorithm performs better for a given amount of time, or alternatively, which one executes faster for a given solution quality.
 In both cases the sequential cellular model is better because with $m=60$ ants the execution time is about $2/3$ of the time the sequential \gls{gls:mmas} algorithm needs with 120 ants, while the quality of the found solutions is almost the same.
 The cellular model finds even slightly better ones.
