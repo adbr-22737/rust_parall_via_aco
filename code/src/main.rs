@@ -8,7 +8,7 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_aco, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_rayon::cellular_aco_rayon, cellular_std::cellular_aco_std, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
@@ -273,9 +273,10 @@ fn main() {
                             times.push(SystemTime::now());
                             r
                         },
-                        ("cellular", _) => {
+                        ("cellular", "std") => {
                             times.push(SystemTime::now());
-                            let r = match cellular_aco(
+                            let r = match cellular_aco_std(
+                                nthreads,
                                 iterations,
                                 &problem,
                                 nants,
@@ -286,7 +287,26 @@ fn main() {
                                 early_stop
                             ) {
                                 Ok(r) => r,
-                                Err(e) => panic!("Error while executing cellular_aco: {}", e),
+                                Err(e) => panic!("Error while executing cellular_aco_std: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cellular", "rayon") => {
+                            times.push(SystemTime::now());
+                            let r = match cellular_aco_rayon(
+                                nthreads,
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cellular_aco_rayon: {}", e),
                             };
                             times.push(SystemTime::now());
                             r

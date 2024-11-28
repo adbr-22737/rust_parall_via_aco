@@ -40,7 +40,9 @@ pub fn cellular_aco_std(
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
 ) -> Result<(Vec<usize>, usize), String> {
-    if nthreads < 2 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
+    if nthreads < 1 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
+
+    return Err("cellular_std not implemented yet".to_string());
 
     let (ant_grid_layout, split) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
 

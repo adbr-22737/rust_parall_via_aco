@@ -1,5 +1,5 @@
 pub mod cellular_std;
-
+pub mod cellular_rayon;
 
 use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
 
