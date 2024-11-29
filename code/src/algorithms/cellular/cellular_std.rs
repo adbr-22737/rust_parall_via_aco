@@ -1,3 +1,5 @@
+use std::sync::{Arc, Barrier, RwLock};
+
 use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
 
 use crate::{algorithms::sequential_mmas::{compute_total, mmas_init_candidate_lists}, data_structures::upper_row_matrix::UpperRowMatrix};
@@ -42,38 +44,90 @@ pub fn cellular_aco_std(
 ) -> Result<(Vec<usize>, usize), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
-    return Err("cellular_std not implemented yet".to_string());
+    let ((rows,cols), (row_split, col_split)) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
 
-    let (ant_grid_layout, split) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
+    let rows_per_thread = rows / row_split;
+    let cols_per_thread = cols / col_split;
 
-    let mut rng = thread_rng();
-
-    let n = problem.dim();
-
-    // initalize with 0.5 as usual with hyper cube framework
-    // each ant has its own pheromones
-    let mut pheromones = vec![UpperRowMatrix::<f64>::init(0.5, n); num_ants];
-
-    let len_candidate_list = usize::min(len_candidate_list, n-1);
     let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
+    let ref_candidates = &candidate_lists;
 
-    // declare global best
-    let mut best_solutions = vec![(usize::MAX, Vec::with_capacity(n)); num_ants];
-
-    // start the iterations
-    for _ in 0..num_iterations {
-        cellular_iterate(&mut rng, &pheromones, &mut best_solutions, problem, &candidate_lists, alpha, beta)?;
-
-        cellular_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions, evaporation);
+    let barrier = Barrier::new(nthreads);
+    let ref_bar = &barrier;
+    
+    let cells_per_thread = rows_per_thread*cols_per_thread;
+    let mut best_solutions: Vec<RwLock<Vec<(Vec<usize>, usize)>>> = Vec::with_capacity(nthreads);
+    for _ in 0..nthreads {
+        best_solutions.push(RwLock::new(Vec::with_capacity(cells_per_thread)));
     }
+    let ref_solutions = &best_solutions;
 
-    // return global-best out of all ants
-    if let Some((c,b)) = best_solutions.into_iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
-        Ok((b, c))
-    } else {
-        Err("No best solution could be found. This should never happen...".to_string())
-    }
+    std::thread::scope(|scope| {
+        
 
+        let mut handles = Vec::with_capacity(nthreads);
+        let mut i = 0usize;
+        for _ in 0..row_split {
+            for _ in 0..col_split {
+                handles.push(scope.spawn(move || {
+                    cellular_std_thread_main(
+                        i,
+                        rows, 
+                        cols,
+                        row_split,
+                        col_split,
+                        ref_bar,
+                        ref_solutions,
+                        num_iterations,
+                        problem,
+                        ref_candidates,
+                        alpha,
+                        beta,
+                        evaporation,
+                        use_early_stopping,
+                    )
+                }));
+                i += 1;
+            }
+        }
+        // join handles and get best solution
+        if let Some(res) = handles.into_iter().filter_map(|h| match h.join() {
+            Ok(r) => r.ok(),
+            Err(_) => None,
+        })
+        .reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+            Ok(res)
+        } else {
+            Err("All threads produced errors.".to_string())
+        }
+    })
+}
+
+pub fn cellular_std_thread_main(
+    thread_idx: usize,
+    rows: usize,
+    cols: usize,
+    row_split: usize,
+    col_split: usize,
+    barrier: &Barrier,
+    best_solutions: &Vec<RwLock<Vec<(Vec<usize>, usize)>>>,
+    num_iterations: usize,
+    problem: &UpperRowMatrix<usize>, 
+    candidate_lists: &Vec<Vec<usize>>,
+    alpha: f64, 
+    beta: f64, 
+    evaporation: f64,
+    use_early_stopping: Option<usize>,
+) -> Result<(Vec<usize>, usize), String> {
+    // idea: 
+    // split best solutions into nthreads separate vectors 
+    // 1. variant: using an RwLock -> during iteration only the thread will need write access (-> threads don't block each other)
+    //                             -> during finish_iteration the threads only read (need only a reference) -> don't block each other
+    //                             -> needs Barrier for synchronization
+    // 2. variant: give each thread its corresponding one -> use message passing to send neighborhood best
+    //                             -> problem is, that a channel clones objects -> need extra memory and maybe slower becaus eof memcpy
+
+    Err("Not implemented".to_string())
 }
 
 
