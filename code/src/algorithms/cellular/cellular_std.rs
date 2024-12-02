@@ -63,7 +63,7 @@ pub fn cellular_aco_std(
     // >>>
     let mut best_solutions: Vec<RwLock<Vec<(usize, Vec<usize>)>>> = Vec::with_capacity(nthreads);
     for _ in 0..nthreads {
-        best_solutions.push(RwLock::new(Vec::with_capacity(cells_per_thread)));
+        best_solutions.push(RwLock::new(vec![(usize::MAX, Vec::with_capacity(problem.dim()));cells_per_thread]));
     }
     let ref_solutions = &best_solutions;
 
