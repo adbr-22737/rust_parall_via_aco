@@ -253,16 +253,18 @@ pub fn cellular_iterate(
 }
 
 #[inline]
-fn sub_one(row_or_col: usize, rows_or_cols: usize) -> usize {
-    if row_or_col > 0 {row_or_col - 1} else {rows_or_cols - 1}
+fn sub_one(row_or_col: usize, rows_or_cols: usize) -> (usize,bool) {
+    if row_or_col > 0 {(row_or_col - 1, false)} else {(rows_or_cols - 1, true)}
 }
 
 #[inline]
-fn add_one(row_or_col: usize, rows_or_cols: usize) -> usize {
-    (row_or_col+1) % rows_or_cols
+fn add_one(row_or_col: usize, rows_or_cols: usize) -> (usize,bool) {
+    if row_or_col < rows_or_cols - 1 {(row_or_col + 1, false)} else {(0, true)}
 }
 
 /// returns the von neumann neighborhood with cell indices of a cell in a torodial grid including the cell itself (the first element)
+/// 
+/// sequence: middle, left, bottom, right, top
 /// 
 /// # Example
 /// ```rust
@@ -289,10 +291,29 @@ pub fn get_von_neumann_neighborhood_in_toroidal_grid(
 ) -> [usize; 5] {
     [
         get(row, col, cols),
-        get(sub_one(row, rows), col, cols),
-        get(row, add_one(col, cols), cols),
-        get(add_one(row, rows), col, cols),
-        get(row, sub_one(col, cols), cols),
+        get(sub_one(row, rows).0, col, cols),
+        get(row, add_one(col, cols).0, cols),
+        get(add_one(row, rows).0, col, cols),
+        get(row, sub_one(col, cols).0, cols),
+    ]
+}
+
+pub fn get_von_neumann_neighborhood_in_toroidal_grid_with_wrap_around(
+    row: usize,
+    col: usize,
+    rows: usize,
+    cols:usize
+) -> [(usize, bool); 5] {
+    let rm1 = sub_one(row, rows);
+    let cp1 = add_one(col, cols);
+    let rp1 = add_one(row, rows);
+    let cm1 = sub_one(col, cols);
+    [
+        (get(row, col, cols), false),
+        (get(rm1.0, col, cols), rm1.1),
+        (get(row, cp1.0, cols), cp1.1),
+        (get(rp1.0, col, cols), rp1.1),
+        (get(row, cm1.0, cols), cm1.1),
     ]
 }
 

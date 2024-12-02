@@ -1,10 +1,10 @@
-use std::sync::{Arc, Barrier, RwLock};
+use std::sync::{atomic::{self, AtomicBool}, Barrier, RwLock};
 
-use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
+use rand::thread_rng;
 
-use crate::{algorithms::sequential_mmas::{compute_total, mmas_init_candidate_lists}, data_structures::upper_row_matrix::UpperRowMatrix};
+use crate::{algorithms::sequential_mmas::mmas_init_candidate_lists, data_structures::upper_row_matrix::UpperRowMatrix};
 
-use super::{cellular_aco, cellular_check_parameters, get_von_neumann_neighborhood_in_toroidal_grid, update_pheromones_on_tour_cellular};
+use super::{cellular_aco, cellular_check_parameters, cellular_iterate, get_von_neumann_neighborhood_in_toroidal_grid, get_von_neumann_neighborhood_in_toroidal_grid_with_wrap_around, update_pheromones_on_tour_cellular};
 
 
 
@@ -56,15 +56,25 @@ pub fn cellular_aco_std(
     let ref_bar = &barrier;
     
     let cells_per_thread = rows_per_thread*cols_per_thread;
-    let mut best_solutions: Vec<RwLock<Vec<(Vec<usize>, usize)>>> = Vec::with_capacity(nthreads);
+    // Vec<     each thread gets its own mini matrix
+    //   RwLock<    locking the whole mini matrix of each thread
+    //      Vec<        one best solution per cell in mini matrix
+    //          (Vec<usize>, usize)     best solution (vector of city indices) and its cost
+    // >>>
+    let mut best_solutions: Vec<RwLock<Vec<(usize, Vec<usize>)>>> = Vec::with_capacity(nthreads);
     for _ in 0..nthreads {
         best_solutions.push(RwLock::new(Vec::with_capacity(cells_per_thread)));
     }
     let ref_solutions = &best_solutions;
 
+    let should_stop = AtomicBool::new(true);
+    let use_early_stopping = if let Some(k) = use_early_stopping {
+        Some((k, &should_stop))
+    } else {
+        None
+    };
+ 
     std::thread::scope(|scope| {
-        
-
         let mut handles = Vec::with_capacity(nthreads);
         let mut i = 0usize;
         for _ in 0..row_split {
@@ -110,14 +120,14 @@ pub fn cellular_std_thread_main(
     row_split: usize,
     col_split: usize,
     barrier: &Barrier,
-    best_solutions: &Vec<RwLock<Vec<(Vec<usize>, usize)>>>,
+    best_solutions: &Vec<RwLock<Vec<(usize, Vec<usize>)>>>,
     num_iterations: usize,
     problem: &UpperRowMatrix<usize>, 
     candidate_lists: &Vec<Vec<usize>>,
     alpha: f64, 
     beta: f64, 
     evaporation: f64,
-    use_early_stopping: Option<usize>,
+    use_early_stopping: Option<(usize, &AtomicBool)>,
 ) -> Result<(Vec<usize>, usize), String> {
     // idea: 
     // split best solutions into nthreads separate vectors 
@@ -127,115 +137,90 @@ pub fn cellular_std_thread_main(
     // 2. variant: give each thread its corresponding one -> use message passing to send neighborhood best
     //                             -> problem is, that a channel clones objects -> need extra memory and maybe slower becaus eof memcpy
 
-    Err("Not implemented".to_string())
-}
+    // CHOOSE variant 1.
 
+    let nthreads = row_split * col_split;
+    if thread_idx >= nthreads {return Err(format!("The thread index ({}) is >= the number of threads ({})", thread_idx, nthreads));}
 
-#[inline]
-pub fn cellular_iterate(
-    rng: &mut ThreadRng,
-    pheromones: &Vec<UpperRowMatrix<f64>>,
-    best_solutions: &mut Vec<(usize, Vec<usize>)>,
-    problem: &UpperRowMatrix<usize>,
-    candidate_lists: &Vec<Vec<usize>>,
-    alpha: f64,
-    beta: f64,
-) -> Result<(), String> {
+    let (rows_per_thread, cols_per_thread) = (rows / row_split, cols / col_split);
+    let cells_per_thread = rows_per_thread * cols_per_thread;
+    let (thread_row, thread_col) = (thread_idx / col_split, thread_idx % col_split);
+
+    let mut rng = thread_rng();
     let n = problem.dim();
 
-    // for each ant
-    for (ant, p) in pheromones.iter().enumerate() {
-        // place in random start node
-        let node = rng.gen_range(0..n);
+    let mut iters_without_improvement = vec![0usize; cells_per_thread];
+    let mut pheromones = vec![UpperRowMatrix::<f64>::init(0.5, n); cells_per_thread];
 
-        // wander around until all nodes visited (dim-times)
-        // track travelled distance (tour length) and the tour
-        let mut tour: Vec<usize> = vec![node];
-        tour.reserve_exact(n);
-        let mut tour_cost = 0usize;
-        let mut visited = (0..n).map(|i| i == node).collect::<Vec<bool>>();
+    // figure out neighbor threads
+    let thread_neighborhood = get_von_neumann_neighborhood_in_toroidal_grid(thread_row, thread_col, row_split, col_split);
 
-        // original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
-        for i in 0..(n-1) {
-            let current_node = tour[i];
-            let new_node = if candidate_lists[current_node].iter()    
-                .all(|neighbor| visited[*neighbor]) 
-            {
-                // special case: if all from candidate list are done -> choose deterministically the one with highest prob
-                // reserve index 0 for NOT_FOUND -> subtract -1 at the end
-                let mut max_j = 0usize;
-                let mut max_prob = 0f64;
-                // denom not necessary because it's the same for all and we only care about the maximum
-                for j in 0..n {
-                    // current node also already visited
-                    if visited[j] {continue;}
+    for iteration in 0..num_iterations {
+        if let Some((k, should_stop)) = use_early_stopping {
+            // current value && new should stop as one atomic operation
+            should_stop.fetch_and(iters_without_improvement.iter().all(|m| *m >= k), atomic::Ordering::Relaxed);
+            // wait for all threads to have done this
+            barrier.wait();
+            // check if stopping ok
+            if should_stop.load(atomic::Ordering::Relaxed) {
+                eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                break
+            } 
+            // to ensure that all have loaded the value before the next iteration
+            barrier.wait();
+            // reset to true for next time (only one thread needs to do this)
+            if thread_idx == 0 {
+                should_stop.store(true, atomic::Ordering::Relaxed);
+            }
+        }
 
-                    let new_prob = compute_total(p[[current_node, j]], problem[[current_node, j]], alpha, beta);
-                    if new_prob > max_prob {
-                        max_prob = new_prob;
-                        // add 1 because 0 is reserved for NOT_FOUND
-                        max_j = j+1;
-                    }
-                }
-                if max_j == 0 {
-                    return Err(format!("Couldn't find a next node outside the already visited nodes in the candidate list that wasn't visited. node={}, nth_visited_node={}, current_node={}", node, i, current_node));
+        // get write access to thread local best solutions -> no 2 threads will access this at the same time
+        if let Ok(mut read_thread_best) = best_solutions[thread_idx].write() {
+            cellular_iterate(&mut rng, &pheromones, read_thread_best.as_mut(), problem, candidate_lists, alpha, beta, &mut iters_without_improvement)?;
+        } else {
+            return Err("Error when reading the pheromone matrices guarded by RwLock".to_string());
+        };
+
+        // need to wait for all threads to have updated best solutions before exchange -> don't poison locks
+        // barrier.wait();
+        // not needed as rwlock.read / write will block until it is possible
+
+        // exchange a.k.a. finsih iteration
+        for (ant, p) in pheromones.iter_mut().enumerate() {
+            // evaporate
+            p.mult_scalar(evaporation);
+    
+            // find best solution in neighborhood
+            let (idx,best_thread_neighborhood) = get_von_neumann_neighborhood_in_toroidal_grid_with_wrap_around(
+                ant / cols_per_thread, 
+                ant % cols_per_thread, 
+                rows_per_thread, 
+                cols_per_thread
+            ).into_iter()
+                // to get neighboring threads when we are on a boundary
+                .zip(thread_neighborhood)
+                // get read access to potentially neighboring threads
+                .map(|((cell_idx,wrapped), neighboring_thread)| if wrapped {
+                    (cell_idx, best_solutions[neighboring_thread].read().unwrap())
                 } else {
-                    // subtract minus one because 0 is reserved for NOT_FOUND
-                    max_j - 1
-                }
-            } else {
-                // actually, only calculate the numerator because choose weighted handles it
-                let probs = candidate_lists[current_node].iter()    
-                    .filter_map(|neighbor| if visited[*neighbor] {None} else {
-                        Some((*neighbor, compute_total(p[[current_node, *neighbor]], problem[[current_node, *neighbor]], alpha, beta)))
-                    })
-                    .collect::<Vec<(usize, f64)>>();
-                // choose randomly
-                let next_node = match probs.choose_weighted(rng, |(_, prob)| *prob) {
-                    Ok((node, _)) => node, 
-                    Err(e) => {return Err(format!("Error while choosing randomly the next node: {}, probs={:?}", e, probs));}
-                };
-                *next_node
-            };
-            // update the tour
-            tour_cost += problem[[current_node, new_node]];
-            tour.push(new_node);
-            visited[new_node] = true;
+                    (cell_idx, best_solutions[thread_idx].read().unwrap())
+                })
+                // reduce based on minimal cost
+                .reduce(|(ai,a),(bi,b)| if a.get(ai).unwrap().0 < b.get(bi).unwrap().0 {(ai,a)} else {(bi,b)})
+                .unwrap();  // there will always be 5 elements in the iterator...
+    
+            // cellular model always uses global best, but best one from every neighborhood
+            // what really is returned is the matrix of the best thread and the index inside it
+            let (_, nb) = &best_thread_neighborhood[idx];
+            update_pheromones_on_tour_cellular(nb, p, evaporation);
         }
-        // add the cost for returning to the start node
-        tour_cost += problem[[tour[n-1], tour[0]]];
-
-        // check if found tour is better than global best of this ant
-        let (best_cost, best) = best_solutions.get_mut(ant).unwrap();
-        if tour_cost < *best_cost {
-            *best_cost = tour_cost;
-            *best = tour;
-        }
-
+        
     }
-
-    Ok(())
-}
-
-#[inline]
-pub fn cellular_finish_iteration(
-    pheromones: &mut Vec<UpperRowMatrix<f64>>,
-    ant_grid_layout: (usize, usize),
-    best_solutions: &Vec<(usize, Vec<usize>)>,
-    evaporation: f64,
- ) {
-    for (ant, p) in pheromones.iter_mut().enumerate() {
-        // evaporate
-        p.mult_scalar(evaporation);
-
-        // find best solution in neighborhood
-        let (grid_rows, grid_cols) = ant_grid_layout;
-        let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
-            .map(|i| best_solutions.get(i).unwrap())
-            .reduce(|a,b| if a.0 < b.0 {a} else {b})
-            .unwrap();  // there will always be 5 elements in the iterator...
-
-        // cellular model always uses global best, but best one from every neighborhood
-        update_pheromones_on_tour_cellular(neighborhood_best, p, evaporation);
+    
+    // find best solution inside 
+    if let Some(thread_best) = best_solutions[thread_idx].read().unwrap().iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
+        Ok((thread_best.1.clone(), thread_best.0))
+    } else {
+        Err(format!("No ant in thread {} produced a solution.", thread_idx))
     }
 }
