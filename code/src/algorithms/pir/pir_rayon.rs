@@ -60,6 +60,8 @@ pub fn pir_rayon_mmas(
 
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
+    if nthreads < 1 {return seq_mmas(num_iterations, problem, num_ants, alpha, beta, get_schedule_from_idx(schedule_idx), evaporation, len_candidate_list, None, use_early_stopping);}
+
     // limit to specified number of threads
     if let Err(e) = rayon::ThreadPoolBuilder::new().num_threads(nthreads).build_global() {
         return Err(format!("Building a rayon thread pool with {} threads failed: {}", nthreads, e.to_string()));
