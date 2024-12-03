@@ -8,7 +8,7 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_rayon::cellular_aco_rayon, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_rayon::cellular_aco_rayon, cellular_ssp::cellular_aco_ssp, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
@@ -325,7 +325,26 @@ fn main() {
                                 early_stop
                             ) {
                                 Ok(r) => r,
-                                Err(e) => panic!("Error while executing cellular_aco_rayon: {}", e),
+                                Err(e) => panic!("Error while executing cellular_aco_tokio: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cellular", "ssp") => {
+                            times.push(SystemTime::now());
+                            let r = match cellular_aco_ssp(
+                                nthreads,
+                                iterations,
+                                problem,
+                                nants,
+                                alpha,
+                                beta,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cellular_aco_ssp: {}", e),
                             };
                             times.push(SystemTime::now());
                             r

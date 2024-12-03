@@ -42,7 +42,8 @@ pub fn cellular_aco_rayon(
 ) -> Result<(Vec<usize>, usize), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
-    let (ant_grid_layout, _) = cellular_check_parameters(1,evaporation, num_ants)?;
+    // nthreads=1 for check_parameters because all ants are used and split between the threads dynamically (thread pool)
+    let (ant_grid_layout, _) = cellular_check_parameters(1, evaporation, num_ants)?;
 
     // limit to specified number of threads
     if let Err(e) = rayon::ThreadPoolBuilder::new().num_threads(nthreads).build_global() {
