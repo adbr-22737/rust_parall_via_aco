@@ -214,7 +214,9 @@ pub fn cellular_std_thread_main(
             let (_, nb) = &best_thread_neighborhood[idx];
             update_pheromones_on_tour_cellular(nb, p, evaporation);
         }
-        
+
+        // wait for all to have done this -> get deadlocks sometimes if not done
+        barrier.wait();        
     }
     
     // find best solution inside 
