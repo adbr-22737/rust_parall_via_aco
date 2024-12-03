@@ -1,0 +1,29 @@
+Cellular model
+==============
+
+sequential
+----------
+- made a plan and then it was quite easy to implement
+- maybe 3 h together with the plan
+
+rayon
+-----
+- copied the sequential code and used par_iter (possible with rayon because it si using a thread pool)
+-> really nice with references
+- really easy because I didn't need to split the grid across the threads
+- about 2 h
+
+std
+---
+- with experience from rayon -> quite good and structured
+- needed to split grid across threads -> needed to think about this a lot -> using barrier to separate steps and RwLock to manage access to every threads mini-matrix
+- got some problems with deadlocks because barriers not used at first
+- about 4 h
+- way better scaling behaviour than rayon
+
+tokio
+-----
+- copied the code from std
+- adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<_> and a bit of rewriting because of async
+- maximum 30 min, but just because of work done in std
+

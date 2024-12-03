@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in island pir
+for m in cellular
 do
 
 cd ${m}/summary
