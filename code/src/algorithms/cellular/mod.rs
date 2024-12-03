@@ -58,6 +58,7 @@ pub fn get_n_even_splits_of_grid(grid: (usize,usize), n: usize) -> Option<(usize
 }
 
 pub fn update_pheromones_on_tour_cellular(tour: &Vec<usize>, pheromones: &mut UpperRowMatrix<f64>, evaporation: f64) {
+    eprintln!("{:?}", tour);
     let evap = 1.0-evaporation;
     for i in 0..(tour.len()-1) {
         pheromones[[tour[i], tour[i+1]]] += evap/* * 1.0 */;

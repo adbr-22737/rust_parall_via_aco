@@ -100,12 +100,16 @@ pub fn cellular_aco_ssp(
             }
         }
 
-        // wait for finish
-        iterate_pipeline.end_and_wait();
+        // // wait for finish
+        // iterate_pipeline.end_and_wait();
+
+        eprintln!("{}", iteration);
 
         // sequential finsih iteration
         cellular_ssp_finish_iteration(&pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
     }
+
+    iterate_pipeline.end_and_wait();
 
     // return global-best out of all ants
     if let Some(mutex) = best_solutions_improvement.into_iter()
@@ -212,19 +216,25 @@ pub fn cellular_ssp_finish_iteration(
     best_solutions_improvement: &Vec<Arc<RwLock<((usize, Vec<usize>), usize)>>>,
     evaporation: f64,
  ) {
-    for (ant, mutex) in pheromones.iter().enumerate() {
-        let mut p = mutex.write().unwrap();
-        // evaporate
-        p.mult_scalar(evaporation);
+    // eprintln!("{:?}", pheromones[0].read().unwrap());
 
+    for (ant, mutex) in pheromones.iter().enumerate() {
+        // evaporate
+        {
+            mutex.write().unwrap().mult_scalar(evaporation);
+        }
         // find best solution in neighborhood
         let (grid_rows, grid_cols) = ant_grid_layout;
-        let tmp = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
+        let best = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols)
+            .into_iter()
             .map(|i| best_solutions_improvement.get(i).unwrap())
             .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b})
             .unwrap();  // there will always be 5 elements in the iterator...
 
         // cellular model always uses global best, but best one from every neighborhood
-        update_pheromones_on_tour_cellular(&tmp.read().unwrap().0.1, &mut p, evaporation);
+        {
+            let mut p = mutex.write().unwrap();
+            update_pheromones_on_tour_cellular(&best.read().unwrap().0.1, &mut p, evaporation);
+        }
     }
 }
