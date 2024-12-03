@@ -182,8 +182,8 @@ pub fn cellular_std_thread_main(
         };
 
         // need to wait for all threads to have updated best solutions before exchange -> don't poison locks
-        // barrier.wait();
-        // not needed as rwlock.read / write will block until it is possible
+        barrier.wait();
+        // needed because otherwise one thread might be faster -> threads are in different iterations
 
         // exchange a.k.a. finsih iteration
         for (ant, p) in pheromones.iter_mut().enumerate() {
