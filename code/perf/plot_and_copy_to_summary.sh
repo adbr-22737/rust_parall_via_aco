@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in cellular
+for m in pir
 do
 
 cd $m
@@ -18,13 +18,13 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in rayon std
+for a in rayon std tokio scoped ssp
 do
 
 cd $a
 
 python3 ../../../../visuals/visualize_callbacks.py plot-stats-parall --more_threads_more_colonies=${MTMC} bench*csv 
-eog *svg
+#eog *svg
 
 cp parall-summary*csv ../../summary/${i}/${m}-data_${a}_parcio-epyc4_${i}.csv
 
