@@ -1,11 +1,213 @@
-use std::sync::{Arc, RwLock};
+use std::sync::{atomic::{self, AtomicBool}, Arc, Barrier, RwLock};
 
 use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
 use rust_spp::*;
 
 use crate::{algorithms::sequential_mmas::{compute_total, mmas_init_candidate_lists}, data_structures::upper_row_matrix::UpperRowMatrix};
 
-use super::{cellular_aco, cellular_check_parameters, get_von_neumann_neighborhood_in_toroidal_grid, update_pheromones_on_tour_cellular};
+use super::{cellular_aco, cellular_check_parameters, cellular_iterate, get_von_neumann_neighborhood_in_toroidal_grid, get_von_neumann_neighborhood_in_toroidal_grid_with_wrap_around, update_pheromones_on_tour_cellular};
+
+
+/// performs cellular ant colony optimization using a von-neumann neighborhood, implemented with rust-ssp
+/// 
+/// is based on Hyper cube framework
+/// 
+/// no re-initialization
+/// 
+/// no local search (for now)
+/// 
+/// # Input
+/// - _num_iterations_: number of iterations when to stop
+/// - _problem_: the problem (distance matrix) of a symmetric TSP
+/// - _num_ants_: number of ants used to tackle the problem
+/// - _alpha_: control influence of pheromone
+/// - _beta_: control influence of heuristic (local problem information e.g. distances)
+/// - _evaporation_: controls how much pheromone gets evaporated (=1 means no evaporation, =0 means all gets evaporated) -> needs to be in range \[0,1\] otherwise an Err is returned
+/// - _len_candidate_list_: the length of the candidate list (closest neighbors per node that are considered during evaporation) -> is at most dim-1
+/// 
+/// # Result
+/// - Ok(_): the global best found roundtrip as node indices 
+/// - Err(_): if some errors occure 
+/// 
+/// # Recommended parameters (from paper)
+/// 1. beta=5, alpha=5, m=60, evaporation=0.9, schedule_use_only_iteration_best, p_best=0.05 (not quite tmin=tmax/2n), candidate lsits of length 20
+pub fn cellular_aco_ssp_splitup(
+    nthreads: usize,
+    num_iterations: usize,
+    problem: UpperRowMatrix<usize>, 
+    num_ants: usize,
+    alpha: f64, 
+    beta: f64, 
+    evaporation: f64,
+    len_candidate_list: usize,
+    use_early_stopping: Option<usize>,
+) -> Result<(Vec<usize>, usize), String> {
+    if nthreads < 1 {return cellular_aco(num_iterations, &problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
+
+    // nthreads = 1 because we don't split the grid among the threads into equal regions
+    let ((rows, cols), (row_split, col_split)) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
+    let (rows_per_thread, cols_per_thread) = (rows / row_split, cols / col_split);
+    let cells_per_thread = rows_per_thread*cols_per_thread; // equivalent to num_ants / nthreads
+
+    let n = problem.dim();
+
+     // =========== IDEA =============
+    // in each iteration
+    // each ant has to...
+    // 1. find a solution and update its global best & iters_without_improvement if better  -  INDEPENDENT, WRITE (global best and iters_...), READ (PHEROMONES)
+    // 2. wait for all other ants / at least neighbors to have done this                    -  needs some kind of barrier / vector with iteration number in it
+    // 3. pull best solutions from neighbors                                                -  READ ACCESS TO OTHER PHEROMONES
+    // 4. figure out best one and update pheromones                                         -  INDEPENDENT, WRITE (PHEROMONES)
+    //
+    // -> making this in a pipeline is hard because of the waiting for other ants...
+    // -> solution could be to just take what we have & check that we at least have a solution (important for first iteration)
+    //
+    // THIS IS USED HERE: 
+    //   alternatively, a pipeline in which each thread has its own mini-matrix could be done...
+    // ==============================
+
+    // --- INITIALIZATION ---
+
+    let len_candidate_list = usize::min(len_candidate_list, n-1);
+    let candidate_lists = mmas_init_candidate_lists(&problem, len_candidate_list);
+
+    let arc_problem_candidates = Arc::new((problem, candidate_lists));
+
+    let pheromones = vec![vec![UpperRowMatrix::init(0.5f64, n); cells_per_thread]; nthreads];
+    // wrap pheromones inside locks because sometimes write access is needed
+    // each mini-matrix is locked seperately to allow for threads to do things independently -> nthreads locks
+    let lock_pheromones = Arc::new(pheromones.into_iter().map(|x| RwLock::new(x)).collect::<Vec<_>>());
+
+    let best_solutions = vec![vec![(usize::MAX, Vec::<usize>::with_capacity(n)); cells_per_thread]; nthreads];
+    let lock_bests = Arc::new(best_solutions.into_iter().map(|x| RwLock::new(x)).collect::<Vec<_>>());
+
+    let barrier = Barrier::new(nthreads);
+    let arc_barrier = Arc::new(barrier);
+    
+    let should_stop = AtomicBool::new(true);
+    let arc_should_stop = Arc::new(should_stop);
+
+    // -----------------------
+
+    // --- setting up pipeline ---
+
+    let pipeline = pipeline!(
+        parallel!(move |x: (
+            usize, 
+            Arc<(UpperRowMatrix<usize>, Vec<Vec<usize>>)>, 
+            Arc<Vec<RwLock<Vec<UpperRowMatrix<f64>>>>>, 
+            Arc<Vec<RwLock<Vec<(usize, Vec<usize>)>>>>,
+            Arc<Barrier>,
+            Arc<AtomicBool>,
+        )| {
+            let (thread_idx, problem_candidates, all_pheromones, all_bests, barrier, should_stop) = x;
+            let problem = &problem_candidates.0;
+            let candidates = &problem_candidates.1;
+
+            // keep track of ants in own mini-matrix
+            let mut iters_without_improvement = vec![0usize; cells_per_thread];
+            let mut rng = thread_rng();
+            let thread_neighborhood = get_von_neumann_neighborhood_in_toroidal_grid(thread_idx / col_split, thread_idx % col_split, row_split, col_split);
+
+            for iteration in 0..num_iterations {
+                // check for early stopping
+                if let Some(k) = use_early_stopping {
+                    should_stop.fetch_and(iters_without_improvement.iter().all(|x| *x >= k), atomic::Ordering::Relaxed);
+                    barrier.wait();
+                    if should_stop.load(atomic::Ordering::Relaxed) {
+                        eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                        break
+                    } 
+                    barrier.wait();
+                    if thread_idx == 0 {
+                        should_stop.store(true, atomic::Ordering::Relaxed);
+                    }
+                }
+
+                // for each ant: construct solution & check if better
+                if let Err(e) = cellular_iterate(
+                    &mut rng, 
+                    all_pheromones[thread_idx].read().unwrap().as_ref(), 
+                    all_bests[thread_idx].write().unwrap().as_mut(), 
+                    problem, 
+                    candidates, 
+                    alpha, 
+                    beta, 
+                    &mut iters_without_improvement
+                ) {
+                    return Some(Err(e));
+                }
+
+                // wait for other threads
+                barrier.wait();
+
+                // for each ant: gather best solutions in neighborhood & update pheromones
+                for (ant, p) in all_pheromones[thread_idx].write().unwrap().iter_mut().enumerate() {
+                    // evaporate
+                    p.mult_scalar(evaporation);
+            
+                    // find best solution in neighborhood
+                    let (matrix_idx,best_thread_matrix) = get_von_neumann_neighborhood_in_toroidal_grid_with_wrap_around(
+                        ant / cols_per_thread, 
+                        ant % cols_per_thread, 
+                        rows_per_thread, 
+                        cols_per_thread
+                    ).into_iter()
+                        // to get neighboring threads when we are on a boundary
+                        .zip(thread_neighborhood)
+                        // get read access to potentially neighboring threads
+                        .map(|((cell_idx,wrapped), neighboring_thread)| if wrapped {
+                            (cell_idx, all_bests[neighboring_thread].read().unwrap())
+                        } else {
+                            (cell_idx, all_bests[thread_idx].read().unwrap())
+                        })
+                        // reduce based on minimal cost
+                        .reduce(|(ai,a),(bi,b)| if a.get(ai).unwrap().0 < b.get(bi).unwrap().0 {(ai,a)} else {(bi,b)})
+                        .unwrap();  // there will always be 5 elements in the iterator...
+            
+                    // cellular model always uses global best, but best one from every neighborhood
+                    // what really is returned is the matrix of the best thread and the index inside it
+                    let (_, nb) = &best_thread_matrix[matrix_idx];
+                    update_pheromones_on_tour_cellular(nb, p, evaporation);
+                }
+            }
+
+            // find best solution in threads mini-matrix and return it
+            {
+                let guard = all_bests[thread_idx].read().unwrap();
+                if let Some(thread_best) = guard.iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
+                    Some(Ok((thread_best.1.clone(), thread_best.0)))
+                } else {
+                    Some(Err(format!("{}: Reducing of best solutions failed", thread_idx)))
+                }
+            }
+        }, nthreads as i32),
+        collect!()
+    );
+
+    // ---------------------------
+
+    // --- POSTING STUFF TO PIPELINE ---
+    for thread_idx in 0..nthreads {
+        if let Err(e) = pipeline.post((thread_idx, arc_problem_candidates.clone(), lock_pheromones.clone(), lock_bests.clone(), arc_barrier.clone(), arc_should_stop.clone())) {
+            return Err(format!("Posting to pipeline failed: {:?}", e));
+        }
+    } 
+    // ---------------------------------
+
+    // --- COLLECTING BEST SOLUTION FROM EACH THREAD ---
+    let results = pipeline.collect();
+    if let Some(Err(e)) = results.iter().filter(|x| x.is_err()).reduce(|a,_| a) {
+        Err(format!("Error in pipeline occured: {}", e))
+    }
+    else {
+        match results.into_iter().filter_map(|x| x.ok()).reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+            Some(r) => Ok(r),
+            None => Err("For an unexpected reason the iterator containing the results of all threads was empty.".to_string())
+        }
+    }
+    // -------------------------------------------------
+}
 
 
 /// performs cellular ant colony optimization using a von-neumann neighborhood, implemented with rust-ssp
@@ -59,13 +261,7 @@ pub fn cellular_aco_ssp(
     //
     // -> making this in a pipeline is hard because of the waiting for other ants...
     // -> solution could be to just take what we have & check that we at least have a solution (important for first iteration)
-    //
-    // otherwise, a pipeline in which each thread has its own mini-matrix could be done...
     // ==============================
-
-
-
-    // ========= OLD - a bit like the idea but wíthout waiting ===========
 
     // initalize with 0.5 as usual with hyper cube framework
     // each ant has its own pheromones

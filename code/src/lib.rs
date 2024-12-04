@@ -4,7 +4,7 @@ pub mod tsplib_test;
 
 pub mod default_parameters {
     pub const SUPPORTED_PAR_ALGORITHMS: [&str;3] = ["pir", "island", "cellular"];
-    pub const SUPPORTED_PAR_LIBRARIES: [&str; 6] = ["std", "scoped", "ssp", "rayon", "tokio", "tokio-std"];
+    pub const SUPPORTED_PAR_LIBRARIES: [&str; 7] = ["std", "scoped", "ssp", "ssp-split", "rayon", "tokio", "tokio-std"];
 
     pub const DEF_ITER: usize = 1000;
     pub const DEF_ALPHA: f64 = 1.0;
