@@ -170,6 +170,9 @@ pub fn cellular_aco_ssp_splitup(
                     let (_, nb) = &best_thread_matrix[matrix_idx];
                     update_pheromones_on_tour_cellular(nb, p, evaporation);
                 }
+
+                // wait for all to have done this -> deadlocks otherwise
+                barrier.wait();
             }
 
             // find best solution in threads mini-matrix and return it
