@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in tokio
+for a in ssp
 do
 
 cd $a
