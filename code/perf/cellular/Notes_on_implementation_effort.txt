@@ -27,3 +27,20 @@ tokio
 - adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<_> and a bit of rewriting because of async
 - maximum 30 min, but just because of work done in std
 
+ssp
+---
+- idea was to have a pipeline that is activated every iteration
+-> could probably be tweaked to have a real pipeline effect (when some get in second iteration while others are still in first) -> only in first iteration for solution construction needs to be waited...
+-> but was not done here...
+- more iteresting and performs well on my machine, but really bad on the cluster especially for low amount of threads...
+- took about 2,5 h or 3 h to get right
+- error messages still really bad, only knew what I had to do because of a bit experience with it
+- no seg faults
+
+ssp-split
+---------
+- essentially like std
+- about 1h and still got the error with the second barrier why I needed to redo the experiments for this
+-> therefore, again more the framework for how to spawn threads
+- no seg faults this time
+
