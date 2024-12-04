@@ -44,9 +44,28 @@ pub fn cellular_aco_ssp(
 ) -> Result<(Vec<usize>, usize), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, &problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
-    let (ant_grid_layout, _) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
+    // nthreads = 1 because we don't split the grid among the threads into equal regions
+    let (ant_grid_layout, _) = cellular_check_parameters(1, evaporation, num_ants)?;
 
     let n = problem.dim();
+
+     // =========== IDEA =============
+    // in each iteration
+    // each ant has to...
+    // 1. find a solution and update its global best & iters_without_improvement if better  -  INDEPENDENT, WRITE (global best and iters_...), READ (PHEROMONES)
+    // 2. wait for all other ants / at least neighbors to have done this                    -  needs some kind of barrier / vector with iteration number in it
+    // 3. pull best solutions from neighbors                                                -  READ ACCESS TO OTHER PHEROMONES
+    // 4. figure out best one and update pheromones                                         -  INDEPENDENT, WRITE (PHEROMONES)
+    //
+    // -> making this in a pipeline is hard because of the waiting for other ants...
+    // -> solution could be to just take what we have & check that we at least have a solution (important for first iteration)
+    //
+    // otherwise, a pipeline in which each thread has its own mini-matrix could be done...
+    // ==============================
+
+
+
+    // ========= OLD - a bit like the idea but wíthout waiting ===========
 
     // initalize with 0.5 as usual with hyper cube framework
     // each ant has its own pheromones
@@ -61,13 +80,15 @@ pub fn cellular_aco_ssp(
         .map(|x| Arc::new(RwLock::new(x)))
         .collect::<Vec<_>>();
 
+    let iteration_done = Arc::new(RwLock::new(vec![0usize;num_ants]));
+
     // PIPELINE SETUP
-    let mut iterate_pipeline = pipeline!(
-        parallel!(move |x: (Arc<(UpperRowMatrix<usize>, Vec<Vec<usize>>)>, Arc<RwLock<UpperRowMatrix<f64>>>, Arc<RwLock<((usize, Vec<usize>), usize)>>)| {
-            let (arc, pheromones, mutex) = x;
+    let iterate_pipeline = pipeline!(
+        parallel!(move |x: (usize, Arc<RwLock<Vec<usize>>>, (Arc<(UpperRowMatrix<usize>, Vec<Vec<usize>>)>, Arc<RwLock<UpperRowMatrix<f64>>>, Arc<RwLock<((usize, Vec<usize>), usize)>>))| {
+            let (ant_idx, iter_done, (arc, pheromones, mutex)) = x;
             let (ref mut best_solutions, ref mut iters_without_improvement) = *mutex.write().unwrap();
             let p = pheromones.read().unwrap();
-            Some(cellular_ssp_iterate_one_ant(
+            let r = cellular_ssp_iterate_one_ant(
                 &mut thread_rng(), 
                 &p,
                 best_solutions,
@@ -76,7 +97,9 @@ pub fn cellular_aco_ssp(
                 alpha,
                 beta,
                 iters_without_improvement
-            ))
+            );
+            iter_done.write().unwrap()[ant_idx] += 1;
+            r.err()
         }, nthreads as i32),
         collect!()
     );
@@ -94,22 +117,26 @@ pub fn cellular_aco_ssp(
         }
 
         // parallel iterate
-        for (muts, pheromone) in best_solutions_improvement.iter().zip(pheromones.iter()) {
-            if let Err(e) = iterate_pipeline.post((arc_problem_candidates.clone(), pheromone.clone(), muts.clone())) {
+        for (ant_idx, (muts, pheromone)) in best_solutions_improvement.iter().zip(pheromones.iter()).enumerate() {
+            if let Err(e) = iterate_pipeline.post((ant_idx, iteration_done.clone(), (arc_problem_candidates.clone(), pheromone.clone(), muts.clone()))) {
                 return Err(format!("Error in iteration {} when posting to pipeline: {:?}", iteration, e));
             }
         }
 
-        // // wait for finish
-        // iterate_pipeline.end_and_wait();
+        // check that all ants have finished the iteration
+        // -> wait as long as any value in this vector is not high enough
+        while iteration_done.read().unwrap().iter().any(|i| *i <= iteration) {}
 
-        eprintln!("{}", iteration);
+        // eprint!("\r{}", iteration);
 
         // sequential finsih iteration
         cellular_ssp_finish_iteration(&pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
     }
+    // eprint!("\r");
 
-    iterate_pipeline.end_and_wait();
+    if let Some(err) = iterate_pipeline.collect().into_iter().reduce(|a,_| a) {
+        return Err(format!("An error occured in the pipeline: {}", err));
+    }
 
     // return global-best out of all ants
     if let Some(mutex) = best_solutions_improvement.into_iter()
@@ -215,9 +242,7 @@ pub fn cellular_ssp_finish_iteration(
     ant_grid_layout: (usize, usize),
     best_solutions_improvement: &Vec<Arc<RwLock<((usize, Vec<usize>), usize)>>>,
     evaporation: f64,
- ) {
-    // eprintln!("{:?}", pheromones[0].read().unwrap());
-
+) {
     for (ant, mutex) in pheromones.iter().enumerate() {
         // evaporate
         {
