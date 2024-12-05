@@ -1,0 +1,44 @@
+#!/bin/bash
+
+#SBATCH --job-name=cellular_rayon
+#SBATCH --output=exp_cellular_rayon.out
+#SBATCH --error=exp_cellular_rayon.err
+#SBATCH --nodes=1
+#SBATCH --exclusive
+#SBATCH --partition=parcio 
+#SBATCH --constraint=epyc4
+
+
+srun hostname
+srun nproc
+
+METHOD=cellular
+
+# first try: always using 60 ants
+for INSTANCE in eil51 kroA100 d198 lin318 
+do
+
+for ALGO in rayon
+do
+
+mkdir -p measurements/${METHOD}/${INSTANCE}/${ALGO}
+
+for t in 0 1 2 3 4 5 6 10 12 15 20 24
+do
+# because srun option --cpus-per-task needs value > 0
+if [ $t == 0 ]; then
+CPUS_PER_TASK=1
+else 
+CPUS_PER_TASK=$t
+fi
+
+for k in 0 1 2 3 4 5 6 7 8 9
+do
+srun --ntasks=1 --cpus-per-task=${CPUS_PER_TASK} --threads-per-core=1 ./rust_parall_via_aco -n 60 -p $METHOD $ALGO $t ../../TSPLIB/supported_tsp/${INSTANCE}.tsp > measurements/${METHOD}/${INSTANCE}/${ALGO}/${METHOD}_${ALGO}_par-${t}_${INSTANCE}_${k}.csv
+done
+done
+
+done
+
+done
+
