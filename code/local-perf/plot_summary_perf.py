@@ -9,6 +9,8 @@ def main():
         return
 
     df = pd.read_csv(sys.argv[1])
+    
+    dashes = [(5,0), (5,5), (5,2,10,2), (6,2,1,2), (3,3), (2,1,5,1)]
 
     for instance in df['instance'].unique():
         if not os.path.exists(instance):
@@ -25,9 +27,9 @@ def main():
                 plt.ylabel(name)
                 plt.title(f"{name} for {algo} on {instance}")
 
-                for lib in df2['lib'].unique():
+                for i,lib in enumerate(df2['lib'].unique()):
                     df3 = df2[df2['lib'] == lib]
-                    plt.errorbar(df3['nthreads'], df3['v-mean'], df3['v-std'], label=lib)
+                    plt.errorbar(df3['nthreads'], df3['v-mean'], df3['v-std'], label=lib, dashes=dashes[i % len(dashes)])
 
                 plt.legend()
                 plt.savefig(f"{instance}/summary_perf_{instance}_{algo}_{name}.svg")

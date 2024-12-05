@@ -72,7 +72,7 @@ def main():
     
     grouped = concat.groupby(['instance', 'algo', 'lib', 'nthreads', 'name']).agg({"value": ['mean','std','min','max'],"extra-value": ['mean','std','min','max']}).reset_index()
     grouped.columns = ['instance','algo','lib','nthreads','name','v-mean','v-std','v-min','v-max','e-mean','e-std','e-min','e-max']
-    grouped.sort_values('nthreads', inplace=True)
+    grouped.sort_values(['lib','nthreads'], inplace=True)
 
     task_clock = grouped[grouped['name'] == 'task-clock:u']
     task_clock.to_csv('summary_perf/summary_perf_task-clock.csv', index=False)
