@@ -1540,24 +1540,24 @@ if let Some((k, ref mut stop_channels)) = use_early_stopping {
 In contrast to the previous implementations, that used the sequential \gls{gls:mmas} algorithm as their basis, the cellular model is working differently, as explained in section \ref{subsubsec:detailed_cellular}.
 For a quick summary, it is based on \gls{gls:hcf}, which is using a different pheromone update rule (eq. \ref{eq:pheromone_update_cellular}) compared to \gls{gls:mmas} (eq. \ref{eq:pheromone_update_mmas}).
 Furthermore, fixed pheromone bounds of $0$ and $1$ are utilized opposed to variable ones, that update every time a new best solution is found.
-The more obvious difference is that in the cellular model every ant has its own pheromone matrix rather than one shared across all ants in the colony.
-And rather than updating the pheromone matrix with the best solution, each ant has a neighborhood and uses the best solution inside it for update.\\
+The most impactful difference is that in the cellular model every ant has its own pheromone matrix rather than one that is shared across all ants in the colony.
+And instead of updating the pheromone matrix with the best solution, each ant has a neighborhood and uses the best solution within it for the update.\\
 Because of the mentioned differences, the first step is to implement a sequential cellular model algorithm before any parallelization can be done.
 Since the ants are placed inside a toroidal grid, its dimensions first need to be determined from the given number of ants, $m$.
-For this I chose to find the as-square-as-possible grid, for that $rows \times cols = m$ is fulfilled.
+For this finding the as-square-as-possible grid was chosen.
+The equation $rows \times cols = m$ must be fulfilled.
 This is done by taking the two most median factors out of all divisors of $m$.
 When $m$ is prime using this approach the grid dimensions will be $(1,m)$ since there are no other factors.
-When $k^2 = m$ the grid dimensions are $(k,k)$, and as an example, when $m=60$ $(6,10)$ will be used.
+When $k^2 = m$ the grid dimensions are $(k,k)$, and as an example, when $m=60$, $(6,10)$ will be used.
 Furthermore, the Von-Neumann neighborhood will be utilized, as it was successfully used by \cite{bib:cellular_aco_for_gsp}.
 Therefore, each cell needs one neighbor on top, at the bottom, as well as left and right of it.
 Otherwise, each cell would have less than 4 neighbors, and in some cases, it would even account itself as its neighbor.
 For this reason, if any of the grid dimensions $(rows,cols)$ is smaller than 3, the cellular model will not be executed.
 So, the minimum number of ants for it is $9$.\\
 Instead of one global best solution, each ant will have its own best solution that it will update after each iteration, if it is able to find a better one.
-The main difference is then the pheromone update.
-The code is shown in listing \ref{lst:cellular_finish_iteration}.
-The pheromone matrix of each ant first gets evaporated.
-After that \texttt{get\_von\_neumann\_neighborhood\_in\_toroidal\_grid} returns the indices from all ants inside the current neighborhood, including the current ant itself, which are then used to find the best solution inside it.
+The main difference to \gls{gls:mmas} lies in the pheromone update, for which the code is shown in listing \ref{lst:cellular_finish_iteration}.
+After performing evaporation,  \texttt{get\_von\_neumann\_neighborhood\_in\_toroidal\_grid} is called and returns the indices from all ants inside the current neighborhood, including the current ant itself.
+Those indices are then used to fetch all best solutions within the neighborhood and to find the best of them.
 This \texttt{neighborhood\_best} is then utilized to update the relevant pheromone matrix.
 
 \begin{lstlisting}[caption={Pheromone update for the cellular model. Done after every iteration.}, label=lst:cellular_finish_iteration]
@@ -1605,13 +1605,51 @@ As illustrated, the sequential cellular model is producing significantly better 
 Moreover, with an ever increasing number of ants, the solution quality improves while it converges for \gls{gls:mmas}.
 This can be seen in figure \ref{fig:cell-vs-mmas_cost}.
 Here, with $120$ and $318$ ants \gls{gls:mmas} was unable to find significantly better solutions.
-In contrast, the cellular model requires a considerably longer time to execute.\\
+In contrast, the cellular model requires a considerably longer time to execute, which is probably due to not all pheromone matrices fitting inside the cache and therefore needing to load way more data from memory.\\
 With $\alpha = \beta = 5$ the cellular model is unable to find as good solutions as the one with $\alpha = 1$ and $\beta = 2$, but execution times are roughly the same.
 Therefore, $\alpha = 1, \beta = 2$ will be utilized from now on.\\
 The more interesting question is, which algorithm performs better for a given amount of time, or alternatively, which one executes faster for a given solution quality.
 In both cases the sequential cellular model is better because with $m=60$ ants the execution time is about $2/3$ of the time the sequential \gls{gls:mmas} algorithm needs with 120 ants, while the quality of the found solutions is almost the same.
 The cellular model finds even slightly better ones.
 But, fair enough, this comes at the cost of needing $m$ pheromone matrices instead of one.
+
+In the following paragraphs, the parallel implementations will be presented.\\
+First, \textbf{Rayon} was utilized, as I wanted to try to change all loops and iterators into parallel iterators with \texttt{.par\_iter()}, since this seemed to be the easiest way of parallelizing.
+For that to work, the concrete access patterns needed to be analyzed, because while plain references can safely be shared across threads, mutable ones can only have one owner.
+The solution is to iterate over all potentially mutable structures, since elements of an iterator can be handled concurrently.
+Therefore, it is ensured that only one thread is using a specific mutable reference at a time.
+For instance, the vector storing the best solutions and the pheromone matrices are affected by this.\\
+Coming to the aforementioned access patterns.
+The base structure of the cellular algorithm in each iteration is to (1) check for early stopping, (2) let all ants construct solutions, which they can do independently, and to (3) gather the best solutions within each neighborhood and update the pheromone matrices.
+The code for this is shown below in listing \ref{lst:cellular_aco_base}.\\
+In the case of \textit{Rayon} the parallelization is happening inside the functions for constructing and exchanging solutions.
+This is possible since \textit{Rayon} is using a thread pool, which means that no threads need to be spawned.
+Instead, they can just execute some computational workload when they have to, without creating an overhead.
+Therefore, a program can have only some parallel sections.
+And even entering those sections each iteration again, should not create a significant slow down.\\
+With this in mind, step (1) can be done sequentially making any communication for early stopping obsolete.
+For step (2), constructing the solutions, everything is static except for the best solutions, that need to be updated if a better solution is found. 
+If a better solution is found, a counter used for early stopping needs to be reset, and otherwise it needs to be incremented.
+Therefore, \texttt{pheromones\_improvement} and \texttt{best\_solutions} are passed as mutable references.
+Inside \texttt{cellular\_rayon\_iterate} those two are zipped together, to get one parallel iterator over \texttt{((\&pheromones, \&mut iters\_without\_improvement), (\&mut best\_cost, \&mut best\_tour))}.
+Each element like this contains the relevant data for one ant.
+So, for ant $k$ this is the $k$-th pheromone matrix, the $k$-th counter since when the best solution last updated, and the best found solution by ant $k$ alongside with the cost for it.
+The reason for this grouping, especially why the pheromones and improvement counters are together, lies in step (3).
+Here, 
+
+\begin{lstlisting}[label=lst:cellular_aco_base, caption={Base structure for the cellular \gls{gls:aco} algorithm}]
+for iteration in 0..num_iterations {
+	if let Some(k) = use_early_stopping {
+		if pheromones_improvement.iter()
+			.all(|(_,m)| *m >= k) {break;}
+	}
+	// construct solutions
+	cellular_rayon_iterate(&mut pheromones_improvement, &mut best_solutions, problem, &candidate_lists, alpha, beta)?;
+	// gather best in neighborhood & update pheromones
+	cellular_rayon_finish_iteration(&mut pheromones_improvement, ant_grid_layout, &best_solutions, evaporation);
+}
+\end{lstlisting}
+
 
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
@@ -1718,7 +1756,7 @@ master slave
 \section{Usability}
 \label{sec:eval_usability}
 
-for PIR
+for \textbf{PIR}
 
 - idea straightforward for all
 
@@ -1763,7 +1801,7 @@ tokio\\
 - performance seems to be okay in first tests 
 
 
-for island
+for \textbf{island}
 
 island\_std\_mmas\_ring
 \\- relatively straightforward 
@@ -1807,6 +1845,46 @@ island\_tokio\_mmas\_ring
 ==> std::thread::scope and rayon make the most fun, because no Arc is needed
 
 ==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...
+
+
+for \textbf{cellular}
+
+sequential
+\\- made a plan and then it was quite easy to implement
+\\- maybe 3 h together with the plan
+
+rayon
+\\- copied the sequential code and used par\_iter (possible with rayon because it si using a thread pool)
+-> really nice with references
+\\- really easy because I didn't need to split the grid across the threads
+\\- about 1.5 h
+
+std
+\\- with experience from rayon -> quite good and structured
+\\- needed to split grid across threads -> needed to think about this a lot -> using barrier to separate steps and RwLock to manage access to every threads mini-matrix
+\\- got some problems with deadlocks because barriers not used at first
+\\- about 4 h
+\\- way better scaling behaviour than rayon
+
+tokio
+\\- copied the code from std
+\\- adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<\_> and a bit of rewriting because of async
+\\- maximum 30 min, but just because of work done in std
+
+ssp
+\\- idea was to have a pipeline that is activated every iteration
+-> could probably be tweaked to have a real pipeline effect (when some get in second iteration while others are still in first) -> only in first iteration for solution construction needs to be waited...
+-> but was not done here...
+\\- more iteresting and performs well on my machine, but really bad on the cluster especially for low amount of threads...
+\\- took about 2,5 h or 3 h to get right
+\\- error messages still really bad, only knew what I had to do because of a bit experience with it
+\\- no seg faults
+
+ssp-split
+\\- essentially like std
+\\- about 1h and still got the error with the second barrier why I needed to redo the experiments for this
+-> therefore, again more the framework for how to spawn threads
+\\- no seg faults this time
 
 
 \chapter{Conclusion}
