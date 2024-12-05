@@ -1626,29 +1626,32 @@ In the case of \textit{Rayon} the parallelization is happening inside the functi
 This is possible since \textit{Rayon} is using a thread pool, which means that no threads need to be spawned.
 Instead, they can just execute some computational workload when they have to, without creating an overhead.
 Therefore, a program can have only some parallel sections.
-And even entering those sections each iteration again, should not create a significant slow down.\\
-With this in mind, step (1) can be done sequentially making any communication for early stopping obsolete.
-For step (2), constructing the solutions, everything is static except for the best solutions, that need to be updated if a better solution is found. 
-If a better solution is found, a counter used for early stopping needs to be reset, and otherwise it needs to be incremented.
-Therefore, \texttt{pheromones\_improvement} and \texttt{best\_solutions} are passed as mutable references.
-Inside \texttt{cellular\_rayon\_iterate} those two are zipped together, to get one parallel iterator over \texttt{((\&pheromones, \&mut iters\_without\_improvement), (\&mut best\_cost, \&mut best\_tour))}.
-Each element like this contains the relevant data for one ant.
-So, for ant $k$ this is the $k$-th pheromone matrix, the $k$-th counter since when the best solution last updated, and the best found solution by ant $k$ alongside with the cost for it.
-The reason for this grouping, especially why the pheromones and improvement counters are together, lies in step (3).
-Here, 
-
+And even entering those sections each iteration again, should not create a significant slow down.
 \begin{lstlisting}[label=lst:cellular_aco_base, caption={Base structure for the cellular \gls{gls:aco} algorithm}]
-for iteration in 0..num_iterations {
-	if let Some(k) = use_early_stopping {
-		if pheromones_improvement.iter()
-			.all(|(_,m)| *m >= k) {break;}
+	for iteration in 0..num_iterations {
+		if let Some(k) = use_early_stopping {
+			if best_solutions_improvement.iter()
+				.all(|(_,_,m)| *m >= k) {break;}
+		}
+		// construct solutions
+		cellular_rayon_iterate(&pheromones, &mut best_solutions_improvement, problem, &candidate_lists, alpha, beta)?;
+		// gather best in neighborhood & update pheromones
+		cellular_rayon_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
 	}
-	// construct solutions
-	cellular_rayon_iterate(&mut pheromones_improvement, &mut best_solutions, problem, &candidate_lists, alpha, beta)?;
-	// gather best in neighborhood & update pheromones
-	cellular_rayon_finish_iteration(&mut pheromones_improvement, ant_grid_layout, &best_solutions, evaporation);
-}
 \end{lstlisting}
+With this in mind, step (1) can be done sequentially making any communication for early stopping obsolete.
+For step (2), constructing the solutions, everything is static except for the best solutions together with their costs, that need to be updated if a better solution is found. 
+If a better solution is found, a counter used for early stopping needs to be reset, and otherwise it needs to be incremented.
+For the aforementioned reason regarding ownership of mutable references, indexing into the mutable vectors cannot be used.
+Instead we need to iterate over them.
+Since the best solutions as well as the improvement counter need to be mutable at the same time, they are grouped in one data structure.
+This makes it possible to write the following code inside \texttt{cellular\_rayon\_iterate}:
+\begin{lstlisting}
+best_solutions_improvement.par_iter_mut().enumerate()
+.map(|(ant_idx, (best_cost, best_tour, iters_without_improvement))| {/*construct solution*/})
+\end{lstlisting} 
+Coming to step (3), where the pheromone matrices need to be updated.
+Each ant can do this concurrently, making it analogously possible to use \texttt{pheromones.par\_iter\_mut()}.
 
 
 \subsection{Coarse-grain Master-Slave}

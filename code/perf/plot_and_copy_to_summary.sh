@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in ssp-split
+for a in rayon
 do
 
 cd $a

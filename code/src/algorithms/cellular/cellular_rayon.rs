@@ -54,32 +54,29 @@ pub fn cellular_aco_rayon(
 
     // initalize with 0.5 as usual with hyper cube framework
     // each ant has its own pheromones
-    let mut pheromones_improvement = vec![(
-        UpperRowMatrix::<f64>::init(0.5, n), 
-        0usize
-    ); num_ants];
+    let mut pheromones = vec![UpperRowMatrix::<f64>::init(0.5, n); num_ants];
 
     let len_candidate_list = usize::min(len_candidate_list, n-1);
     let candidate_lists = mmas_init_candidate_lists(problem, len_candidate_list);
 
-    let mut best_solutions = vec![(usize::MAX, Vec::with_capacity(n)); num_ants];
+    let mut best_solutions_improvement = vec![(usize::MAX, Vec::with_capacity(n), 0usize); num_ants];
 
     // start the iterations
     for iteration in 0..num_iterations {
         if let Some(k) = use_early_stopping {
-            if pheromones_improvement.iter().all(|(_,m)| *m >= k) {
+            if best_solutions_improvement.iter().all(|(_,_,m)| *m >= k) {
                 eprintln!("Early stopping in iteration {}", iteration);
                 break;
             }
         }
 
-        cellular_rayon_iterate(&mut pheromones_improvement, &mut best_solutions, problem, &candidate_lists, alpha, beta)?;
+        cellular_rayon_iterate(&pheromones, &mut best_solutions_improvement, problem, &candidate_lists, alpha, beta)?;
 
-        cellular_rayon_finish_iteration(&mut pheromones_improvement, ant_grid_layout, &best_solutions, evaporation);
+        cellular_rayon_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
     }
 
     // return global-best out of all ants
-    if let Some((c,b)) = best_solutions.into_iter()
+    if let Some((c,b, _)) = best_solutions_improvement.into_iter()
         .reduce(|a,b| if a.0 < b.0 {a} else {b}) 
     {
         Ok((b, c))
@@ -92,8 +89,8 @@ pub fn cellular_aco_rayon(
 
 #[inline]
 pub fn cellular_rayon_iterate(
-    pheromones_improvement: &mut Vec<(UpperRowMatrix<f64>, usize)>,
-    best_solutions: &mut Vec<(usize, Vec<usize>)>,
+    pheromones: &Vec<UpperRowMatrix<f64>>,
+    best_solutions_improvement: &mut Vec<(usize, Vec<usize>, usize)>,
     problem: &UpperRowMatrix<usize>,
     candidate_lists: &Vec<Vec<usize>>,
     alpha: f64,
@@ -102,12 +99,13 @@ pub fn cellular_rayon_iterate(
     let n = problem.dim();
 
     // for each ant
-    if let Some(Some(err_message)) = pheromones_improvement.par_iter_mut()
-    .zip(best_solutions.par_iter_mut())
-    .map(|(
-        (ref p, iters_without_improvement), 
-        (best_cost, best),
+    if let Some(Some(err_message)) = best_solutions_improvement.par_iter_mut()
+    .enumerate()
+    .map(|(ant_idx, 
+        (best_cost, best, iters_without_improvement),
     )| {
+        let p = &pheromones[ant_idx];
+
         let mut rng = thread_rng();
 
         // place in random start node
@@ -191,19 +189,19 @@ pub fn cellular_rayon_iterate(
 
 #[inline]
 pub fn cellular_rayon_finish_iteration(
-    pheromones_improvement: &mut Vec<(UpperRowMatrix<f64>, usize)>,
+    pheromones: &mut Vec<UpperRowMatrix<f64>>,
     ant_grid_layout: (usize, usize),
-    best_solutions: &Vec<(usize, Vec<usize>)>,
+    best_solutions_improvement: &Vec<(usize, Vec<usize>, usize)>,
     evaporation: f64,
  ) {
-    pheromones_improvement.par_iter_mut().enumerate().map(|(ant, (p,_))| {
+    pheromones.par_iter_mut().enumerate().map(|(ant, p)| {
         // evaporate
         p.mult_scalar(evaporation);
 
         // find best solution in neighborhood
         let (grid_rows, grid_cols) = ant_grid_layout;
-        let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
-            .map(|i| best_solutions.get(i).unwrap())
+        let (_,neighborhood_best,_) = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols).into_iter()
+            .map(|i| &best_solutions_improvement[i])
             .reduce(|a,b| if a.0 < b.0 {a} else {b})
             .unwrap();  // there will always be 5 elements in the iterator...
 
