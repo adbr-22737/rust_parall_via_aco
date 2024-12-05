@@ -155,6 +155,8 @@
 
 \newacronym{gls:tsp}{$TSP$}{Travelling Salesman Problem}
 
+\newacronym{gls:gcd}{$gcd$}{greatest common divisor}
+
 % ====================================
 
 \usepackage[inkscapeformat=png]{svg}
@@ -1641,8 +1643,8 @@ And even entering those sections each iteration again, should not create a signi
 \end{lstlisting}
 With this in mind, step (1) can be done sequentially making any communication for early stopping obsolete.
 For step (2), constructing the solutions, everything is static except for the best solutions together with their costs, that need to be updated if a better solution is found. 
-If a better solution is found, a counter used for early stopping needs to be reset, and otherwise it needs to be incremented.
-For the aforementioned reason regarding ownership of mutable references, indexing into the mutable vectors cannot be used.
+In that case, the counter used for early stopping needs to be reset, too, and otherwise it needs to be incremented.
+For the aforementioned reason regarding ownership of mutable references, indexing into the mutable vectors cannot be done.
 Instead we need to iterate over them.
 Since the best solutions as well as the improvement counter need to be mutable at the same time, they are grouped in one data structure.
 This makes it possible to write the following code inside \texttt{cellular\_rayon\_iterate}:
@@ -1652,6 +1654,29 @@ best_solutions_improvement.par_iter_mut().enumerate()
 \end{lstlisting} 
 Coming to step (3), where the pheromone matrices need to be updated.
 Each ant can do this concurrently, making it analogously possible to use \texttt{pheromones.par\_iter\_mut()}.
+Here, the best solutions and the counter do not need to change.
+Therefore, a reference is sufficient, making it possible to access the values inside the \texttt{best\_solutions\_improvement} vector from any amount of threads at the same time.
+
+With a good idea of when threads can work concurrently and at what times communication is needed, the implementation with the \textbf{standard library} could be approached.
+In contrast to the implementation using \textit{Rayon}, the standard library does not offer a thread pool.
+Therefore, threads need to be spawned separately and cannot just process any ant.
+This results in the necessity to split the grid of $m$ ants into multiple equal regions, where each one is assigned to one of the $n$ thread.
+The idea on how to do this, is shown in figure \ref{fig:base_concept_cellular_split} with an example of $m=72$ ants and $n=6$ threads.
+The first step is to find a grid for those $m$ ants, like discussed a few paragraphs before.
+In this example the as-square-as-possible grid has $8$ rows and $9$ columns.
+In the second step the \gls{gls:gcd} between $cols$ and $n$ is taken as the number of column splits, for instance the \gls{gls:gcd} of $cols=9$ and $n=6$ is $3$.
+Since each horizontal split splits every vertical one, $row\_split \times col\_split = n$.
+Therefore, to determine the number of row splits, the \gls{gls:gcd} of $n / col\_splits$ and $rows$ is calculated, which gives in our example a result of $row\_split=2$.
+Because this cannot be done for any sized grid and any number of threads, it needs to be checked, if the product of the splits is equal to the number of threads $n$.
+This is also the reason why using $m=60$ ants is advantageous:
+Because $60$ has a lot of divisors, namely 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, and 60, the cellular model can be run with those amounts of threads, which is considerably more as for other choices of $m$.
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.5\textwidth]{Base_concept_cellular_split.svg}
+	\caption{Basic concept for splitting the grid of ants in the cellular \gls{gls:aco} algorithm into equal regions, each one assigned to a thread, represented by different colors. The dark gray plus represents an example Von-Neumann neighborhood, where data needs to be accessible across different threads.}
+	\label{fig:base_concept_cellular_split}
+\end{figure}
 
 
 \subsection{Coarse-grain Master-Slave}
