@@ -1681,7 +1681,7 @@ Because $60$ has a lot of divisors, namely 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30,
 Now that the grid is split across the threads, the exchange strategy can be outlined.
 As was explained in the previous paragraph, the only information that gets exchanged between the ants is the best solution.
 Since only references to those are needed and because for sending data via channels the data needs to be cloned, shared memory is essential.
-Before, references were used in the exchange step, which is not possible here, because at some point during solution construction, the vector containing the best solutions needs to be writable.
+With \textit{Rayon}, references were used in the exchange step, which is not possible here, because at some point during solution construction, the vector containing the best solutions needs to be writable.
 For the mentioned reasons, \texttt{\&Vec$<$RwLock$<$Vec$<$(usize, Vec$<$usize$>$)$>>>$} will be given to each thread spawned inside a \texttt{std::thread::scope}.
 The structure of this variable comes from splitting the grid across the threads: 
 Each one gets its own best-solutions-vector which is guarded by a \texttt{RwLock} to allow multiple threads to read the data simultaneously in the exchange step.
@@ -1690,12 +1690,73 @@ Comparing to the example in figure \ref{fig:base_concept_cellular_split}, each o
 Now the question might arise, what is about the pheromone matrices, since they need to be mutable as well at some point.
 While this is correct, they do not need to be shared across all threads.
 Rather, each thread can store the matrices of its ants itself.\\
-With multiple threads, early stopping now needs communication again, for which I used the approach with an \texttt{AtomicBool} and a barrier, presented in \ref{subsec:implement_island}.\\
+With multiple threads, early stopping now needs communication again, for which I used the approach with an \texttt{AtomicBool} and a barrier, as presented in \ref{subsec:implement_island}.\\
 The last thing to consider is to distinguish between the single steps in each iteration.
 This is essential, as mutable access is gained via \texttt{best\_solutions[thread\_idx].write()} during solution construction, which blocks all threads that want to read the data at the same time, or vise versa.
 This happens when some threads start to pull the best solutions from their neighbors, when others are still constructing.
 Therefore, after step (2), constructing solutions, and after step (3), exchanging best solutions, a barrier is needed, to ensure that all threads are done processing these steps. 
 
+Since \textbf{Tokio} aims to offer quite similar features as the standard library, code written for it can easily be exchanged to use asynchronous structures and functions.
+And this is exactly what was done.
+The logic is the same as for the standard library, but \texttt{std::sync::Barrier} is exchanged with the asynchronous \texttt{tokio::sync::Barrier} and analogously the RwLock.
+Furthermore, \textit{Tokio} does not offer a scope to spawn threads.
+Therefore, instead of using references to pass all shared variables to the threads spawned with \texttt{tokio::spawn}, \texttt{Arc$<$\_$>$} is used instead.
+This is then executed with the asynchronous runtime which is using $n$ asynchronous worker threads.
+
+The last two implementations utilized \textbf{rust-ssp}.
+In the first variant I tried to find a pipeline pattern in the steps that are done each iteration, because I wanted to use this library in a more interesting way than just to essentially spawn threads.
+What I ended up doing is to just parallelize the solution construction.
+There are two reasons for this decision.
+First, \textit{rust-ssp} is not using a thread pool, rather each thread is dedicated to a specific stage.
+Therefore, if $n$ threads should be used and if both construction and exchange would be parallelized, only $n/2$ threads could be used by each one of those stages.
+Second, with this iteration based pipeline, the grid does not need to be split across threads, where each one is processing $m/n$ ants and where they synchronize at the end.
+Rather, each ant is processed in the parallel construction stage.
+And before the exchange of the best solutions can take place, waiting for all ants, to have constructed a solution, is necessary.
+This cannot be done with a pipeline, which assumes that it can start processing an element in the next stage right when it is available.
+Therefore, the exchange will be done sequentially, the construction stage can use all $n$ threads, and after posting to the pipeline the main thread is continuously checking if all ants have been processed.
+The rough code is shown in listing \ref{lst:cellular_ssp}.
+The while-loop in line 25 checks for all ants to have incremented their iteration counter, and if at least one is not done yet, this is blocking the proceeding to the solution exchange.
+Since the main thread is executing the while-loop, threads in the parallel stage should not be disturbed much.
+
+\begin{lstlisting}[caption={Setup of a pipeline for parallelizing the solution construction in each iteration and base structure for iterating}, label=lst:cellular_ssp]
+// === PIPELINE SETUP ===
+let iterate_pipeline = pipeline!(
+	parallel!(move |x: /*types of all shared variables*/| {
+		let (ant_idx, iter_done, (arc, pheromones, mutex)) = x;
+		let (ref mut best_sols,ref mut iters_without_improvement)=*mutex.write().unwrap();
+		let p = pheromones.read().unwrap();
+		let r = cellular_ssp_iterate_one_ant(&mut thread_rng(), &p, best_sols, &arc.0, &arc.1, alpha, beta, iters_without_improvement);
+		iter_done.write().unwrap()[ant_idx] += 1;
+		r.err()
+	}, nthreads as i32),
+	collect!()
+);
+// === ITERATION ===
+for iteration in 0..num_iterations {
+	if let Some(k) = use_early_stopping {
+		if best_sols_improvement.iter()
+			.all(|m| m.read().unwrap().1 >= k) {break;}
+	}
+	// parallel iterate
+	for (ant_idx, (muts, pheromone)) in best_sols_improvement
+		.iter().zip(pheromones.iter()).enumerate() {
+		if let Err(e) = iterate_pipeline.post((ant_idx, iteration_done.clone(), (arc_problem_candidates.clone(), pheromone.clone(), muts.clone()))) {return Err(/*...*/);}
+	}
+	// wait for all ants to have finished the iteration
+	while iteration_done.read().unwrap().iter()
+		.any(|i| *i <= iteration) {}
+	// sequential solution exchange
+	cellular_ssp_finish_iteration(&pheromones, ant_grid_layout, &best_sols_improvement, evaporation);
+}
+\end{lstlisting}
+
+The second variant is again using the splitting approach as presented with the standard library, why it will be referred to as \textit{ssp-split}.
+It was implemented because the first variant performed very poorly.
+With this approach the pipeline is essentially again only responsible for spawning the threads.
+The logic and code itself was mostly directly taken from the variant that uses the standard library.
+Therefore, barriers and an atomic boolean for early stopping are utilized from the standard library again, while in \textit{ssp-split} only read-write locks needed to be used, making it a more pure \textit{rust-ssp} implementation.
+
+\newpage
 
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
@@ -1761,7 +1822,7 @@ This similarity probably comes from the fact, that with \textit{Tokio} $n$ norma
 The next implemented parallelization variant for \gls{gls:aco} is the \textbf{island model}.
 Referring back to section \ref{subsec:implement_island}, it is not too different from \gls{gls:pir}, since each thread executes one colony, with an occasional exchange of the best solutions found by each colony yet.
 Therefore, not much difference regarding the employed metrics should be observed because communication between threads is still rare.\\
-This is exactly what can be observed in figures \ref{fig:speedup_island} and \ref{fig:efficiency_island}. 
+This is exactly what can be observed in figure \ref{fig:speedup_efficiency_island}. 
 The efficiency stays at around 90 \% just like with \gls{gls:pir}.
 The only exception is \textit{tokio}, which uses asynchronous worker threads and Tokios asynchronous channels.\\
 The reason for this implementation being so much worse, comes from the fact, that the \textit{island model} is still CPU-bound, since, as already stated, there is not much communication happening.
@@ -1778,18 +1839,57 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\centering
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-speedup_island-data_d198.svg}
-		\caption{speedup}
-		\label{fig:speedup_island}
 	\end{subfigure}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
-		\caption{efficiency}
-		\label{fig:efficiency_island}
 	\end{subfigure}
 	\caption{Results for the island model parallelization variant regarding speedup and efficiency on \gls{gls:tsp} instance d198}
+	\label{fig:speedup_efficiency_island}
 \end{figure}
 
-cellular
+Proceeding forward, the \textbf{cellular} model will be examined next.
+Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
+In the figures \ref{fig:speedup_cellular} and \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
+The \textit{cellular} model scales better for larger instances.
+The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318, which is just an astonishing result.
+On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
+Regarding the other variants, \textit{ssp} is the worst performing one.
+This lies probably in the fact, that only the solution construction is parallelized and that the pipeline is pending when the exchange is happening.
+\textbf{TODO: implement this and try it out}
+This could be solved by not being so strict about all ants needing to be in the same iteration when the exchange is happening, which could then be integrated into the pipeline.
+\textit{Tokio} is not doing very well, too.
+My assumption was, that it may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
+Therefore, \gls{gls:aco} is probably not the right benchmark problem to evaluate an library offering asynchronous features.
+Rather, implementing a server and measuring latencies would be more suited.
+Because of this, \textit{Tokio} will not be implemented for the master-slave model.
+At last, the \textit{Rayon} variant was really easy to implement.
+But, another interesting fact, visible in figure \ref{fig:speedup_cellular}, is that both variants that do not split the grid, namely \textit{Rayon} and \textit{ssp}, stop to scale well above $6$ threads.
+\textbf{TODO: include profiling information}
+
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_lin318.svg}
+	\end{subfigure}
+	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318}
+	\label{fig:speedup_cellular}
+\end{figure}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_lin318.svg}
+	\end{subfigure}
+	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318}
+	\label{fig:efficiency_cellular}
+\end{figure}
 
 master slave
 
