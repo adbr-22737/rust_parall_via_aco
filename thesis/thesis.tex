@@ -1703,12 +1703,12 @@ Furthermore, \textit{Tokio} does not offer a scope to spawn threads.
 Therefore, instead of using references to pass all shared variables to the threads spawned with \texttt{tokio::spawn}, \texttt{Arc$<$\_$>$} is used instead.
 This is then executed with the asynchronous runtime which is using $n$ asynchronous worker threads.
 
-The last two implementations utilized \textbf{rust-ssp}.
+The last three implementations utilized \textbf{rust-ssp}.
 In the first variant I tried to find a pipeline pattern in the steps that are done each iteration, because I wanted to use this library in a more interesting way than just to essentially spawn threads.
 What I ended up doing is to just parallelize the solution construction.
 There are two reasons for this decision.
 First, \textit{rust-ssp} is not using a thread pool, rather each thread is dedicated to a specific stage.
-Therefore, if $n$ threads should be used and if both construction and exchange would be parallelized, only $n/2$ threads could be used by each one of those stages.
+Therefore, if $n$ threads should be used and if both construction and exchange would be parallelized, for example only $n/2$ threads could be used by each one of those stages.
 Second, with this iteration based pipeline, the grid does not need to be split across threads, where each one is processing $m/n$ ants and where they synchronize at the end.
 Rather, each ant is processed in the parallel construction stage.
 And before the exchange of the best solutions can take place, waiting for all ants, to have constructed a solution, is necessary.
@@ -1750,13 +1750,17 @@ for iteration in 0..num_iterations {
 }
 \end{lstlisting}
 
-The second variant is again using the splitting approach as presented with the standard library, why it will be referred to as \textit{ssp-split}.
-It was implemented because the first variant performed very poorly.
+After conducting the first experiments, it was noticeable how poorly this variant, called \textit{ssp-checked}, performed.
+Therefore, I took away the mentioned loop in line 25 of listing \ref{lst:cellular_ssp}, such that is it not ensured, that all ants were able to update their best solution when the exchange is happening.
+The reason for this simple change is, that the pipeline is not pending anymore until the exchange is performed, but it can rather process the solution construction in the mean time.
+Furthermore, the ants will be only about one iteration behind, not hindering finding good solutions.
+This variant will be referred as \textit{ssp}.\\
+The third variant is again using the splitting approach as presented with the standard library, why it will be referred to as \textit{ssp-split}.
+It was also implemented because of the first variants poor performance.
 With this approach the pipeline is essentially again only responsible for spawning the threads.
 The logic and code itself was mostly directly taken from the variant that uses the standard library.
-Therefore, barriers and an atomic boolean for early stopping are utilized from the standard library again, while in \textit{ssp-split} only read-write locks needed to be used, making it a more pure \textit{rust-ssp} implementation.
-
-\newpage
+Therefore, barriers and an atomic boolean for early stopping are utilized from the standard library again.
+On the other hand, in \textit{ssp} and \textit{ssp-checked} only read-write locks needed to be used, making them more pure \textit{rust-ssp} implementations.
 
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
@@ -1770,7 +1774,7 @@ First, the performance of each library across the different parallelization sche
 Next, the implementations are evaluated against metrics presented in section \ref{sec:metrics}, like \gls{gls:loc} or time spent for research and implementation.
 
 %The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
-All experiments were conducted on one \textbf{(TODO)} AMD Epyc ... with ... GHz and 24 cores, each run having 2 threads.
+All experiments were conducted on one \textbf{(TODO)} AMD Epyc ... with ... GHz and 24 cores, each one having 2 threads.
 The RAM for this node is 256 GB and it is running CentOS 8.
 
 \section{Performance}
@@ -1847,26 +1851,6 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\label{fig:speedup_efficiency_island}
 \end{figure}
 
-Proceeding forward, the \textbf{cellular} model will be examined next.
-Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
-In the figures \ref{fig:speedup_cellular} and \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
-The \textit{cellular} model scales better for larger instances.
-The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318, which is just an astonishing result.
-On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
-Regarding the other variants, \textit{ssp} is the worst performing one.
-This lies probably in the fact, that only the solution construction is parallelized and that the pipeline is pending when the exchange is happening.
-\textbf{TODO: implement this and try it out}
-This could be solved by not being so strict about all ants needing to be in the same iteration when the exchange is happening, which could then be integrated into the pipeline.
-\textit{Tokio} is not doing very well, too.
-My assumption was, that it may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
-Therefore, \gls{gls:aco} is probably not the right benchmark problem to evaluate an library offering asynchronous features.
-Rather, implementing a server and measuring latencies would be more suited.
-Because of this, \textit{Tokio} will not be implemented for the master-slave model.
-At last, the \textit{Rayon} variant was really easy to implement.
-But, another interesting fact, visible in figure \ref{fig:speedup_cellular}, is that both variants that do not split the grid, namely \textit{Rayon} and \textit{ssp}, stop to scale well above $6$ threads.
-\textbf{TODO: include profiling information}
-
-
 \begin{figure}[h]
 	\centering
 	\begin{subfigure}{0.49\textwidth}
@@ -1889,6 +1873,56 @@ But, another interesting fact, visible in figure \ref{fig:speedup_cellular}, is 
 	\end{subfigure}
 	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318}
 	\label{fig:efficiency_cellular}
+\end{figure}
+
+Proceeding forward, the \textbf{cellular} model will be examined next.
+Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
+In the figures \ref{fig:speedup_cellular} and \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
+The \textit{cellular} model scales better for larger instances.
+The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318, which is just an astonishing result.
+On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
+Regarding the other variants, \textit{ssp-checked} is the worst performing one.
+This lies probably in the fact, that only the solution construction is parallelized and that the pipeline is pending when the exchange is happening.
+But even \textit{ssp}, which is the same algorithm but without ensuring that all ants are in exactly the same iteration, is not performing well - especially not for high number of threads.
+The same is true for \textit{Tokio}.
+My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
+Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate an library offering asynchronous features.
+Rather, implementing a server and measuring latencies would be more suited.
+Because of this, \textit{Tokio} will not be implemented for the master-slave model.
+At last, the \textit{Rayon} variant was really easy to implement.
+But, another interesting fact, visible in figure \ref{fig:speedup_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, and \textit{ssp}, stop to scale well above $6$ threads.
+\textbf{TODO: include profiling information}.\\
+When checking if everything is working as intended, I noticed that on my local machine, this observation could not be made.
+Rather, the following results were obtained, shown in figures \ref{fig:speedup_cellular_local} and \ref{fig:efficiency_cellular_local}.
+Here, only 6 threads could be utilized at maximum, as this is the number of cores, this machine has to offer.
+When comparing the results, it is most notable, that the performance on the local machine is a lot closer across all libraries.
+They are also way closer matched for bigger instances like lin318.
+Moreover, \textit{Tokio} is now the worst performing variant and \textit{ssp} and \textit{ssp-checked} do way better.
+In figure \ref{fig:efficiency_cellular_local}, \textit{ssp} is even the best performing variant on average over 10 trials for lin318 with more than 3 threads.
+\textbf{TODO: include profiling to explain were this difference across multiple machines is coming from}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_lin318.svg}
+	\end{subfigure}
+	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
+	\label{fig:speedup_cellular_local}
+\end{figure}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
+	\end{subfigure}
+	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
+	\label{fig:efficiency_cellular_local}
 \end{figure}
 
 master slave

@@ -325,6 +325,11 @@ pub fn cellular_aco_ssp(
         // check that all ants have finished the first iteration -> ensure that a best solution is present
         while iteration_done.read().unwrap().iter().any(|i| *i < 1) {}
 
+        // {
+        //     let tmp = iteration_done.read().unwrap();
+        //     eprint!("\r{}: {}            ", iteration, tmp.iter().sum::<usize>() as f32 / tmp.len() as f32);
+        // }
+
         // eprint!("\r{}", iteration);
 
         // sequential finsih iteration
