@@ -322,9 +322,8 @@ pub fn cellular_aco_ssp(
             }
         }
 
-        // check that all ants have finished the iteration
-        // -> wait as long as any value in this vector is not high enough
-        while iteration_done.read().unwrap().iter().any(|i| *i <= iteration) {}
+        // check that all ants have finished the first iteration -> ensure that a best solution is present
+        while iteration_done.read().unwrap().iter().any(|i| *i < 1) {}
 
         // eprint!("\r{}", iteration);
 
@@ -336,6 +335,8 @@ pub fn cellular_aco_ssp(
     if let Some(err) = iterate_pipeline.collect().into_iter().reduce(|a,_| a) {
         return Err(format!("An error occured in the pipeline: {}", err));
     }
+
+    // eprintln!("{:?}", iteration_done.read().unwrap());
 
     // return global-best out of all ants
     if let Some(mutex) = best_solutions_improvement.into_iter()

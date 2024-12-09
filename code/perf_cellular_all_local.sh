@@ -7,7 +7,7 @@ METHOD=cellular
 for INSTANCE in eil51 kroA100 d198 lin318 
 do
 
-for ALGO in ssp ssp-split rayon tokio
+for ALGO in ssp #ssp-split rayon tokio
 do
 
 mkdir -p ${FOLDER}/${METHOD}/${INSTANCE}/${ALGO}
