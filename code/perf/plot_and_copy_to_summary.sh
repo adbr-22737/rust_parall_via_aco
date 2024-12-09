@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in rayon
+for a in ssp ssp-checked
 do
 
 cd $a
