@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for i in $(ls -d */)
+for i in eil51 kroA100 d198 lin318
 do 
 echo $i
 cd $i

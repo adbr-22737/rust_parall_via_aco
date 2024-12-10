@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in ssp ssp-checked
+for a in ssp ssp-unchecked-simple
 do
 
 cd $a

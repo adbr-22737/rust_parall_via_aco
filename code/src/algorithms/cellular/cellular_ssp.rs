@@ -1,6 +1,6 @@
 use std::sync::{atomic::{self, AtomicBool}, Arc, Barrier, RwLock};
 
-use rand::{rngs::ThreadRng, seq::SliceRandom, thread_rng, Rng};
+use rand::{seq::SliceRandom, thread_rng, Rng};
 use rust_spp::*;
 
 use crate::{algorithms::sequential_mmas::{compute_total, mmas_init_candidate_lists}, data_structures::upper_row_matrix::UpperRowMatrix};
@@ -271,33 +271,34 @@ pub fn cellular_aco_ssp(
     let pheromones = vec![UpperRowMatrix::<f64>::init(0.5, n); num_ants].into_iter()
         .map(|x| Arc::new(RwLock::new(x)))
         .collect::<Vec<_>>();
+    //let arc_pheromones = Arc::new(pheromones);
 
     let len_candidate_list = usize::min(len_candidate_list, n-1);
     let candidate_lists = mmas_init_candidate_lists(&problem, len_candidate_list);
 
     let best_solutions_improvement = vec![((usize::MAX, Vec::with_capacity(n)), 0usize); num_ants].into_iter()
-        .map(|x| Arc::new(RwLock::new(x)))
+        .map(|x| RwLock::new(x))
         .collect::<Vec<_>>();
+    let arc_bests_improve = Arc::new(best_solutions_improvement);
 
     let iteration_done = Arc::new(RwLock::new(vec![0usize;num_ants]));
 
     // PIPELINE SETUP
     let iterate_pipeline = pipeline!(
-        parallel!(move |x: (usize, Arc<RwLock<Vec<usize>>>, (Arc<(UpperRowMatrix<usize>, Vec<Vec<usize>>)>, Arc<RwLock<UpperRowMatrix<f64>>>, Arc<RwLock<((usize, Vec<usize>), usize)>>))| {
-            let (ant_idx, iter_done, (arc, pheromones, mutex)) = x;
-            let (ref mut best_solutions, ref mut iters_without_improvement) = *mutex.write().unwrap();
-            let p = pheromones.read().unwrap();
-            let r = cellular_ssp_iterate_one_ant(
-                &mut thread_rng(), 
-                &p,
-                best_solutions,
+        parallel!(move |x: (usize, Arc<RwLock<Vec<usize>>>, (Arc<(UpperRowMatrix<usize>, Vec<Vec<usize>>)>, Arc<RwLock<UpperRowMatrix<f64>>>, Arc<Vec<RwLock<((usize, Vec<usize>), usize)>>>))| {
+            let (ant_idx, iter_done, (arc, pheromones, bests_improve)) = x;
+            let r = cellular_ssp_iterate_ant_and_exchange(
+                ant_idx,
+                iter_done, 
+                pheromones,
+                bests_improve,
                 &arc.0,
                 &arc.1,
                 alpha,
                 beta,
-                iters_without_improvement
+                evaporation,
+                ant_grid_layout
             );
-            iter_done.write().unwrap()[ant_idx] += 1;
             r.err()
         }, nthreads as i32),
         collect!()
@@ -309,31 +310,19 @@ pub fn cellular_aco_ssp(
     for iteration in 0..num_iterations {
         // potential early stopping
         if let Some(k) = use_early_stopping {
-            if best_solutions_improvement.iter().all(|m| m.read().unwrap().1 >= k) {
+            if arc_bests_improve.iter().all(|m| m.read().unwrap().1 >= k) {
                 eprintln!("Early stopping in iteration {}", iteration);
                 break;
             }
         }
 
         // parallel iterate
-        for (ant_idx, (muts, pheromone)) in best_solutions_improvement.iter().zip(pheromones.iter()).enumerate() {
-            if let Err(e) = iterate_pipeline.post((ant_idx, iteration_done.clone(), (arc_problem_candidates.clone(), pheromone.clone(), muts.clone()))) {
+        for (ant_idx, p) in pheromones.iter().enumerate() {
+            if let Err(e) = iterate_pipeline.post((ant_idx, iteration_done.clone(), (arc_problem_candidates.clone(), p.clone(), arc_bests_improve.clone()))) {
                 return Err(format!("Error in iteration {} when posting to pipeline: {:?}", iteration, e));
             }
         }
 
-        // check that all ants have finished the first iteration -> ensure that a best solution is present
-        while iteration_done.read().unwrap().iter().any(|i| *i < 1) {}
-
-        // {
-        //     let tmp = iteration_done.read().unwrap();
-        //     eprint!("\r{}: {}            ", iteration, tmp.iter().sum::<usize>() as f32 / tmp.len() as f32);
-        // }
-
-        // eprint!("\r{}", iteration);
-
-        // sequential finsih iteration
-        cellular_ssp_finish_iteration(&pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
     }
     // eprint!("\r");
 
@@ -344,7 +333,7 @@ pub fn cellular_aco_ssp(
     // eprintln!("{:?}", iteration_done.read().unwrap());
 
     // return global-best out of all ants
-    if let Some(mutex) = best_solutions_improvement.into_iter()
+    if let Some(mutex) = arc_bests_improve.iter()
         .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b}) 
     {
         let guard = mutex.read().unwrap();
@@ -356,16 +345,19 @@ pub fn cellular_aco_ssp(
 }
 
 #[inline]
-pub fn cellular_ssp_iterate_one_ant(
-    rng: &mut ThreadRng,
-    pheromones: &UpperRowMatrix<f64>,
-    best_solutions: &mut (usize, Vec<usize>),
+pub fn cellular_ssp_iterate_ant_and_exchange(
+    ant_idx: usize,
+    iter_done: Arc<RwLock<Vec<usize>>>,
+    pheromones: Arc<RwLock<UpperRowMatrix<f64>>>,
+    bests_improve: Arc<Vec<RwLock<((usize, Vec<usize>), usize)>>>,
     problem: &UpperRowMatrix<usize>,
     candidate_lists: &Vec<Vec<usize>>,
     alpha: f64,
     beta: f64,
-    iters_without_improvement: &mut usize,
+    evaporation: f64,
+    ant_grid_layout: (usize, usize),
 ) -> Result<(), String> {
+    let mut rng = thread_rng();
     let n = problem.dim();
 
     // place in random start node
@@ -377,6 +369,11 @@ pub fn cellular_ssp_iterate_one_ant(
     tour.reserve_exact(n);
     let mut tour_cost = 0usize;
     let mut visited = (0..n).map(|i| i == node).collect::<Vec<bool>>();
+
+    // let p_read = pheromones.read().unwrap();// {
+    //     Ok(g) => g,
+    //     Err(e) => {return Err(format!("Error when reading the pheromones of ant {}: {}", ant_idx, e.to_string()));}
+    // };
 
     // original implementation uses a "visited" Vec<bool> to keep track where the ant was and so that we don't need to call tour.contains so often
     for i in 0..(n-1) {
@@ -393,7 +390,7 @@ pub fn cellular_ssp_iterate_one_ant(
                 // current node also already visited
                 if visited[j] {continue;}
 
-                let new_prob = compute_total(pheromones[[current_node, j]], problem[[current_node, j]], alpha, beta);
+                let new_prob = compute_total(pheromones.read().unwrap()[[current_node, j]], problem[[current_node, j]], alpha, beta);
                 if new_prob > max_prob {
                     max_prob = new_prob;
                     // add 1 because 0 is reserved for NOT_FOUND
@@ -410,11 +407,11 @@ pub fn cellular_ssp_iterate_one_ant(
             // actually, only calculate the numerator because choose weighted handles it
             let probs = candidate_lists[current_node].iter()    
                 .filter_map(|neighbor| if visited[*neighbor] {None} else {
-                    Some((*neighbor, compute_total(pheromones[[current_node, *neighbor]], problem[[current_node, *neighbor]], alpha, beta)))
+                    Some((*neighbor, compute_total(pheromones.read().unwrap()[[current_node, *neighbor]], problem[[current_node, *neighbor]], alpha, beta)))
                 })
                 .collect::<Vec<(usize, f64)>>();
             // choose randomly
-            let next_node = match probs.choose_weighted(rng, |(_, prob)| *prob) {
+            let next_node = match probs.choose_weighted(&mut rng, |(_, prob)| *prob) {
                 Ok((node, _)) => node, 
                 Err(e) => {return Err(format!("Error while choosing randomly the next node: {}, probs={:?}", e, probs));}
             };
@@ -425,46 +422,49 @@ pub fn cellular_ssp_iterate_one_ant(
         tour.push(new_node);
         visited[new_node] = true;
     }
+    // drop(p_read);
+
     // add the cost for returning to the start node
     tour_cost += problem[[tour[n-1], tour[0]]];
 
     // check if found tour is better than global best of this ant
-    let (best_cost, best) = best_solutions;
-    if tour_cost < *best_cost {
-        *best_cost = tour_cost;
-        *best = tour;
-        *iters_without_improvement = 0;
-    } else {
-        *iters_without_improvement += 1;
+    {
+        let mut guard = bests_improve[ant_idx].write().unwrap();// {
+        //     Ok(g) => g,
+        //     Err(e) => {return Err(format!("Error when gaining write access to best solutions: {}", e.to_string()));}
+        // };
+        if tour_cost < guard.0.0 {
+            guard.0.0 = tour_cost;
+            guard.0.1 = tour;
+            guard.1 = 0;
+        } else {
+            guard.1 += 1;
+        }
+    }
+
+    {
+        iter_done.write().unwrap()[ant_idx] += 1;
+    }
+
+    // === finish iteration ===
+
+    // evaporate
+    {
+        pheromones.write().unwrap().mult_scalar(evaporation);
+    }
+    // find best solution in neighborhood
+    let (grid_rows, grid_cols) = ant_grid_layout;
+    let best = get_von_neumann_neighborhood_in_toroidal_grid(ant_idx / grid_cols, ant_idx % grid_cols, grid_rows, grid_cols)
+        .into_iter()
+        .map(|i| bests_improve.get(i).unwrap())
+        .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b})
+        .unwrap();  // there will always be 5 elements in the iterator...
+
+    // cellular model always uses global best, but best one from every neighborhood
+    {
+        let mut p = pheromones.write().unwrap();
+        update_pheromones_on_tour_cellular(&best.read().unwrap().0.1, &mut p, evaporation);
     }
 
     Ok(())
-}
-
-#[inline]
-pub fn cellular_ssp_finish_iteration(
-    pheromones: &Vec<Arc<RwLock<UpperRowMatrix<f64>>>>,
-    ant_grid_layout: (usize, usize),
-    best_solutions_improvement: &Vec<Arc<RwLock<((usize, Vec<usize>), usize)>>>,
-    evaporation: f64,
-) {
-    for (ant, mutex) in pheromones.iter().enumerate() {
-        // evaporate
-        {
-            mutex.write().unwrap().mult_scalar(evaporation);
-        }
-        // find best solution in neighborhood
-        let (grid_rows, grid_cols) = ant_grid_layout;
-        let best = get_von_neumann_neighborhood_in_toroidal_grid(ant / grid_cols, ant % grid_cols, grid_rows, grid_cols)
-            .into_iter()
-            .map(|i| best_solutions_improvement.get(i).unwrap())
-            .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b})
-            .unwrap();  // there will always be 5 elements in the iterator...
-
-        // cellular model always uses global best, but best one from every neighborhood
-        {
-            let mut p = mutex.write().unwrap();
-            update_pheromones_on_tour_cellular(&best.read().unwrap().0.1, &mut p, evaporation);
-        }
-    }
 }
