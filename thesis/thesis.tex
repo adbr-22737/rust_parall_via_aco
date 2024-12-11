@@ -1540,7 +1540,7 @@ if let Some((k, ref mut stop_channels)) = use_early_stopping {
 \label{subsec:implement_cellular}
 
 In contrast to the previous implementations, that used the sequential \gls{gls:mmas} algorithm as their basis, the cellular model is working differently, as explained in section \ref{subsubsec:detailed_cellular}.
-For a quick summary, it is based on \gls{gls:hcf}, which is using a different pheromone update rule (eq. \ref{eq:pheromone_update_cellular}) compared to \gls{gls:mmas} (eq. \ref{eq:pheromone_update_mmas}).
+For a quick summary, it is based on \gls{gls:hcf}, which is using a different pheromone update rule (equation \ref{eq:pheromone_update_cellular}) compared to \gls{gls:mmas} (equation \ref{eq:pheromone_update_mmas}).
 Furthermore, fixed pheromone bounds of $0$ and $1$ are utilized opposed to variable ones, that update every time a new best solution is found.
 The most impactful difference is that in the cellular model every ant has its own pheromone matrix rather than one that is shared across all ants in the colony.
 And instead of updating the pheromone matrix with the best solution, each ant has a neighborhood and uses the best solution within it for the update.\\
@@ -1553,8 +1553,8 @@ When $m$ is prime using this approach the grid dimensions will be $(1,m)$ since 
 When $k^2 = m$ the grid dimensions are $(k,k)$, and as an example, when $m=60$, $(6,10)$ will be used.
 Furthermore, the Von-Neumann neighborhood will be utilized, as it was successfully used by \cite{bib:cellular_aco_for_gsp}.
 Therefore, each cell needs one neighbor on top, at the bottom, as well as left and right of it.
-Otherwise, each cell would have less than 4 neighbors, and in some cases, it would even account itself as its neighbor.
-For this reason, if any of the grid dimensions $(rows,cols)$ is smaller than 3, the cellular model will not be executed.
+This cannot be fulfilled, if any of the grid dimensions $(rows,cols)$ is smaller than 3.
+The cellular model will not be executed in this case.
 So, the minimum number of ants for it is $9$.\\
 Instead of one global best solution, each ant will have its own best solution that it will update after each iteration, if it is able to find a better one.
 The main difference to \gls{gls:mmas} lies in the pheromone update, for which the code is shown in listing \ref{lst:cellular_finish_iteration}.
@@ -1606,7 +1606,7 @@ The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-v
 As illustrated, the sequential cellular model is producing significantly better solutions for the same number of ants in comparison to the sequential \gls{gls:mmas} algorithm.
 Moreover, with an ever increasing number of ants, the solution quality improves while it converges for \gls{gls:mmas}.
 This can be seen in figure \ref{fig:cell-vs-mmas_cost}.
-Here, with $120$ and $318$ ants \gls{gls:mmas} was unable to find significantly better solutions.
+Here, with $318$ ants \gls{gls:mmas} was unable to find significantly better solutions than with $120$.
 In contrast, the cellular model requires a considerably longer time to execute, which is probably due to not all pheromone matrices fitting inside the cache and therefore needing to load way more data from memory.\\
 With $\alpha = \beta = 5$ the cellular model is unable to find as good solutions as the one with $\alpha = 1$ and $\beta = 2$, but execution times are roughly the same.
 Therefore, $\alpha = 1, \beta = 2$ will be utilized from now on.\\
@@ -1664,16 +1664,25 @@ This results in the necessity to split the grid of $m$ ants into multiple equal 
 The idea on how to do this, is shown in figure \ref{fig:base_concept_cellular_split} with an example of $m=72$ ants and $n=6$ threads.
 The first step is to find a grid for those $m$ ants, like discussed a few paragraphs before.
 In this example the as-square-as-possible grid has $8$ rows and $9$ columns.
-In the second step the \gls{gls:gcd} between $cols$ and $n$ is taken as the number of column splits, for instance the \gls{gls:gcd} of $cols=9$ and $n=6$ is $3$.
-Since each horizontal split splits every vertical one, the equality $row\_split \times col\_split = n$ needs to be fulfilled.
-Therefore, to determine the number of row splits, the \gls{gls:gcd} of $n / col\_splits$ and $rows$ is calculated, which gives in our example a result of $row\_split=2$.
-Because this cannot be done for any sized grid and any number of threads, it needs to be checked, if the product of the splits is equal to the number of threads $n$.
+In the second step the following code is executed to find $n$ equal partitions of the grid.
+\begin{lstlisting}
+let col_split = num_integer::gcd(cols, n);
+let row_split = num_integer::gcd(rows, n / col_split);
+if shorter_split*longer_split == n {Some((row_split, col_split))} else {None}
+\end{lstlisting}
+The idea is to split the grid horizontally and vertically, such that $row\_split \times col\_split = n$.
+For this to work $cols$ as well as $rows$ need to have common divisors with $n$, and because of this the \gls{gls:gcd} is utilized.
+Therefore, the number of column splits is given by the \gls{gls:gcd} of $cols$ and $n$.
+With for instance $cols=9$ and $n=6$ this equals $3$.
+The remaining needed number of row splits is then $n / col\_split$, but this also needs to be a divisor of $rows$.
+Instead of checking this, the \gls{gls:gcd} is utilized again, resulting in our example in $row\_split = gcd(8, 6 / 3) = 2$.
+Finally, as this cannot be done for any sized grid and any $n$, it needs to be verified that partitioning was possible, by checking if $row\_split \times col\_split = n$ is fulfilled.
 This is also the reason why using $m=60$ ants is advantageous:
 Because $60$ has a lot of divisors, namely 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, and 60, the cellular model can be run with those amounts of threads, which is considerably more as for other choices of $m$.
 
 \begin{figure}[h]
 	\centering
-	\includesvg[width=0.5\textwidth]{Base_concept_cellular_split.svg}
+	\includesvg[width=0.4\textwidth]{Base_concept_cellular_split.svg}
 	\caption{Basic concept for splitting the grid of ants in the cellular \gls{gls:aco} algorithm into equal regions, each one assigned to a thread, represented by different colors. The dark gray plus represents an example Von-Neumann neighborhood, where data needs to be accessible across different threads.}
 	\label{fig:base_concept_cellular_split}
 \end{figure}
@@ -1686,7 +1695,7 @@ For the mentioned reasons, \texttt{\&Vec$<$RwLock$<$Vec$<$(usize, Vec$<$usize$>$
 The structure of this variable comes from splitting the grid across the threads: 
 Each one gets its own best-solutions-vector which is guarded by a \texttt{RwLock} to allow multiple threads to read the data simultaneously in the exchange step.
 And this is done for every thread, why there is another vector at the outside, that is shared across the threads by giving them a reference to it.
-Comparing to the example in figure \ref{fig:base_concept_cellular_split}, each one of the 6 threads has its 12 ants guarded by an \texttt{RwLock}, kind of represented by the different colors.\\
+Comparing to the example in figure \ref{fig:base_concept_cellular_split}, each one of the 6 threads has its 12 ants guarded by a \texttt{RwLock}, kind of represented by the different colors.\\
 Now the question might arise, what is about the pheromone matrices, since they need to be mutable as well at some point.
 While this is correct, they do not need to be shared across all threads.
 Rather, each thread can store the matrices of its ants itself.\\
@@ -1703,7 +1712,7 @@ Furthermore, \textit{Tokio} does not offer a scope to spawn threads.
 Therefore, instead of using references to pass all shared variables to the threads spawned with \texttt{tokio::spawn}, \texttt{Arc$<$\_$>$} is used instead.
 This is then executed with the asynchronous runtime which is using $n$ asynchronous worker threads.
 
-The last three implementations utilized \textbf{rust-ssp}.
+The last four implementations utilized \textbf{rust-ssp}.
 In the first variant I tried to find a pipeline pattern in the steps that are done each iteration, because I wanted to use this library in a more interesting way than just to essentially spawn threads.
 What I ended up doing is to just parallelize the solution construction.
 There are two reasons for this decision.
@@ -1754,13 +1763,16 @@ After conducting the first experiments, it was noticeable how poorly this varian
 Therefore, I took away the mentioned loop in line 25 of listing \ref{lst:cellular_ssp}, such that is it not ensured, that all ants were able to update their best solution when the exchange is happening.
 The reason for this simple change is, that the pipeline is not pending anymore until the exchange is performed, but it can rather process the solution construction in the mean time.
 Furthermore, the ants will be only about one iteration behind, not hindering finding good solutions.
-This variant will be referred as \textit{ssp}.\\
-The third variant is again using the splitting approach as presented with the standard library, why it will be referred to as \textit{ssp-split}.
+This variant will be referred to as \textit{ssp-unchecked-simple}.
+It is extended, too, by putting the exchange of the best solutions in the pipeline as well.
+This will lead to some ants being way in front of others, but no sequential code is left for each iteration.
+This third \textit{rust-ssp} variant will be referred to as \textit{ssp-unchecked}.\\
+The last variant is again using the splitting approach as presented with the standard library, why it will be referred to as \textit{ssp-split}.
 It was also implemented because of the first variants poor performance.
 With this approach the pipeline is essentially again only responsible for spawning the threads.
 The logic and code itself was mostly directly taken from the variant that uses the standard library.
 Therefore, barriers and an atomic boolean for early stopping are utilized from the standard library again.
-On the other hand, in \textit{ssp} and \textit{ssp-checked} only read-write locks needed to be used, making them more pure \textit{rust-ssp} implementations.
+On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and \textit{ssp-checked} only read-write locks needed to be used, making them more pure \textit{rust-ssp} implementations.
 
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
@@ -1879,26 +1891,29 @@ Proceeding forward, the \textbf{cellular} model will be examined next.
 Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
 In the figures \ref{fig:speedup_cellular} and \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
 The \textit{cellular} model scales better for larger instances.
-The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318, which is just an astonishing result.
+The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318 with super-linear speedup in-between, which is just an astonishing result.
 On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
 Regarding the other variants, \textit{ssp-checked} is the worst performing one.
 This lies probably in the fact, that only the solution construction is parallelized and that the pipeline is pending when the exchange is happening.
-But even \textit{ssp}, which is the same algorithm but without ensuring that all ants are in exactly the same iteration, is not performing well - especially not for high number of threads.
-The same is true for \textit{Tokio}.
+But even \textit{ssp-unchecked-simple}, which is the same algorithm but without ensuring that all ants are in exactly the same iteration, is not performing well - especially not for high number of threads.
+Contrary, \textit{ssp-unchecked} is scaling quite good for high number of threads.
+In this variant the solution exchange is done in the pipeline, too.
+But for eil51 and more than 12 threads, deadlocks were often encountered.
+Disappointing results could also be observed for \textit{Tokio}.
 My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
 Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate an library offering asynchronous features.
 Rather, implementing a server and measuring latencies would be more suited.
 Because of this, \textit{Tokio} will not be implemented for the master-slave model.
-At last, the \textit{Rayon} variant was really easy to implement.
-But, another interesting fact, visible in figure \ref{fig:speedup_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, and \textit{ssp}, stop to scale well above $6$ threads.
+At last, the \textit{Rayon} variant was really easy to implement, while still achieving acceptable results.
+Another interesting fact, especially visible in figure \ref{fig:efficiency_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, \textit{ssp-unchecked}, and \textit{ssp-unchecked-simple}, stop to scale well above $6$ threads, indicated by a dropping efficiency.
 \textbf{TODO: include profiling information}.\\
-When checking if everything is working as intended, I noticed that on my local machine, this observation could not be made.
-Rather, the following results were obtained, shown in figures \ref{fig:speedup_cellular_local} and \ref{fig:efficiency_cellular_local}.
+When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{Tokio} are a lot closer in performance, why they are shown, too, in figures \ref{fig:speedup_cellular_local} and \ref{fig:efficiency_cellular_local}.
 Here, only 6 threads could be utilized at maximum, as this is the number of cores, this machine has to offer.
-When comparing the results, it is most notable, that the performance on the local machine is a lot closer across all libraries.
-They are also way closer matched for bigger instances like lin318.
-Moreover, \textit{Tokio} is now the worst performing variant and \textit{ssp} and \textit{ssp-checked} do way better.
-In figure \ref{fig:efficiency_cellular_local}, \textit{ssp} is even the best performing variant on average over 10 trials for lin318 with more than 3 threads.
+When comparing the results, it is most notable, that especially the variants using \textit{rust-ssp} do a lot better, making \textit{Tokio} the worst variant.
+In figure \ref{fig:efficiency_cellular_local}, \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} are even the best performing variants on average over 10 trials for lin318 with more than 3 threads.
+Furthermore, all implementations are way closer matched for bigger instances like lin318.
+This is contrary to the observations made before (figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
+
 \textbf{TODO: include profiling to explain were this difference across multiple machines is coming from}
 
 \begin{figure}[h]
