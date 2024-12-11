@@ -522,7 +522,7 @@ Many research papers use \textit{Tokio} as a reference for benchmarks.
 Additionally, it has a big community backing the project.
 For that reason, \textit{Tokio} is always up-to-date and does not date back to over a year ago, like \textit{rust-ssp} for example.
 Additionally, thanks to an established API and well documented code, using \textit{Tokio} is preferable over other crates.\\
-One example for another library, that I was about to use, is \gls{gls:ppl}, which supports many features of \gls{gls:spp}.
+One example for another library, that I was thinking about to use, is \gls{gls:ppl}, which supports many features of \gls{gls:spp}.
 It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' (\cite{bib:ppl}).
 The interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
 The results show similar performance to \textit{Rayon} and indicate the possibility to run code on multiple nodes using \gls{gls:ppl}.
@@ -539,8 +539,7 @@ Having separate normal threads for each connection would not be possible.
 Asynchronous programming offers \textit{concurrency}, which means to alternate between multiple tasks, but only one is actually run at a time. 
 For that reason, \textit{Tokio} does not seem to be suited for CPU-bound tasks, in which the CPU is the limiting factor for performance, and not the I/O operations.
 Such tasks should be executed using \texttt{tokio::spawn\_blocking}, that spawns classical, synchronous threads, making it quite similar to spawning threads using the standard library.
-Moreover, a different crate \texttt{tokio\_scoped} offers similar functionalities to \texttt{std::thread::scope}, making dealing with lifetimes way easier.
-Additionally, \textit{Tokio} is often a reference in all kinds of benchmarks.
+But, \textit{Tokio} is often a reference in all kinds of benchmarks.
 For example \cite{bib:rust_ssp} used it to load pictures from memory and to apply six filters to them in a pipeline pattern, which are exactly the kind of things \textit{Tokio} is not made for, as it states itself (\cite{bib:tokio}).
 Nevertheless, the results show, that it can keep up with especially designed libraries for pipeline patterns like \textit{rust-ssp}.\\
 Working with \texttt{async} and \texttt{await} requires to use \texttt{Futures} a lot.
@@ -549,7 +548,21 @@ The benefit is, that if the task has not finished, the asynchronous runtime will
 Hereby, \textit{Tokio} tries to offer functionalities similar to the standard library, which makes switching out code easy.
 Additionally, the runtime can be specified to use for example only a light-weight single thread or a work stealing thread pool.
 Executing asynchronous tasks on the runtime is done using \texttt{runtime.block\_on(\textit{async code})}.
-If the whole program should be asynchronous, \texttt{\#[tokio::main]} can be specified on an \texttt{async fn main()}, creating the runtimes entry point automatically.\\
+If the whole program should be asynchronous, \texttt{\#[tokio::main]} can be specified on an \texttt{async fn main()}, creating the runtimes entry point automatically.
+In listing \ref{lst:ex_tokio} an example is given on how to create an asynchronous runtime and how futures work.
+
+\begin{lstlisting}[caption={An example asynchronous \textit{Tokio} program showing how to create a runtime and how await is working. Inspired by \cite{bib:tokio}}, label=lst:ex_tokio]
+async fn say_world() {println!("World");}
+fn main() {
+	let mut rt = tokio::runtime::Builder::new_current_thread().unwrap();
+	rt.block_on(async {
+		let future = say_world(); // does not execute
+		println!("hello"); 
+		future.await;      // executes -> prints World
+	})
+}
+\end{lstlisting}
+
 Sharing states can be done using a mutex.
 Hereby, the synchronous \texttt{std::sync::Mutex} can be used, but accessing the data, should be put inside an extra synchronous function, since the mutex cannot be held across asynchronous tasks.
 \texttt{tokio::sync::Mutex} is able to do exactly that, but is a bit more expensive.
@@ -566,7 +579,7 @@ Additionally to the aforementioned features, \textit{Tokio} offers handy macros,
 \section{Traveling Salesman Problem}
 \label{sec:tsp}
 
-The \gls{gls:tsp} is an NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
+The \gls{gls:tsp} is a NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
 Hereby, static means that the problem will not develop over time.
 It rather stays the same throughout solving it.\\
 A graph is defined as the tuple of the set of nodes $N$ and the set of edges $E$, expressed as $G = (N,E)$.
@@ -574,14 +587,14 @@ The edges relate nodes to each other: $E: N \times N$.
 If an edge $(i,j) \in E$, it means that the nodes $i$ and $j$ are connected.
 Furthermore, a value $d_{ij}$ is assigned to each edge $(i,j)$.
 In the context of the \gls{gls:tsp} we will call this \textit{distance} between $i$ and $j$.
-Lastly, a tour $t$ is a sequence of nodes with the constraint that $(t[i], t[i+1]) \in E, \forall i < length(t)$, meaning that node $i$ has to be connected to node $i+1$.
-A cycle is a tour where $t[0] = t[length(t)]$.
+Lastly, a tour $t$ is a sequence of nodes with the constraint that $\forall i < length(t)-1: (t[i], t[i+1]) \in E$, meaning that node $i$ has to be connected to node $i+1$.
+A cycle is a tour where $t[0] = t[length(t)-1]$.
 Or expressed verbally, it is a tour in which the starting node is also the final node.\\
-With the above definitions, a \textit{Hamiltonian cycle} is a cycle through $G$ in which all nodes $n \in N$ are visited exactly once, making \textit{round trip} a descriptive synonym.\\
-In the case of the \gls{gls:tsp} a round trip is optimal, if the total distance $d_{total} = \sum_{k=1}^{|N|} d_{(k-1),k}$ is minimal.
+With the above definitions, a \textit{Hamiltonian cycle} is then a cycle through $G$ in which all nodes $n \in N$ are visited exactly once, making \textit{round trip} a descriptive synonym.
+In the case of the \gls{gls:tsp} a it is optimal, if the total distance $d_{total} = \sum_{k=1}^{|N|} d_{(k-1),k}$ is minimal.
 
 Now the question might arise, whether a Hamiltonian cycle exists or not.
-Assuming that all nodes of the graph are connected to each other, ensures that at least one Hamiltonian cycle exists, making this question obsolete.\\
+For the \gls{gls:tsp}, the valid assumption that all nodes of the graph are connected to each other, ensures that at least one Hamiltonian cycle exists, making this question obsolete.\\
 Moreover, only the symmetric \gls{gls:tsp} will be of interest in this thesis.
 This means that $\forall (i,j) \in E: d_{ij} = d_{ji}$.
 If the aforementioned proposition is found to be false, it is referred to as the asymmetric \gls{gls:tsp}.
@@ -594,8 +607,24 @@ This can be modeled as a graph with n nodes, where each city including your home
 Because it is possible to drive from any city to any other one, all nodes are connected to each other, fulfilling the assumption on fully-connectedness above.
 Furthermore, the distance between two cities i and j is the same whether you drive from city i to city j or vice versa, making the problem symmetrical.
 And since the cities do not move, the distances between them are not altered, making it a static problem.
+Figure \ref{fig:tsp_examples} is illustrating two different possible round trips for 5 cities.
+Here, the optimal solution looks less cluttered for us, indicating the intuitiveness of the \gls{gls:tsp}.
 
 In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.25\textwidth}
+		\centering
+		\includesvg[width=0.99\textwidth]{TSP/Bad_tsp_example.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.25\textwidth}
+		\centering
+		\includesvg[width=0.99\textwidth]{TSP/Optimal_tsp_example.svg}
+	\end{subfigure}
+	\caption{Some solutions for a \gls{gls:tsp} with 5 cities. The optimal one is on the right.}
+	\label{fig:tsp_examples}
+\end{figure}
 
 \newpage
 
