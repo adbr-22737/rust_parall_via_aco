@@ -336,19 +336,36 @@ Deadlocks happen, when at least two threads are waiting for each other, i.e. whe
 Rust is not able to prevent each and every error like these, but it is making it considerably harder to generate such situations.
 But because of the restrictions imposed by the compiler, writing parallel code is not straightforward.
 
+\begin{lstlisting}[caption={An example for spawning a thread and using captured variables with errors to show what the compiler prevents.}, label=lst:ex_std_spawn]
+let vec = vec![1,2,3,4];
+// error, because references need to outlive 'static
+let handle = std::thread::spawn(/*move*/ || {
+	println!("Here's a vector: {:?}", vec);});
+drop(vec); // with move, error here: vec moved -> not usable
+handle.join().unwrap();
+\end{lstlisting}
+
 But lets start with the basics: spawning threads with \texttt{std::thread::spawn}. This function takes a closure to tell the thread, what it needs to do and returns a \texttt{JoinHandle}.
 Calling \texttt{.join()} on this handle will block the currently running thread until the one presented by the handle has finished.
 Therefore, it is important where to join threads, otherwise there might be no parallelism.
 Because the closure given when spawning a thread does not take arguments, using values from outside needs to be done with the \texttt{move} keyword.
 This gives the spawned thread explicit ownership over the variables.
 Even when only using references, the values could be dropped, before the thread finishes, which is therefore prevented by the compiler.
-On the other hand, moving the ownership to the spawned thread, prevents that others can alter the moved value.\\
-For that reason it is often a bit hard to deal with parallelization in Rust, since there is the need to bring smart pointers like \texttt{Arc$<$\_$>$} into play.
+On the other hand, moving the ownership to the spawned thread, prevents that others can alter the moved value, preventing unexpected behavior.
+Listing \ref{lst:ex_std_spawn} illustrates this.\\
+For that reason it is often a bit hard to deal with parallelization in Rust, since there is the need to bring smart pointers like atomic reference counters (\texttt{Arc$<$\_$>$}) into play.
 A simpler option offered by the standard library is using \texttt{std::thread::scope}.
-This function takes a closure in the form \texttt{|scope| {...}} in which threads can be spawned using \texttt{scope.spawn(...)}.
+This function takes a closure in the form \texttt{|scope| {...}} in which threads can be spawned using \texttt{scope.spawn(...)}. A working example is shown in listing \ref{lst:ex_std_scope}.
 The benefit of using a scope is that it will automatically join all spawned threads, when it is dropped.
 Therefore, it is ensured, that all used references by the threads are valid, which eliminates the use of smart pointers.
 Plain references can be used in a scope, making code easier to write and to understand.
+
+\begin{lstlisting}[caption={A valid program showing how to use a scope to spawn threads, making code easy to read, but still enforcing borrowing rules for safety.}, label=lst:ex_std_scope]
+let vec = vec![1,2,3,4];
+std::thread::scope(|scope| {
+	scope.spawn(|| {println!("Here's a vector: {:?}", vec);});});
+drop(vec);
+\end{lstlisting}
 
 The next question is, how to enable communication between threads.
 For instance, this can be done using message passing.
@@ -367,14 +384,41 @@ For that control structures need to be in place.
 One of them are mutexes, which guard the data with a lock, allowing only one thread to access it at the time.
 With a mutex it is important to attempt acquiring the lock before using the data, and to unlock it after that, such that other threads can acquire the lock as well.
 Forgetting to unlock, could produce deadlocks.
-But Rusts type system and ownership rules will prevent this, allowing a \texttt{std::sync::Mutex} to be nice to handle.
-Creating one with \texttt{Mutex::new(\textit{val})} creates a variable of type \texttt{Mutex$<$T$>$}, where the value can only be accessed, when calling \texttt{.lock()} on it, returning an \texttt{Err(\_)} if another thread is holding the lock, or a reference to the value, meaning it can be altered safely with \texttt{*val = new\_val;}, where \texttt{val} is actually a smart pointer, named \texttt{MutexGuard}.
-Releasing the lock is automatically done, when the \texttt{MutexGuard} goes out of scope or when it is dropped.\\
+But Rusts type system and ownership rules will prevent forgetting this, allowing a \texttt{std::sync::Mutex} to be a bit safer to handle.
+Nonetheless, deadlocks are still possible, as listing \ref{lst:ex_std_mutex} is illustrating.
+Creating a mutex is done with \texttt{Mutex::new(\textit{val})}.
+The value can only be accessed, when calling \texttt{.lock()} on it, returning an \texttt{Err(\_)} if another thread panicked while holding the lock, or a reference to the value, meaning it can be altered safely with \texttt{*val = new\_val;}, where \texttt{val} is actually a smart pointer, named \texttt{MutexGuard}.
+Releasing the lock is automatically done, when the \texttt{MutexGuard} goes out of scope or when it is dropped.
+Listing \ref{lst:ex_std_mutex} shows an example for freeing the mutex by dropping the \texttt{MutexGuard} automatically when it goes out of scope.\\
 To now be able to share a mutex across different threads, requires us to use an atomic reference counter \texttt{Arc$<$\_$>$}.
 This smart pointer can be cloned, yielding multiple references to the mutex, allowing it to be moved into multiple threads, while still referencing the same memory region.
 Therefore, using a mutex in multiple threads requires to use an \texttt{Arc$<$Mutex$<$T$>>$}.
-Other structures like \texttt{std::sync::RwLock} will bring more functionalities compared to a mutex, but wrapping it inside an \texttt{Arc$<$\_$>$} is still needed.
-Since this is quite complicated, simple arithmetic operations can be done using the \texttt{std::sync::atomic} module.
+
+\begin{lstlisting}[caption={Examples on how to use a mutex and when deadlocks can be encountered.}, label=lst:ex_std_mutex]
+// WOKRING: using scopes or drop(...) to unlock the mutex
+let x = std::sync::Mutex::new(5);
+println!("{x:?}"); // x.data = 5
+{
+	let mut g = x.lock().unwrap();
+	*g = 4;
+}
+println!("{x:?}"); // x.data = 4
+{
+	let mut h = x.lock().unwrap();
+	*h = 3;
+}
+println!("{x:?}"); // x.data = 3
+// DEADLOCK EXAMPLE: 2nd x.lock() blocks until mutex is free
+let x = std::sync::Mutex::new(5);
+let mut g = x.lock().unwrap();
+let mut h = x.lock().unwrap(); // deadlock here
+*g = 4;
+*h = 3;
+\end{lstlisting}
+
+Other structures like read-write locks (\texttt{std::sync::RwLock}) will bring more functionalities compared to a mutex, like enabling multiple threads to read the data at the same time, but allowing only one thread to write to it.
+But wrapping it inside an \texttt{Arc$<$\_$>$} is still needed.\\
+Since this can be tedious, simple arithmetic operations can be done by utilizing the \texttt{std::sync::atomic} module.
 
 If the features of the standard library are not enough or suitable, implementing own structs for concurrent programming is made possible in Rust with the \texttt{Send} and \texttt{Sync} traits.
 \texttt{Send} indicates that ownership to variables of this type can be safely transferred to other threads.
@@ -391,8 +435,17 @@ This way, \texttt{Send} and \texttt{Sync} are implemented automatically.
 \subsubsection{Rayon}
 \label{subsubsec:rayon}
 
-While Rusts standard library offers basic support for message passing and sharing states, more high-level parallelism schemata are mostly split up between \gls{gls:psp} and \gls{gls:dp}.
-\textit{Rayon} (\cite{bib:rayon}) is specialized for \gls{gls:dp}, since it only takes a collection of data and parallelizes processing it.
+While Rusts standard library offers basic support for message passing and sharing states, more high-level parallelism schemata, also referred to as \gls{gls:spp}, are split up between \gls{gls:psp} and \gls{gls:dp}, which will be explained shortly, based on \cite{bib:rust_ssp}.\\
+With \gls{gls:dp} a problem is subdivided into multiple subproblems which can then be solved independently in parallel.
+It is most known for the patterns \textit{Map}, where a function is applied to each element of a collection, and \textit{Reduce}, where all items of a collection are combined into a single item using an associative function.\\
+\gls{gls:psp} exploits parallelism over a continuous flow of data.
+First, there is the \textit{Pipeline} pattern, in which items are processed in stages and each stage can run in parallel.
+This can be best imagined with transforming multiple images, which get for example blurred, resized, and then brightened.
+Each of those operations is resembled by a stage and each image will go through these stages in this order.
+But because each image can be processed independently, parallelizing each stage is possible.
+The second \gls{gls:psp} pattern is \textit{Farm}, that is comprised of a scheduler called emitter, which gives work packets to workers, that process them in parallel, and a collector to gather results.
+
+Coming back to \textit{Rayon} (\cite{bib:rayon}), it is specialized for \gls{gls:dp}, since it only takes a collection of data and parallelizes processing it.
 It utilizes the functionalities already in-place, to allow the programmer to make only minor changes to existing serial programs.
 One of the most powerful traits in \textit{Rayon} is the \texttt{ParallelIterator}, making it easy to parallelize sequential code that is using \texttt{.iter()} by replacing it with \texttt{.par\_iter()}.
 Given a parallel iterator, functions such as \texttt{map, for\_each, filter, fold} and even more iterator functions are available.
@@ -402,6 +455,7 @@ Additionally to these high-level constructs, work can be divided into parallel t
 The problem with \texttt{scope} is, that the thread needs to be allocated on the heap rather on the stack like with \texttt{join}.
 Furthermore, note that variables created inside a scope should not be used by the threads spawned inside it because they may get dropped before the threads finish.
 Creating custom thread pools is also possible using \texttt{ThreadPoolBuilder}.
+To make \textit{Rayon} use only $n$ threads globally, \texttt{ThreadPoolBuilder::new().num\_threads(n).build\_global()} might be used.
 
 \subsubsection{Rust-SSP}
 \label{subsubsec:rustssp}
@@ -412,7 +466,7 @@ As presented in \ref{subsubsec:std}, message passing with channels was quite str
 Thinking about streams is often intuitive, why following the \gls{gls:psp} principle is done quite often in high-level languages.
 As Rust and its crates had not to offer much or at least not easy support for this paradigm, \cite{bib:rust_ssp} developed \textit{rust-ssp}, that is utilizing Rusts macros a lot, to make the library easy and intuitive to use even for application programmers.
 They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
-Like them, it should be possible to easily define common patterns like \textit{pipeline}, where there is a sequence of stages that need to be executed, like in an assembly line, and \textit{farmer}, where an emitter gives work to several workers, which produce results that are gathered by one collector.
+Like them, it should be possible to easily define the common patterns \textit{pipeline} and \textit{farm}, that where described in the previous section.
 Since threads should stay in their stages, a work-stealing thread pool was no option for their implementation.\\
 In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of the API.
 First we have the \texttt{pipeline!} macro for setting up a pipeline.
@@ -424,10 +478,26 @@ It will simply expand to \texttt{sequential!(move |item| item)}.
 This means that each incoming item, will simply be collected.
 The counterpart is the \texttt{InOut$<$I,O$>$} trait, that defines a transformation from type \texttt{I} to type \texttt{O}.
 For stateless transformations, functions or closures can be used while the traits need to be implemented on structs, if an internal state is necessary.
-With the pipeline being setup, using the \texttt{.post(\textit{data})} method can be used to send \textit{data}, while \texttt{.collect()} gathers the results.
-If no values should be returned \texttt{.end\_and\_wait()} can be used.
-The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the API, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.\\
-When analyzing their library, they used \textit{Rayon} and \textit{Tokio}, which will be presented in \ref{subsubsec:tokio}, for reference.
+With the pipeline being setup, the \texttt{.post(\textit{data})} method can be used to send \textit{data}, while \texttt{.collect()} gathers the results.
+If no values should be returned \texttt{.end\_and\_wait()} can be called instead.
+An example for using \textit{rust-ssp} to process images is shown in listing \ref{lst:ex_ssp}.\\
+The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the API, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.
+
+\begin{lstlisting}[caption={An example for \textit{rust-ssp}: applying filters to images and collecting the transformed ones.}, label=lst:ex_ssp]
+// blur, resize, and brighten_image need to be 
+//      FnMut(Image) -> Option<Image>
+let pipeline = pipeline!(
+	parallel!(blur_image, k_threads),
+	parallel!(resize_image, m_threads),
+	parallel!(brighten_image, n_threads),
+	collect!()
+);
+// e.g. images: Vec<Image>
+for img in images {pipeline.post(img).unwrap();}
+let transformed_images = pipeline.collect();
+\end{lstlisting}
+
+When analyzing their library, they used \textit{Rayon} and \textit{Tokio}, which will be presented in the next section, for reference.
 In the first experiment each line of a $1000 \times 1000$ Mandelbrot set was calculated in parallel.
 \textit{Rayon} varied the most in performance, while \textit{rust-ssp} achieved the highest speedup.
 Comparing the \gls{gls:loc} having changed, \textit{Rayon} had the least with 4, then \textit{rust-ssp} with 7 and finally Tokio with 14.
@@ -444,21 +514,21 @@ But since the code is available at \url{https://github.com/GMAP/rust-ssp}, using
 \subsubsection{Tokio}
 \label{subsubsec:tokio}
 
-Contrary to the previously presented crates, that focused on one specific parallelization scheme, namely \gls{gls:dp} and \gls{gls:psp}, \textit{Tokio} (\cite{bib:tokio}) supports both.
-Moreover, it covers an asynchronous runtime, making Rusts \texttt{async/await} syntax usable, since no asynchronous runtime is given by the standard library.
-Furthermore, \textit{Tokio} is one of the most widely used parallelization libraries.
+Contrary to the previously presented crates, that focused on one specific parallelization scheme, \textit{Tokio} (\cite{bib:tokio}) tries to have a similar API as the standard library, and therefore does not really instantiate \gls{gls:spp}.
+The main aspect of \textit{Tokio} is its asynchronous runtime, which makes Rusts \texttt{async/await} syntax usable, since no asynchronous runtime is given by the standard library.
+Furthermore, it is one of the most widely used parallelization libraries.
 Based on \url{https://crates.io/crates}, \textit{Tokio} is the 79th most downloaded crate of all available crates, and according to a community ranking (\url{https://lib.rs/std}) it is the 7th most important crate.
 Many research papers use \textit{Tokio} as a reference for benchmarks.
 Additionally, it has a big community backing the project.
 For that reason, \textit{Tokio} is always up-to-date and does not date back to over a year ago, like \textit{rust-ssp} for example.
-Additionally, thanks to an established API and well documented code, using \textit{Tokio} is preferable over other crates, that aim to provide similar features.\\
-One example for another library supporting many features of \gls{gls:spp} is \gls{gls:ppl}.
+Additionally, thanks to an established API and well documented code, using \textit{Tokio} is preferable over other crates.\\
+One example for another library, that I was about to use, is \gls{gls:ppl}, which supports many features of \gls{gls:spp}.
 It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' (\cite{bib:ppl}).
 The interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
 The results show similar performance to \textit{Rayon} and indicate the possibility to run code on multiple nodes using \gls{gls:ppl}.
 Furthermore, looking at the source code, it becomes obvious that inspiration was taken from \textit{rust-ssp} for the \gls{gls:psp} scheme and from \textit{Rayon} for \gls{gls:dp}.
 This means that looking into this library, would not bring a lot of new insights, regarding the offered features by different libraries, which is more important for this thesis.\\
-So, despite it being a promising library, for the aforementioned reasons regarding documentation, support, proven functionality, and offering different features than previously presented libraries, utilizing \textit{Tokio} is the choice of this thesis.
+So, despite it being a promising library, for the aforementioned reasons regarding documentation, support, proven functionality, and offering different features than previously presented libraries, like an asynchronous runtime, utilizing \textit{Tokio} is the choice of this thesis.
 
 Since \textit{Tokio} provides so many features, getting used to it takes time, and not everything can be covered here.
 As mentioned, this crate primarily offers asynchronous functionalities, which are ideal for I/O-bound tasks.

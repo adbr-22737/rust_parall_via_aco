@@ -648,15 +648,38 @@ fn print_help() {
     );
 }
 
-fn test_main() {
-    for n in [1,2,4,6,10,16,20,24,25,60,120] {
-        let grid = find_grid_dim(n);
-        println!("{}: grid={:?}", n, grid);
-        for t in [1,2,3,4,5,6,8,16,24] {
-            let split = get_n_even_splits_of_grid(grid, t);
-            println!("{}, t={}: split={:?}", n, t, split);
-        }
-    }
+fn test_main() { 
+    // // WOKRING: using scopes or drop(...) to unlock the mutex
+    // let x = std::sync::Mutex::new(5);
+    // println!("{x:?}"); // x.data = 5
+    // {
+    //     let mut g = x.lock().unwrap();
+    //     *g = 4;
+    // }
+    // println!("{x:?}"); // x.data = 4
+    // {
+    //     let mut h = x.lock().unwrap();
+    //     *h = 3;
+    // }
+    // println!("{x:?}"); // x.data = 3
+    // // DEADLOCK EXAMPLE: 2nd x.lock() blocks until mutex is free
+    // let x = std::sync::Mutex::new(5);
+    // let mut g = x.lock().unwrap();
+    // let mut h = x.lock().unwrap(); // deadlock here
+    // println!("{x:?}");
+    // *g = 4;
+    // println!("{x:?}");
+    // *h = 3;
+    // println!("{x:?}");
+
+    // for n in [1,2,4,6,10,16,20,24,25,60,120] {
+    //     let grid = find_grid_dim(n);
+    //     println!("{}: grid={:?}", n, grid);
+    //     for t in [1,2,3,4,5,6,8,16,24] {
+    //         let split = get_n_even_splits_of_grid(grid, t);
+    //         println!("{}, t={}: split={:?}", n, t, split);
+    //     }
+    // }
 
     // let n = 17usize;
     // let v = divisors::get_divisors(n);
@@ -710,6 +733,8 @@ fn test_main() {
     // println!("{}", tmin);
 
     // test_seq_mmas_early_stopping();
+
+    println!("ALL TESTS PASSED!");
 }
 
 fn get_type_name_of<T>(_: &T) -> &'static str {
