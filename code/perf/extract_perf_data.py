@@ -9,7 +9,8 @@ def extract_perf_data(path):
 
     tmp_file.writelines('value,unit,name,extra-value,extra-name\n')
 
-    interesting_rows = [5,6,7,8,9,10,11,12,13,14,15,17,19,20]
+    # interesting_rows = [5,6,7,8,9,10,11,12,13,14,15,17,19,20]
+    interesting_rows = [5,6,7,8,9,10,11,12,13,14,15,17,18,23,25,26]
 
     for row,line in enumerate(file.readlines()):
         if row in interesting_rows:
