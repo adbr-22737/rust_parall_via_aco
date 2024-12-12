@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in ssp-unchecked
+for a in std rayon tokio ssp-split ssp-unchecked ssp-checked ssp-unchecked-simple
 do
 
 cd $a

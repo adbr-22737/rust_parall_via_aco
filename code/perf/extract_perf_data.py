@@ -75,22 +75,23 @@ def main():
     grouped.columns = ['instance','algo','lib','nthreads','name','v-mean','v-std','v-min','v-max','e-mean','e-std','e-min','e-max']
     grouped.sort_values(['lib','nthreads'], inplace=True)
 
-    task_clock = grouped[grouped['name'] == 'task-clock:u']
-    task_clock.to_csv('summary_perf/summary_perf_task-clock.csv', index=False)
-    context_switches = grouped[grouped['name'] == 'context-switches:u']
-    context_switches.to_csv('summary_perf/summary_perf_context-switches.csv', index=False)
-    migrations = grouped[grouped['name'] == 'cpu-migrations:u']
-    migrations.to_csv('summary_perf/summary_perf_migrations.csv', index=False)
-    page_faults = grouped[grouped['name'] == 'page-faults:u']
-    page_faults.to_csv('summary_perf/summary_perf_page-faults.csv', index=False)
-    stalled_cycles = grouped[(grouped['name'].str.contains('cycles')) | (grouped['name'].str.contains('stalled'))]
-    stalled_cycles.to_csv('summary_perf/summary_perf_stalled-cycles.csv', index=False)
-    instructions = grouped[grouped['name'] == 'instructions:u']
-    instructions.to_csv('summary_perf/summary_perf_instructions.csv', index=False)
-    branches = grouped[grouped['name'].str.contains('branch')]
-    branches.to_csv('summary_perf/summary_perf_branches.csv', index=False)
-    timing = grouped[grouped['name'].isin(['time','user','sys'])]
-    timing.to_csv('summary_perf/summary_perf_timing.csv', index=False)
+    grouped.to_csv('summary_perf/summary_perf_all.csv', index=False)
+    #task_clock = grouped[grouped['name'] == 'task-clock:u']
+    #task_clock.to_csv('summary_perf/summary_perf_task-clock.csv', index=False)
+    #context_switches = grouped[grouped['name'] == 'context-switches:u']
+    #context_switches.to_csv('summary_perf/summary_perf_context-switches.csv', index=False)
+    #migrations = grouped[grouped['name'] == 'cpu-migrations:u']
+    #migrations.to_csv('summary_perf/summary_perf_migrations.csv', index=False)
+    #page_faults = grouped[grouped['name'] == 'page-faults:u']
+    #page_faults.to_csv('summary_perf/summary_perf_page-faults.csv', index=False)
+    #stalled_cycles = grouped[(grouped['name'].str.contains('cycles')) | (grouped['name'].str.contains('stalled'))]
+    #stalled_cycles.to_csv('summary_perf/summary_perf_stalled-cycles.csv', index=False)
+    #instructions = grouped[grouped['name'] == 'instructions:u']
+    #instructions.to_csv('summary_perf/summary_perf_instructions.csv', index=False)
+    #branches = grouped[grouped['name'].str.contains('branch')]
+    #branches.to_csv('summary_perf/summary_perf_branches.csv', index=False)
+    #timing = grouped[grouped['name'].isin(['time','user','sys'])]
+    #timing.to_csv('summary_perf/summary_perf_timing.csv', index=False)
 
 
 main()

@@ -8,13 +8,13 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_rayon::cellular_aco_rayon, cellular_ssp::{cellular_aco_ssp, cellular_aco_ssp_splitup}, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_rayon::cellular_aco_rayon, cellular_ssp::{cellular_aco_ssp_all_in_pipeline, cellular_aco_ssp_only_construction, cellular_aco_ssp_splitup}, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio/*, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid*/}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
             pir_tokio::pir_tokio_mmas
-        }, seq_mmas_test::*, sequential_mmas::*
-    }, default_parameters::*, tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, tsplib_test::*}
+        }, /*seq_mmas_test::*,*/ sequential_mmas::*
+    }, default_parameters::*, tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, /*tsplib_test::**/}
 };
 
 
@@ -330,9 +330,49 @@ fn main() {
                             times.push(SystemTime::now());
                             r
                         },
-                        ("cellular", "ssp") => {
+                        ("cellular", "ssp-unchecked") => {
                             times.push(SystemTime::now());
-                            let r = match cellular_aco_ssp(
+                            let r = match cellular_aco_ssp_all_in_pipeline(
+                                nthreads,
+                                iterations,
+                                problem,
+                                nants,
+                                alpha,
+                                beta,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cellular_aco_ssp: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cellular", "ssp-unchecked-simple") => {
+                            times.push(SystemTime::now());
+                            let r = match cellular_aco_ssp_only_construction(
+                                false,
+                                nthreads,
+                                iterations,
+                                problem,
+                                nants,
+                                alpha,
+                                beta,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cellular_aco_ssp: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cellular", "ssp-checked") => {
+                            times.push(SystemTime::now());
+                            let r = match cellular_aco_ssp_only_construction(
+                                true,
                                 nthreads,
                                 iterations,
                                 problem,
@@ -627,7 +667,7 @@ fn print_help() {
     -  -t, --test                              execute test_main        (other options get ignored)
     -  -p <a> <c> <n>, --parallel=<a>_<c>_<n>  if this option is used, the algorithm will be executed in parallel, otherwise mmas will be executed sequentially
                                                - <a> describes the algorithm to use, available: 'pir', 'island', 'cgms' (coarse-grain master-slave), 'cellular'
-                                               - <c> describes the library to use, available: 'std', 'scoped' (only for pir), 'rayon', 'ssp', 'ssp-split' (only for cellular), 'tokio', 'tokio-std' (only for island)
+                                               - <c> describes the library to use, available: 'std', 'scoped' (only for pir), 'rayon', 'ssp', 'ssp-split', 'ssp-(un)checked(-simple)' (only for cellular), 'tokio', 'tokio-std' (only for island)
                                                note: not all combinations of <a> and <c> might be valid
                                                - <n> gives the number of threads to use, if n=0, all available threads are used
     -  -f <i> <f>, --comm=<i>_<f>              if the parallel algorithm specified is 'island', this option does something, otherwise it does not affect anything
