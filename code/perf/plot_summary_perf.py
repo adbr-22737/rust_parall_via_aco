@@ -11,6 +11,18 @@ def main():
     df = pd.read_csv(sys.argv[1])
     
     dashes = [(5,0), (5,5), (5,2,10,2), (6,2,1,2), (3,3), (2,1,5,1)]
+    colors = ['b', 'g', 'r', 'c', 'm', 'y', 'k']
+    
+    plot_groups = [
+    	["branches", "branch-misses"],
+    	["cache-references", "cache-misses"],
+    	["cycles", "stalled-cycles-frontend", "stalled-cycles-backend"],
+    	["instructions"],
+    	["page-faults"],
+    	["context-switches"],
+    	["cpu-migrations"],
+    	["task-clock", "sys", "user"]
+    ]
 
     for instance in df['instance'].unique():
         if not os.path.exists(instance):
@@ -19,20 +31,27 @@ def main():
         df0 = df[df['instance'] == instance]
         for algo in df0['algo'].unique():
             df1 = df0[df0['algo'] == algo]
-            for name in df1['name'].unique():
-                df2 = df1[df1['name'] == name]
+            for group in plot_groups:
+                df2 = df1[df1['name'].isin(group)]
+
+                plt.rcParams['figure.figsize'] = (9 if len(group) < 3 else 17,4)
 
                 plt.clf()
                 plt.xlabel('nthreads')
-                plt.ylabel(name)
-                plt.title(f"{name} for {algo} on {instance}")
+                plt.yscale('symlog')
+                #plt.ylabel(group)
+                plt.title(f"{group} for {algo} on {instance}", loc='left')
 
-                for i,lib in enumerate(df2['lib'].unique()):
-                    df3 = df2[df2['lib'] == lib]
-                    plt.errorbar(df3['nthreads'], df3['v-mean'], df3['v-std'], label=lib, dashes=dashes[i % len(dashes)])
+                for name in group:
+                    df3 = df2[df2['name'] == name]
+                    for i,lib in enumerate(df3['lib'].unique()):
+                        df4 = df3[df3['lib'] == lib]
+                        plt.errorbar(df4['nthreads'], df4['v-mean'], df4['v-std'], label=f'{name.split("-")[-1]}: {lib}', color=colors[i % len(colors)], dashes=dashes[i % len(dashes)])
 
-                plt.legend()
-                plt.savefig(f"{instance}/summary_perf_{instance}_{algo}_{name}.svg")
+                plt.legend(loc = (1.01,0), ncols=len(group)//3 + 1)
+                plt.tight_layout()
+                save_name = str(group).replace("'","").replace(", ","_").replace("[","").replace("]","")
+                plt.savefig(f"{instance}/summary_perf_{instance}_{algo}_{save_name}.svg")
                 
 
 main()

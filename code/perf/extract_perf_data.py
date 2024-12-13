@@ -16,8 +16,14 @@ def extract_perf_data(path):
         if row in interesting_rows:
             # remove # and bring in english format (numbers are in german format xx.xxx.xxx,xx)
             split = line.replace('#','').replace('.','').replace(',','.').split()
-            if not(split[1] == 'msec' or split[1] == 'seconds'):
+            if not(split[1] == 'msec' or split[1] == 'seconds' or split[1] == 'ns'):
                 split.insert(1,'-')
+            elif split[1] == 'ns':
+                split[1] = 'msec'
+                split[0] = str(float(split[0]) / 1000000)
+            elif split[1] == "seconds":
+                split[1] = 'msec'
+                split[0] = str(float(split[0]) * 1000)
             # put trailing description in one
             if len(split) >= 5:
                 # special case: stalled cycles per insn
@@ -34,6 +40,7 @@ def extract_perf_data(path):
             if '%' in split[3]:
                 x = float(split[3].replace('%',''))
                 split[3] = str(x / 100)
+            # check unit and bring to msec
             # combine
             tmp_file.write(','.join(split) + '\n')
 
@@ -74,6 +81,9 @@ def main():
     grouped = concat.groupby(['instance', 'algo', 'lib', 'nthreads', 'name']).agg({"value": ['mean','std','min','max'],"extra-value": ['mean','std','min','max']}).reset_index()
     grouped.columns = ['instance','algo','lib','nthreads','name','v-mean','v-std','v-min','v-max','e-mean','e-std','e-min','e-max']
     grouped.sort_values(['lib','nthreads'], inplace=True)
+
+    # remove :u from name
+    grouped['name'] = grouped['name'].apply(lambda x: x.split(":")[0])
 
     grouped.to_csv('summary_perf/summary_perf_all.csv', index=False)
     #task_clock = grouped[grouped['name'] == 'task-clock:u']
