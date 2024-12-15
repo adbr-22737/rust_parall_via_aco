@@ -21,7 +21,7 @@ def main():
     	["page-faults"],
     	["context-switches"],
     	["cpu-migrations"],
-    	["task-clock", "sys", "user"]
+    	["task-clock", "user", "sys"]
     ]
 
     for instance in df['instance'].unique():
@@ -39,14 +39,32 @@ def main():
                 plt.clf()
                 plt.xlabel('nthreads')
                 plt.yscale('symlog')
+                # std_max = df2['v-std'].max()
+                # print(f"{std_max}, {df2['v-mean'].min()}, {df2['v-mean'].max()}")
+                # if std_max > 0:
+                #     print(plt.ylim((df2['v-mean'].min()-std_max, df2['v-mean'].max() + std_max)))
                 #plt.ylabel(group)
                 plt.title(f"{group} for {algo} on {instance}", loc='left')
 
+                # print(group)
+
+                y_mins = []
+                y_maxs = []
+
                 for name in group:
                     df3 = df2[df2['name'] == name]
+                    low = min(df3['v-mean'] - df3['v-std'])
+                    high = max(df3['v-mean'] + df3['v-std'])
+                    y_mins.append(low)
+                    y_maxs.append(high)
+                    
                     for i,lib in enumerate(df3['lib'].unique()):
                         df4 = df3[df3['lib'] == lib]
                         plt.errorbar(df4['nthreads'], df4['v-mean'], df4['v-std'], label=f'{name.split("-")[-1]}: {lib}', color=colors[i % len(colors)], dashes=dashes[i % len(dashes)])
+
+                low, high = (min(y_mins), max(y_maxs))
+                if low < high:
+                    plt.ylim(low, high)
 
                 plt.legend(loc = (1.01,0), ncols=len(group)//3 + 1)
                 plt.tight_layout()
