@@ -38,7 +38,7 @@ def main():
 
                 plt.clf()
                 plt.xlabel('nthreads')
-                plt.yscale('symlog')
+                plt.yscale('log')
                 # std_max = df2['v-std'].max()
                 # print(f"{std_max}, {df2['v-mean'].min()}, {df2['v-mean'].max()}")
                 # if std_max > 0:
