@@ -628,7 +628,7 @@ Here, the optimal solution looks less cluttered for us, indicating the intuitive
 
 In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
 
-
+\newpage
 
 \section{Ant Colony Optimization}
 \label{sec:aco}
@@ -884,24 +884,25 @@ However, in terms of solution quality, island models are superior to all other v
 
 In conclusion, island models are the optimal choice, while coarse-grained master-slave models, as well as \gls{gls:pir}, are robust, simple, and perform quite well.
 
+\newpage
+
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.32\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=0.99\textwidth]{Island_Idea}
 		\caption{Island model}\label{fig:island_model}
 	\end{subfigure}
-	\begin{subfigure}{0.32\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=0.99\textwidth]{CoarseGrainMasterSlave_Idea}
 		\caption{Master-Slave model}\label{fig:master_slave}
 	\end{subfigure}
-	\begin{subfigure}{0.32\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=0.99\textwidth]{Cellular_Idea}
-		\caption{Cellular model (purple indicating an example neighborhood)}\label{fig:cellular_model}
+		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid.}
+		\label{fig:cellular_model}
 	\end{subfigure}
 	\caption{Basic principle of the ...}
 \end{figure}
-
-\newpage
 
 In the following sections, the cellular model as well as a special master-slave implementation using shared memory as an implicit master are described in more detail.
 
@@ -928,7 +929,7 @@ In light of these findings and given that, as previously stated, the sequential 
 \subsubsection{Detailed explanation of the Cellular model}
 \label{subsubsec:detailed_cellular}
 
-As cellular models are not a common research topic, it would be beneficial to attempt their implementation.
+As the cellular model is not a common research topic, it would be beneficial to attempt its implementation.
 To accomplish this, additional explanation is necessary, as the concept is not as intuitive as the other models.
 Regarding this, the work of \cite{bib:cellular_aco_for_gsp} will be presented, in which the cellular model was first introduced.
 The cellular model was developed on the basis of the \gls{gls:hcf} for \gls{gls:aco}, which was originally proposed by \cite{bib:hcf}.
@@ -948,10 +949,19 @@ In contrast, the pheromone update (Eq. \ref{eq:pheromone_update_cellular}) is mo
 The variable $c_{ij}$ refers to the component that is part of the optimal solution, denoted by $s_{best}$.
 In the case of the \gls{gls:tsp}, this is equivalent to the edge between the cities i and j.
 Moreover, it is evident that the evaporation factor $\rho$ is complementary to the one defined in \gls{gls:mmas}, since in equation \ref{eq:pheromone_update_mmas} $\rho \tau_{ij}$ was used, whereas in \ref{eq:pheromone_update_cellular} $(1 - \rho) \tau_{ij}$ defines the evaporation.
-This must be taken into account when implementing the algorithms.\\
-In the cellular model, a single population of ants is utilized, structured into cells, each of which possesses its own pheromone matrix.
+This must be taken into account when implementing the algorithms.
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.3\textwidth]{Neighborhood_in_Toroidal_grid}
+	\caption{example neighborhoods in a toroidal grid - notice the wrap-around for the orange neighborhood}
+	\label{fig:toroidal_grid}
+\end{figure}
+
+In the cellular model, a single population of ants is utilized, structured into cells, each of which possesses its own pheromone matrix, which is shown in figure \ref{fig:cellular_model}.
 The cells are arranged in a toroidal grid.
 This implies that the neighbor of a cell at the edge of the grid is the cell on the opposite edge.
+This concept is further visualized in figure \ref{fig:toroidal_grid}.
 This results in the absence of any edge cases, such as the potential for some cells to have fewer neighbors.
 Moreover, each cell is contained within a defined neighborhood.
 In the paper, Moore's and Von Neumann's neighborhoods were utilized, and no significant differences between them were observed. 
@@ -975,6 +985,7 @@ Consequently, the implementation of the cellular model for \gls{gls:tsp} would n
 Other ideas for further improvement involve the use of asynchronous communication to speed up the algorithm, and to replace solutions if they are inferior or to communicate more information between neighborhoods.
 However, the latter proposals are likely to be less effective, as numerous studies have demonstrated that reduced communication allows for more exploration, ultimately leading to the discovery of superior solutions.
 
+\newpage
 
 \section{Metrics}
 \label{sec:metrics}
