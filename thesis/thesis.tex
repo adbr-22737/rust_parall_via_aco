@@ -1914,8 +1914,8 @@ The experiments revealed similar results.
 More concrete, all libraries showed almost equal scaling behavior across all tested instances.
 For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:scaling_pir}.
 In accordance to previous research on \gls{gls:pir}, almost linear speedup could be achieved.
-The efficiency settles at around 90 \%, while tending to lower values for bigger instances.\\
-\textbf{explain this using profiling information}\\
+The efficiency settles at around 90 \%, while tending to lower values for bigger instances.
+This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.\\
 Furthermore, no significant differences between the libraries could be observed.
 The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary.
 This can be observed best in figure \ref{fig:efficiency_pir} for the \gls{gls:tsp} instance kroA100.
@@ -2050,6 +2050,53 @@ This is contrary to the observations made before (figure \ref{fig:efficiency_cel
 	\end{subfigure}
 	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
 	\label{fig:efficiency_cellular_local}
+\end{figure}
+
+\textbf{TODO: efficiency drop for more than 6 threads -> more cycles and more stalled, especially in backend}
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.9\textwidth]{cellular/perf/summary_perf_d198_cellular_cycles_stalled-cycles-frontend_stalled-cycles-backend.svg}
+	\caption{Executed cycles and stalled cycles for instance d198 - number of cycles increases for more than 6 threads for variants that do not split the grid - and ssp-checked is worst variant because of hugh amount of cycles for low amount of threads}
+	\label{fig:cellular_cycles}
+\end{figure}
+
+\textbf{TODO: splitting variants make better use of cache on computational node -> on local machine only visible for eil51 \& on local ssp-unchecked has high cache-misses (probably because no sync and kind of random access patterns -> because of that worse than ssp-unchecked-simple -> not true for computational node -> because of bigger cache)}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\caption{cache references and misses on computational node}
+	\label{fig:cellular_cache}
+\end{figure}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_eil51_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_kroA100_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_d198_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\caption{cache references and misses on local machine}
+	\label{fig:cellular_cache_local}
 \end{figure}
 
 master slave
