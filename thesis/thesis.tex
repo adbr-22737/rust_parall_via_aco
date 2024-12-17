@@ -583,7 +583,7 @@ The \gls{gls:tsp} is a NP-hard static combinatorial problem in which we want to 
 Hereby, static means that the problem will not develop over time.
 It rather stays the same throughout solving it.\\
 A graph is defined as the tuple of the set of nodes $N$ and the set of edges $E$, expressed as $G = (N,E)$.
-The edges relate nodes to each other: $E: N \times N$.
+The edges relate nodes to each other: $E \subseteq N \times N$.
 If an edge $(i,j) \in E$, it means that the nodes $i$ and $j$ are connected.
 Furthermore, a value $d_{ij}$ is assigned to each edge $(i,j)$.
 In the context of the \gls{gls:tsp} we will call this \textit{distance} between $i$ and $j$.
@@ -599,6 +599,22 @@ Moreover, only the symmetric \gls{gls:tsp} will be of interest in this thesis.
 This means that $\forall (i,j) \in E: d_{ij} = d_{ji}$.
 If the aforementioned proposition is found to be false, it is referred to as the asymmetric \gls{gls:tsp}.
 
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.4\textwidth}
+		\centering
+		\includegraphics[width=0.99\textwidth]{TSP/Bad_tsp_example.png}
+		%		\includesvg[width=0.99\textwidth]{TSP/Bad_tsp_example.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.4\textwidth}
+		\centering
+		\includegraphics[width=0.99\textwidth]{TSP/Optimal_tsp_example.png}
+		%		\includesvg[width=0.99\textwidth]{TSP/Optimal_tsp_example.svg}
+	\end{subfigure}
+	\caption{Some solutions for a symmetric \gls{gls:tsp} with 5 cities. The optimal one is on the right.}
+	\label{fig:tsp_examples}
+\end{figure}
+
 Since this was all quite abstract, an example is given to better visualize the symmetric \gls{gls:tsp}.
 Think about planning your personal road trip, starting from your hometown.
 You want to visit $n-1$ other cities exactly once and need to return to your hometown.
@@ -612,21 +628,7 @@ Here, the optimal solution looks less cluttered for us, indicating the intuitive
 
 In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
 
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.25\textwidth}
-		\centering
-		\includesvg[width=0.99\textwidth]{TSP/Bad_tsp_example.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.25\textwidth}
-		\centering
-		\includesvg[width=0.99\textwidth]{TSP/Optimal_tsp_example.svg}
-	\end{subfigure}
-	\caption{Some solutions for a \gls{gls:tsp} with 5 cities. The optimal one is on the right.}
-	\label{fig:tsp_examples}
-\end{figure}
 
-\newpage
 
 \section{Ant Colony Optimization}
 \label{sec:aco}
