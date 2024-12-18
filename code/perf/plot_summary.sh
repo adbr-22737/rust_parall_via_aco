@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in cellular
+for m in pir
 do
 
 cd ${m}/summary

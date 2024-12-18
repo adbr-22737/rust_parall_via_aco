@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in cellular
+for m in pir
 do
 
 cd $m
@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in ssp-unchecked
+for a in std scoped rayon tokio ssp
 do
 
 cd $a

@@ -1898,7 +1898,8 @@ First, the performance of each library across the different parallelization sche
 Next, the implementations are evaluated against metrics presented in section \ref{sec:metrics}, like \gls{gls:loc} or time spent for research and implementation.
 
 %The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
-All experiments were conducted on one \textbf{(TODO)} AMD Epyc ... with ... GHz and 24 cores, each one having 2 threads.
+All experiments were conducted on one AMD 7443 with 2.85 GHz up to 4 GHz clock speed, and 24 cores, each one having 2 threads.
+It has a L3 cache of 128 MB. \textbf{TODO: correct?}
 The RAM for this node is 256 GB and it is running CentOS 8.
 
 \section{Performance}
@@ -1912,7 +1913,7 @@ Speedup is then $S_n = E[ t^{serial} ] / E[ t_n^c ]$ and efficiency $e_n = S_n /
 Substituting all equations into $e_n$ results in $e_n = E[ t^{serial} ] / E[ t^{total} ]$.\\
 The experiments revealed similar results.
 More concrete, all libraries showed almost equal scaling behavior across all tested instances.
-For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:scaling_pir}.
+For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:efficiency_pir}. %\ref{fig:scaling_pir}.
 In accordance to previous research on \gls{gls:pir}, almost linear speedup could be achieved.
 The efficiency settles at around 90 \%, while tending to lower values for bigger instances.
 This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.\\
@@ -1921,17 +1922,17 @@ The most interesting observation is, that \textit{Tokio} and the standard librar
 This can be observed best in figure \ref{fig:efficiency_pir} for the \gls{gls:tsp} instance kroA100.
 This similarity probably comes from the fact, that with \textit{Tokio} $n$ normal, blocking threads are spawned just like with the standard library (comparing to listings \ref{lst:pir_std} and \ref{lst:pir_tokio}).
 
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_kroA100.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_lin318.svg}
-	\end{subfigure}
-	\caption{Scaling behavior of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
-	\label{fig:scaling_pir}
-\end{figure}
+%\begin{figure}[h]
+%	\centering
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_kroA100.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{pir/many-parall-speedup_pir-data_lin318.svg}
+%	\end{subfigure}
+%	\caption{Scaling behavior of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
+%	\label{fig:scaling_pir}
+%\end{figure}
 
 \begin{figure}[h]
 	\centering
@@ -1945,7 +1946,17 @@ This similarity probably comes from the fact, that with \textit{Tokio} $n$ norma
 	\label{fig:efficiency_pir}
 \end{figure}
 
-\newpage
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{island/many-parall-speedup_island-data_d198.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
+	\end{subfigure}
+	\caption{Results for the island model parallelization variant regarding speedup and efficiency on \gls{gls:tsp} instance d198}
+	\label{fig:speedup_efficiency_island}
+\end{figure}
 
 The next implemented parallelization variant for \gls{gls:aco} is the \textbf{island model}.
 Referring back to section \ref{subsec:implement_island}, it is not too different from \gls{gls:pir}, since each thread executes one colony, with an occasional exchange of the best solutions found by each colony yet.
@@ -1959,33 +1970,21 @@ The reason for that lies in how tasks are distributed in Tokios runtime.
 Everytime \texttt{.await} is called, tasks can be reassigned to threads.
 This is nice for moving pending tasks, that for instance wait for data to arrive over a network, out of the way, but bad for the island model as this only has $n$ colonies that should stay distributed across $n$ threads.
 The runtime does not know that and may move two tasks on one thread and leave another one pending.
-This can be seen in the fact, that when using $n$ threads, about $n/2$ CPUs are utilized.
-\textbf{TODO: add profiling information e.g. data from top command}\\
+This can be seen in the fact, that when using $n$ threads, only about $n/2$ CPUs are utilized.
+This does not happen for other reasons like for example cache misses, because the profiling shows no significant differences for \textit{tokio} compared to the other variants.\\
 The reason that this is not happening with the implementation \textit{tokio-std} is, that each worker thread executes synchronous functions, leaving no option for the runtime to reassign two tasks to one thread.
 
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{island/many-parall-speedup_island-data_d198.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
-	\end{subfigure}
-	\caption{Results for the island model parallelization variant regarding speedup and efficiency on \gls{gls:tsp} instance d198}
-	\label{fig:speedup_efficiency_island}
-\end{figure}
-
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_kroA100.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_lin318.svg}
-	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318}
-	\label{fig:speedup_cellular}
-\end{figure}
+%\begin{figure}[h]
+%	\centering
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_kroA100.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/many-parall-speedup_cellular-data_lin318.svg}
+%	\end{subfigure}
+%	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318}
+%	\label{fig:speedup_cellular}
+%\end{figure}
 
 \begin{figure}[h]
 	\centering
@@ -1999,9 +1998,22 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\label{fig:efficiency_cellular}
 \end{figure}
 
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
+	\end{subfigure}
+	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine having an AMD Ryzen 5 7530U (2 GHz up to 4.5 GHz) with 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM running Ubuntu 22.04.5 LTS}
+	\label{fig:efficiency_cellular_local}
+\end{figure}
+
 Proceeding forward, the \textbf{cellular} model will be examined next.
 Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
-In the figures \ref{fig:speedup_cellular} and \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
+In figure %\ref{fig:speedup_cellular} and 
+\ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
 The \textit{cellular} model scales better for larger instances.
 The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318 with super-linear speedup in-between, which is just an astonishing result.
 On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
@@ -2013,46 +2025,14 @@ In this variant the solution exchange is done in the pipeline, too.
 But for eil51 and more than 12 threads, deadlocks were often encountered.
 Disappointing results could also be observed for \textit{Tokio}.
 My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
-Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate an library offering asynchronous features.
+Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate a library offering asynchronous features.
 Rather, implementing a server and measuring latencies would be more suited.
 Because of this, \textit{Tokio} will not be implemented for the master-slave model.
 At last, the \textit{Rayon} variant was really easy to implement, while still achieving acceptable results.
 Another interesting fact, especially visible in figure \ref{fig:efficiency_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, \textit{ssp-unchecked}, and \textit{ssp-unchecked-simple}, stop to scale well above $6$ threads, indicated by a dropping efficiency.
-\textbf{TODO: include profiling information}.\\
-When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{Tokio} are a lot closer in performance, why they are shown, too, in figures \ref{fig:speedup_cellular_local} and \ref{fig:efficiency_cellular_local}.
-Here, only 6 threads could be utilized at maximum, as this is the number of cores, this machine has to offer.
-When comparing the results, it is most notable, that especially the variants using \textit{rust-ssp} do a lot better, making \textit{Tokio} the worst variant.
-In figure \ref{fig:efficiency_cellular_local}, \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} are even the best performing variants on average over 10 trials for lin318 with more than 3 threads.
-Furthermore, all implementations are way closer matched for bigger instances like lin318.
-This is contrary to the observations made before (figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
-
-\textbf{TODO: include profiling to explain were this difference across multiple machines is coming from}
-
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_kroA100.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_lin318.svg}
-	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
-	\label{fig:speedup_cellular_local}
-\end{figure}
-
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_kroA100.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
-	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
-	\label{fig:efficiency_cellular_local}
-\end{figure}
-
-\textbf{TODO: efficiency drop for more than 6 threads -> more cycles and more stalled, especially in backend}
+This drop can also be seen in the number of executed cycles in figure \ref{fig:cellular_cycles}, which stay constant for the splitting variants, but not for the other ones.
+Furthermore, especially the stalled frontend cycles deviate a lot for more than 6 threads, meaning misses in the instruction cache are more common when not splitting the grid.
+Lastly, cache misses play a large role as well, as can be seen in figure \ref{fig:cellular_cache}.
 
 \begin{figure}[h]
 	\centering
@@ -2061,7 +2041,31 @@ This is contrary to the observations made before (figure \ref{fig:efficiency_cel
 	\label{fig:cellular_cycles}
 \end{figure}
 
-\textbf{TODO: splitting variants make better use of cache on computational node -> on local machine only visible for eil51 \& on local ssp-unchecked has high cache-misses (probably because no sync and kind of random access patterns -> because of that worse than ssp-unchecked-simple -> not true for computational node -> because of bigger cache)}
+When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{Tokio} are a lot closer in performance, why they are shown, too, in figure %\ref{fig:speedup_cellular_local} and 
+\ref{fig:efficiency_cellular_local}.
+Here, only 6 threads could be utilized at maximum, as this is the number of cores, this machine has to offer.
+When comparing the results, it is most notable, that especially the variants using \textit{rust-ssp} do a lot better, making \textit{Tokio} the worst variant.
+In figure \ref{fig:efficiency_cellular_local}, \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} are even the best performing variants on average over 10 trials for lin318 with more than 3 threads.
+Furthermore, all implementations are way closer matched for bigger instances like lin318.
+This is contrary to the observations made before (figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
+When analyzing the profiling results, the main differences between the computational node and my local machine lie in cache-misses as is shown in figures \ref{fig:cellular_cache} and \ref{fig:cellular_cache_local}.
+On the computational node the cache is used way better from the splitting variants.
+While this tendency can also be seen on the local machine, it is not nearly as extreme.
+Furthermore, especially \textit{ssp-unchecked-simple} and \textit{ssp-checked} show significantly lower cache-misses on the local machine, explaining why they are performing better here than on the computational node.\\
+In conclusion, the most obvious difference between my local machine and the computational node is the reason for the performance differences: the cache. It is about 10 times larger on the computational node.
+Therefore, the splitting variants can benefit highly from their more structured access patterns there, which is not so much true on the local machine, as all variants are limited by the smaller cache, making them more closely matched.
+
+%\begin{figure}[h]
+%	\centering
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_kroA100.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/local_many-parall-speedup_cellular-data_lin318.svg}
+%	\end{subfigure}
+%	\caption{Results for parallelization with the cellular model regarding speedup on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine with 6 cores (\textbf{TODO: include infos on my machine})}
+%	\label{fig:speedup_cellular_local}
+%\end{figure}
 
 \begin{figure}[h]
 	\centering
@@ -2095,13 +2099,11 @@ This is contrary to the observations made before (figure \ref{fig:efficiency_cel
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
 	\end{subfigure}
-	\caption{cache references and misses on local machine}
+	\caption{cache references and misses on local machine (AMD Ryzen 5 7530U, 2 GHz up to 4.5 GHz, 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM, Ubuntu 22.04.5 LTS)}
 	\label{fig:cellular_cache_local}
 \end{figure}
 
 master slave
-
-\textbf{TODO: include profiling information, e.g. lower efficiency because more time spent loading from memory...}
 
 \textbf{TODO:} little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
 
@@ -2268,16 +2270,7 @@ ssp-split
 \chapter{Appendix}
 \label{cha:appendix}
 
-\begin{lstlisting}[caption=Caption]
-	printf("Hello world!\n");
-	
-	// Comment
-	for (int i = 0; i < m; i++) {
-		for (int j = 0; j < n; j++) {
-			sum += 'a';
-		}
-	}
-\end{lstlisting}
+TODO: maybe add profiling diagrams here for reference, but they do not show any significant results (always linear scaling for island)
 
 
 \chapter{Statement of Authorship}
