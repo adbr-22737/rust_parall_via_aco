@@ -8,13 +8,13 @@ use tsplib::Instance;
 // this crate
 use rust_parall_via_aco::{
     algorithms::{
-        cellular::{cellular_rayon::cellular_aco_rayon, cellular_ssp::{cellular_aco_ssp_all_in_pipeline, cellular_aco_ssp_only_construction, cellular_aco_ssp_splitup}, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio/*, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid*/}, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
+        cellular::{cellular_rayon::cellular_aco_rayon, cellular_ssp::{cellular_aco_ssp_all_in_pipeline, cellular_aco_ssp_only_construction, cellular_aco_ssp_splitup}, cellular_std::cellular_aco_std, cellular_tokio::cellular_aco_tokio/*, find_grid_dim, get_n_even_splits_of_grid, get_von_neumann_neighborhood_in_toroidal_grid*/}, cgms::cgms_std::cgms_std_mmas, island::{island_rayon::island_rayon_mmas_ring, island_ssp::island_ssp_mmas_ring, island_std::island_std_mmas_ring, island_tokio::{island_tokio_mmas_ring, island_tokio_std_mmas_ring}}, pir::{
             pir_rayon::pir_rayon_mmas, 
             pir_ssp::pir_ssp_mmas, 
             pir_std::{pir_std_mmas, pir_std_mmas_scoped}, 
             pir_tokio::pir_tokio_mmas
-        }, /*seq_mmas_test::*,*/ sequential_mmas::*
-    }, default_parameters::*, tsplib_test::{tsplib_matrix_converter::matrix_from_tsplib_instance, /*tsplib_test::**/}
+        }, sequential_mmas::*
+    }, default_parameters::*, tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance
 };
 
 
@@ -404,6 +404,26 @@ fn main() {
                             ) {
                                 Ok(r) => r,
                                 Err(e) => panic!("Error while executing cellular_aco_ssp_splitup: {}", e),
+                            };
+                            times.push(SystemTime::now());
+                            r
+                        },
+                        ("cgms", "std") => {
+                            times.push(SystemTime::now());
+                            let r = match cgms_std_mmas(
+                                nthreads,
+                                iterations,
+                                &problem,
+                                nants,
+                                alpha,
+                                beta,
+                                schedule_idx,
+                                evaporation,
+                                num_candidates,
+                                early_stop
+                            ) {
+                                Ok(r) => r,
+                                Err(e) => panic!("Error while executing cgms_std_mmas: {}", e),
                             };
                             times.push(SystemTime::now());
                             r
