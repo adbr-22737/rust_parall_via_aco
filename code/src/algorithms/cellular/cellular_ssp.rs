@@ -41,7 +41,7 @@ pub fn cellular_aco_ssp_splitup(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, &problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
     // nthreads = 1 because we don't split the grid among the threads into equal regions
@@ -109,7 +109,10 @@ pub fn cellular_aco_ssp_splitup(
             let mut rng = thread_rng();
             let thread_neighborhood = get_von_neumann_neighborhood_in_toroidal_grid(thread_idx / col_split, thread_idx % col_split, row_split, col_split);
 
+            let mut stop_iter = 0usize;
+
             for iteration in 0..num_iterations {
+                stop_iter = iteration;
                 // check for early stopping
                 if let Some(k) = use_early_stopping {
                     should_stop.fetch_and(iters_without_improvement.iter().all(|x| *x >= k), atomic::Ordering::Relaxed);
@@ -179,7 +182,7 @@ pub fn cellular_aco_ssp_splitup(
             {
                 let guard = all_bests[thread_idx].read().unwrap();
                 if let Some(thread_best) = guard.iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
-                    Some(Ok((thread_best.1.clone(), thread_best.0)))
+                    Some(Ok((stop_iter, (thread_best.1.clone(), thread_best.0))))
                 } else {
                     Some(Err(format!("{}: Reducing of best solutions failed", thread_idx)))
                 }
@@ -204,7 +207,7 @@ pub fn cellular_aco_ssp_splitup(
         Err(format!("Error in pipeline occured: {}", e))
     }
     else {
-        match results.into_iter().filter_map(|x| x.ok()).reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+        match results.into_iter().filter_map(|x| x.ok()).reduce(|a,b| if a.1.1 < b.1.1 {a} else {b}) {
             Some(r) => Ok(r),
             None => Err("For an unexpected reason the iterator containing the results of all threads was empty.".to_string())
         }
@@ -246,7 +249,7 @@ pub fn cellular_aco_ssp_all_in_pipeline(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, &problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
     // nthreads = 1 because we don't split the grid among the threads into equal regions
@@ -306,8 +309,10 @@ pub fn cellular_aco_ssp_all_in_pipeline(
 
     // ITERATE
     let arc_problem_candidates = Arc::new((problem, candidate_lists));
+    let mut stop_iter = 0usize;
 
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         // potential early stopping
         if let Some(k) = use_early_stopping {
             if arc_bests_improve.iter().all(|m| m.read().unwrap().1 >= k) {
@@ -337,7 +342,7 @@ pub fn cellular_aco_ssp_all_in_pipeline(
         .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b}) 
     {
         let guard = mutex.read().unwrap();
-        Ok((guard.0.1.clone(), guard.0.0))
+        Ok((stop_iter, (guard.0.1.clone(), guard.0.0)))
     } else {
         Err("No best solution could be found. This should never happen...".to_string())
     }
@@ -503,7 +508,7 @@ pub fn cellular_aco_ssp_only_construction(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, &problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
     // nthreads = 1 because we don't split the grid among the threads into equal regions
@@ -561,8 +566,10 @@ pub fn cellular_aco_ssp_only_construction(
 
     // ITERATE
     let arc_problem_candidates = Arc::new((problem, candidate_lists));
+    let mut stop_iter = 0usize;
 
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         // potential early stopping
         if let Some(k) = use_early_stopping {
             if best_solutions_improvement.iter().all(|m| m.read().unwrap().1 >= k) {
@@ -599,7 +606,7 @@ pub fn cellular_aco_ssp_only_construction(
         .reduce(|a,b| if a.read().unwrap().0.0 < b.read().unwrap().0.0 {a} else {b}) 
     {
         let guard = mutex.read().unwrap();
-        Ok((guard.0.1.clone(), guard.0.0))
+        Ok((stop_iter, (guard.0.1.clone(), guard.0.0)))
     } else {
         Err("No best solution could be found. This should never happen...".to_string())
     }

@@ -51,7 +51,7 @@ pub fn island_rayon_mmas_ring(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let (comm_initial, comm_frequency) = comm;
@@ -125,9 +125,9 @@ pub fn island_rayon_mmas_ring(
         use_early_stopping
     ))
     .filter_map(|x| x.ok())
-    .reduce(|| (vec![], usize::MAX), |a,b| if a.1 < b.1 {a} else {b});
+    .reduce(|| (0usize, (vec![], usize::MAX)), |a,b| if a.1.1 < b.1.1 {a} else {b});
 
-    if res.0.is_empty() {
+    if res.1.0.is_empty() {
         Err("All threads produced errors.".to_string())
     } else {
         Ok(res)

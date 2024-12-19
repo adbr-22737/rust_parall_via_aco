@@ -34,7 +34,7 @@ pub fn island_main_per_thread(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<(usize, &AtomicBool, &Barrier)>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     let mut rng = thread_rng();
     let n = problem.dim();
 
@@ -58,9 +58,11 @@ pub fn island_main_per_thread(
     let mut global_best_cost = usize::MAX;
 
     let mut iters_without_improvement = 0usize;
+    let mut stop_iter = 0usize;
 
     // start the iterations
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         // quit early when no improvements in all colonies
         // atomic bool starts at true
         if let Some((k, should_stop, bar)) = use_early_stopping {
@@ -112,5 +114,5 @@ pub fn island_main_per_thread(
         }
     }
 
-    Ok((global_best, global_best_cost))
+    Ok((stop_iter, (global_best, global_best_cost)))
 }

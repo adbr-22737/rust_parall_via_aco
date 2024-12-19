@@ -123,7 +123,7 @@ pub fn cellular_aco(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     let (ant_grid_layout, _) = cellular_check_parameters(1,evaporation, num_ants)?;
 
     let mut rng = thread_rng();
@@ -140,9 +140,11 @@ pub fn cellular_aco(
     // declare global best
     let mut best_solutions = vec![(usize::MAX, Vec::with_capacity(n)); num_ants];
     let mut iters_without_improvement = vec![0usize;num_ants];
+    let mut stop_iter = 0usize;
 
     // start the iterations
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         if let Some(k) = use_early_stopping {
             if iters_without_improvement.iter().all(|m| *m >= k) {
                 eprintln!("Early stopping in iteration {}", iteration);
@@ -157,7 +159,7 @@ pub fn cellular_aco(
 
     // return global-best out of all ants
     if let Some((c,b)) = best_solutions.into_iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
-        Ok((b, c))
+        Ok((stop_iter, (b, c)))
     } else {
         Err("No best solution could be found. This should never happen...".to_string())
     }

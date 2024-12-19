@@ -23,7 +23,7 @@ pub fn island_tokio_std_mmas_ring(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let (comm_initial, comm_frequency) = comm;
@@ -111,7 +111,7 @@ pub fn island_tokio_std_mmas_ring(
             }
         }
         
-        if let Some(res) = results.into_iter().reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+        if let Some(res) = results.into_iter().reduce(|a,b| if a.1.1 < b.1.1 {a} else {b}) {
             Ok(res)
         } else {
             Err("All threads produced errors.".to_string())
@@ -156,7 +156,7 @@ pub fn island_tokio_mmas_ring(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let (comm_initial, comm_frequency) = comm;
@@ -246,7 +246,7 @@ pub fn island_tokio_mmas_ring(
             }
         }
         
-        if let Some(res) = results.into_iter().reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+        if let Some(res) = results.into_iter().reduce(|a,b| if a.1.1 < b.1.1 {a} else {b}) {
             Ok(res)
         } else {
             Err("All threads produced errors.".to_string())
@@ -277,7 +277,7 @@ pub async fn island_tokio_main_per_thread(
     evaporation: f64,
     len_candidate_list: usize,
     mut use_early_stopping: Option<(usize, Result<(mpsc::Receiver<bool>, broadcast::Sender<bool>), (mpsc::Sender<bool>, broadcast::Receiver<bool>)>)>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     let problem = &problem;
 
     let n = problem.dim();
@@ -302,9 +302,11 @@ pub async fn island_tokio_main_per_thread(
     let mut global_best_cost = usize::MAX;
 
     let mut iters_without_improvement = 0usize;
+    let mut stop_iter = 0usize;
 
     // start the iterations
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         // quit early when no improvements in all colonies
         // atomic bool starts at true
         if let Some((k, ref mut stop_channels)) = use_early_stopping {
@@ -373,5 +375,5 @@ pub async fn island_tokio_main_per_thread(
             // sync_iter_bar.wait();
         }
     }
-    Ok((global_best, global_best_cost))
+    Ok((stop_iter, (global_best, global_best_cost)))
 }

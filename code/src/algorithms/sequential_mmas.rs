@@ -172,7 +172,7 @@ pub fn seq_mmas(
     len_candidate_list: usize,
     mut use_callback: Option<&mut Vec<(f64, f64, usize, usize)>>,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let mut rng = thread_rng();
@@ -197,9 +197,11 @@ pub fn seq_mmas(
     let mut global_best_cost = usize::MAX;
 
     let mut iters_without_improvement = 0usize;
+    let mut stop_iter = 0usize;
 
     // start the iterations
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         // quit early when no improvements
         if let Some(k) = use_early_stopping {
             if iters_without_improvement >= k {
@@ -220,7 +222,7 @@ pub fn seq_mmas(
     }
 
     // return global-best
-    Ok((global_best, global_best_cost))
+    Ok((stop_iter, (global_best, global_best_cost)))
 
 }
 

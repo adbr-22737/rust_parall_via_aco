@@ -67,7 +67,7 @@ fn main() {
 
                 // execute parallel or sequential algorithms based on params
                 if let Some((algo, lib, nthreads)) = param_par {
-                    let (tour, cost) = match (algo.as_str(), lib.as_str()) {
+                    let (stop_iter, (tour, cost)) = match (algo.as_str(), lib.as_str()) {
                         ("pir", "std") => {
                             times.push(SystemTime::now());
                             let r = match pir_std_mmas(
@@ -433,13 +433,13 @@ fn main() {
 
                     // print results and stats
                     // callbacks are currently not available for parallel algorithms
-                    print_results_and_stats(nthreads, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, None);
+                    print_results_and_stats(nthreads, iterations, stop_iter, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, None);
 
                 } else {
                     // execute seq_mmas
                     times.push(SystemTime::now());
 
-                    let (tour, cost) = match seq_mmas(
+                    let (stop_iter, (tour, cost)) = match seq_mmas(
                         iterations, 
                         &problem, 
                         nants, 
@@ -458,7 +458,7 @@ fn main() {
                     times.push(SystemTime::now());
                     
                     // print results and stats
-                    print_results_and_stats(0, iterations, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
+                    print_results_and_stats(0, iterations, stop_iter, use_early_stopping, alpha, beta, nants, schedule_idx, evaporation, num_candidates, &instance, &tour, cost, &times, if use_callback {Some(&v)} else {None});
                 }
                 
                 // finish program
@@ -804,6 +804,7 @@ fn get_type_name_of<T>(_: &T) -> &'static str {
 fn print_results_and_stats(
     nthreads: usize,
     max_iterations: usize, 
+    stop_iter: usize, 
     early_stopping: usize, 
     alpha: f64, 
     beta: f64, 
@@ -820,22 +821,23 @@ fn print_results_and_stats(
     println!(
 "PARAMETERS:
 name,value
-nthreads,{}
-max_iter,{}
-early_stop,{}
-alpha,{}
-beta,{}
-num_ants,{}
-schedule_idx,{}
-evaporation,{}
-num_candidates,{}
+nthreads,{nthreads}
+max_iter,{max_iterations}
+stop_iter,{stop_iter}
+early_stop,{early_stopping}
+alpha,{alpha}
+beta,{beta}
+num_ants,{num_ants}
+schedule_idx,{schedule_idx}
+evaporation,{evaporation}
+num_candidates,{num_candidates}
 
 INFO:
 name,value
 instance,{}
 comment,{}
-tour,\"{:?}\"
-cost,{}
+tour,\"{best_tour:?}\"
+cost,{best_cost}
 
 STATS:
 name,value,unit
@@ -843,9 +845,10 @@ read,{},µs
 convert,{},µs
 seq_mmas,{},µs
 
-CALLBACK:", nthreads, max_iterations, early_stopping, alpha, beta, num_ants, schedule_idx, evaporation, num_candidates, instance.name, instance.comment.join(" "), best_tour, best_cost,
-    times[1].duration_since(times[0]).unwrap().as_micros(), times[2].duration_since(times[1]).unwrap().as_micros(), times[3].duration_since(times[2]).unwrap().as_micros()
-    );
+CALLBACK:", instance.name, instance.comment.join(" "), 
+    times[1].duration_since(times[0]).unwrap().as_micros(), times[2].duration_since(times[1]).unwrap().as_micros(),
+    times[3].duration_since(times[2]).unwrap().as_micros()
+);
     if let Some(v) = callback_stats {
         println!("iteration,tmin,tmax,global_best,iter_best");
         for (i,(tmin,tmax,global_best,iter_best)) in v.iter().enumerate() {

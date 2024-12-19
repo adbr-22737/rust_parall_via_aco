@@ -56,7 +56,7 @@ pub fn pir_rayon_mmas(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
 
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
@@ -81,9 +81,9 @@ pub fn pir_rayon_mmas(
             None, 
             use_early_stopping
         ).ok())
-        .reduce(|| (vec![], usize::MAX), |acc,e| if e.1 < acc.1 {e} else {acc});
+        .reduce(|| (0usize, (vec![], usize::MAX)), |acc,e| if e.1.1 < acc.1.1 {e} else {acc});
     // check if all colonies failed 
-    if res.0.is_empty() {
+    if res.1.0.is_empty() {
         Err("All colonies produced errors. No results can be returned.".to_string())
     } else {
         Ok(res)

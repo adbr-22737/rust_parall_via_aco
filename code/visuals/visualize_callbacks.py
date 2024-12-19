@@ -1,14 +1,20 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import sys
-import os
 import re
 
-VERSION_WITH_NTHREADS = True
-ADD_LINES_NTHREADS = 1 if VERSION_WITH_NTHREADS else 0
+VERSION = 2
+# 0 original without nthreads
+# 1 nthreads added as parameter
+# 2 stop_iter added as parameter
+def get_add_lines(version):
+    return VERSION if VERSION < 3 else 0
+
+ADD_LINES = get_add_lines(VERSION)
+
 
 def load_parameters(file_path):
-    row_range = range(1,10+ADD_LINES_NTHREADS)
+    row_range = range(1,10+ADD_LINES)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
@@ -16,17 +22,17 @@ def get_params_as_str(params_df):
     return",".join(params_df['name'] + '=' + params_df['value'].astype(str))
 
 def load_info(file_path):
-    row_range = range(12+ADD_LINES_NTHREADS,17+ADD_LINES_NTHREADS)
+    row_range = range(12+ADD_LINES,17+ADD_LINES)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
 def load_stats(file_path):
-    row_range = range(19+ADD_LINES_NTHREADS,23+ADD_LINES_NTHREADS)
+    row_range = range(19+ADD_LINES,23+ADD_LINES)
     df = pd.read_csv(file_path, sep=',', skiprows=lambda x: x not in row_range)
     return df
 
 def load_callbacks(file_path):
-    df = pd.read_csv(file_path, sep=',', skiprows=25+ADD_LINES_NTHREADS)
+    df = pd.read_csv(file_path, sep=',', skiprows=25+ADD_LINES)
     df.dropna(inplace=True)
     return df
 
@@ -73,6 +79,9 @@ def extract_from_paramstring(p_str: str, param: str):
     return s.split("-")[1]
 
 def main():
+    global VERSION
+    global ADD_LINES
+
     if len(sys.argv) < 2:
         print("usage: python3 visualize_callbacks.py <mode> [options] <file_or_many_files>")
         print("  mode                combine-stats-many, plot-callbacks, plot-stats-many, plot-callbacks-many, plot-stats-parall")
@@ -92,6 +101,9 @@ def main():
             for i, option in enumerate(sys.argv[2:]):
                 if option.startswith("--save="):
                     save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     fileidx = i+2
@@ -140,6 +152,9 @@ def main():
                     folder = option.removeprefix("--folder=")
                 elif option.startswith("--addname="):
                     addname = option.removeprefix("--addname=")
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     file = option
@@ -174,6 +189,9 @@ def main():
                     addname = option.removeprefix("--addname=")
                 elif option.startswith("--variable="):
                     var_param = option.removeprefix("--variable=")
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     fileidx = i+2
@@ -259,6 +277,9 @@ def main():
                     addname = option.removeprefix("--addname=")
                 elif option.startswith("--variable="):
                     var_param = option.removeprefix("--variable=")
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     fileidx = i+2
@@ -346,6 +367,9 @@ def main():
                     addname = option.removeprefix("--addname=")
                 elif option.startswith("--more_threads_more_colonies="):
                     mtmc = option.removeprefix("--more_threads_more_colonies=") == "True"
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 elif not option.startswith("--"):
                     # assume this is the file or folder
                     fileidx = i+2
@@ -494,6 +518,9 @@ def main():
             for i, option in enumerate(sys.argv[2:]):
                 if option.startswith("--save="):
                     save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 # elif option.startswith("--folder="):
                 #     folder = option.removeprefix("--folder=")
                 # elif option.startswith("--addname="):
@@ -631,6 +658,9 @@ def main():
             for i, option in enumerate(sys.argv[2:]):
                 if option.startswith("--save="):
                     save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
                 # elif option.startswith("--folder="):
                 #     folder = option.removeprefix("--folder=")
                 # elif option.startswith("--addname="):
@@ -707,3 +737,5 @@ def main():
             print("Not supported mode!")
 
 main()
+
+print(ADD_LINES)

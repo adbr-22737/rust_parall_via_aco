@@ -39,7 +39,7 @@ pub fn cellular_aco_rayon(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
     // nthreads=1 for check_parameters because all ants are used and split between the threads dynamically (thread pool)
@@ -61,8 +61,11 @@ pub fn cellular_aco_rayon(
 
     let mut best_solutions_improvement = vec![(usize::MAX, Vec::with_capacity(n), 0usize); num_ants];
 
+    let mut stop_iter = 0usize;
+
     // start the iterations
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
         if let Some(k) = use_early_stopping {
             if best_solutions_improvement.iter().all(|(_,_,m)| *m >= k) {
                 eprintln!("Early stopping in iteration {}", iteration);
@@ -79,7 +82,7 @@ pub fn cellular_aco_rayon(
     if let Some((c,b, _)) = best_solutions_improvement.into_iter()
         .reduce(|a,b| if a.0 < b.0 {a} else {b}) 
     {
-        Ok((b, c))
+        Ok((stop_iter, (b, c)))
     } else {
         Err("No best solution could be found. This should never happen...".to_string())
     }

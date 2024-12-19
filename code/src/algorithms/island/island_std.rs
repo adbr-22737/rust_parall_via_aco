@@ -49,7 +49,7 @@ pub fn island_std_mmas_ring(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let (comm_initial, comm_frequency) = comm;
@@ -153,7 +153,7 @@ pub fn island_std_mmas_ring(
                 Err(_) => None, //ignore any errors and use the results of the other threads, before: panic::resume_unwind(e),
             }
         }) 
-        .reduce(|a, b| if b.1 < a.1 {b} else {a})
+        .reduce(|a, b| if b.1.1 < a.1.1 {b} else {a})
     });
 
     if let Some(r) = res {Ok(r)} else {Err("In all threads errors occured. Therefore, no solution can be given.".to_string())}

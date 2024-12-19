@@ -79,7 +79,7 @@ pub fn cgms_std_mmas(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let schedule_use_global = get_schedule_from_idx(schedule_idx);
@@ -106,13 +106,16 @@ pub fn cgms_std_mmas(
     match std::thread::scope(|s| {
         let mut handles = Vec::with_capacity(nthreads);
         for _ in 0..nthreads {
-            handles.push(s.spawn(|| -> Result<(), String> {
+            handles.push(s.spawn(|| -> Result<usize, String> {
                 // declare thread best
                 let mut best: Vec<usize> = Vec::with_capacity(n);
                 let mut best_cost = usize::MAX;
 
+                let mut stop_iter = 0usize;
+
                 // start the iterations
                 for iteration in 0..num_iterations {
+                    stop_iter = iteration;
                     // quit early when no improvements
                     if let Some(k) = use_early_stopping {
                         if *lock_iwi.read().unwrap() >= k {
@@ -132,13 +135,18 @@ pub fn cgms_std_mmas(
                     bar.wait();
                 }
 
-                Ok(())
+                Ok(stop_iter)
             }));
         }
 
-        handles.into_iter().filter_map(|handle| if let Ok(r) = handle.join() {r.err()} else {None}).reduce(|a,_| a)
+        handles.into_iter().filter_map(|handle| if let Ok(r) = handle.join() {Some(r)} else {None}).reduce(|a,b| match (a,b) {
+            (Err(e), _) => Err(e),
+            (_, Err(e)) => Err(e),
+            (Ok(x), Ok(y)) => Ok(usize::max(x, y)),
+        })
     }) {
-        Some(e) => Err(format!("At least one thread encountered an error: {e}")),
-        None => Ok((global_best.read().unwrap().clone(), *global_best_cost.read().unwrap()))
+        Some(Ok(r)) => Ok((r, (global_best.read().unwrap().clone(), *global_best_cost.read().unwrap()))),
+        Some(Err(e)) => Err(format!("At least one thread encountered an error: {e}")),
+        None => Err("No thread could be joined successfully.".to_string()),
     }
 }

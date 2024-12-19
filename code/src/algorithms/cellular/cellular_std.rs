@@ -41,7 +41,7 @@ pub fn cellular_aco_std(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if nthreads < 1 {return cellular_aco(num_iterations, problem, num_ants, alpha, beta, evaporation, len_candidate_list, use_early_stopping);}
 
     let ((rows,cols), (row_split, col_split)) = cellular_check_parameters(nthreads, evaporation, num_ants)?;
@@ -105,7 +105,7 @@ pub fn cellular_aco_std(
             Ok(r) => r.ok(),
             Err(_) => None,
         })
-        .reduce(|a,b| if a.1 < b.1 {a} else {b}) {
+        .reduce(|a,b| if a.1.1 < b.1.1 {a} else {b}) {
             Ok(res)
         } else {
             Err("All threads produced errors.".to_string())
@@ -128,7 +128,7 @@ pub fn cellular_std_thread_main(
     beta: f64, 
     evaporation: f64,
     use_early_stopping: Option<(usize, &AtomicBool)>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     // idea: 
     // split best solutions into nthreads separate vectors 
     // 1. variant: using an RwLock -> during iteration only the thread will need write access (-> threads don't block each other)
@@ -154,8 +154,11 @@ pub fn cellular_std_thread_main(
 
     // figure out neighbor threads
     let thread_neighborhood = get_von_neumann_neighborhood_in_toroidal_grid(thread_row, thread_col, row_split, col_split);
+    let mut stop_iter = 0usize;
 
     for iteration in 0..num_iterations {
+        stop_iter = iteration;
+
         if let Some((k, should_stop)) = use_early_stopping {
             // current value && new should stop as one atomic operation
             should_stop.fetch_and(iters_without_improvement.iter().all(|m| *m >= k), atomic::Ordering::Relaxed);
@@ -221,7 +224,7 @@ pub fn cellular_std_thread_main(
     
     // find best solution inside 
     if let Some(thread_best) = best_solutions[thread_idx].read().unwrap().iter().reduce(|a,b| if a.0 < b.0 {a} else {b}) {
-        Ok((thread_best.1.clone(), thread_best.0))
+        Ok((stop_iter, (thread_best.1.clone(), thread_best.0)))
     } else {
         Err(format!("No ant in thread {} produced a solution.", thread_idx))
     }

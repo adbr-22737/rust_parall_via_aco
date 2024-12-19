@@ -51,7 +51,7 @@ pub fn island_ssp_mmas_ring(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
     let (comm_initial, comm_frequency) = comm;
@@ -121,7 +121,7 @@ pub fn island_ssp_mmas_ring(
         pipeline.post(x).unwrap();
     }
     
-    if let Some(r) = pipeline.collect().into_iter().reduce(|acc,e| if e.1 < acc.1 {e} else {acc}) {
+    if let Some(r) = pipeline.collect().into_iter().reduce(|acc,e| if e.1.1 < acc.1.1 {e} else {acc}) {
         Ok(r)
     } else {
         Err("All threads produced errors. No results could be returned.".to_string())

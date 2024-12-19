@@ -57,7 +57,7 @@ pub fn pir_std_mmas(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
 
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
@@ -97,12 +97,12 @@ pub fn pir_std_mmas(
                     Err(_) => None, //ignore any errors and use the results of the other threads, before: panic::resume_unwind(e),
                 }
             }) 
-            .reduce(|acc, e| if e.1 < acc.1 {e} else {acc});
+            .reduce(|acc, e| if e.1.1 < acc.1.1 {e} else {acc});
 
         if let Ok(mr) = main_res {
             if let Some(r) = res {
                 // find the better one
-                if mr.1 < r.1 {Ok(mr)} else {Ok(r)}
+                if mr.1.1 < r.1.1 {Ok(mr)} else {Ok(r)}
             } else {
                 // if reduce failed, return the solution of main
                 Ok(mr)
@@ -172,7 +172,7 @@ pub fn pir_std_mmas_scoped(
     evaporation: f64,
     len_candidate_list: usize,
     use_early_stopping: Option<usize>,
-) -> Result<(Vec<usize>, usize), String> {
+) -> Result<(usize, (Vec<usize>, usize)), String> {
 
     if evaporation < 0.0 || evaporation > 1.0 {return Err(format!("evaporation needs to be in range [0,1]! Got {}", evaporation));}
 
@@ -203,7 +203,7 @@ pub fn pir_std_mmas_scoped(
                     Err(_) => None, //ignore any errors and use the results of the other threads, before: panic::resume_unwind(e),
                 }
             }) 
-            .reduce(|acc, e| if e.1 < acc.1 {e} else {acc})
+            .reduce(|acc, e| if e.1.1 < acc.1.1 {e} else {acc})
         });
 
         if let Some(r) = res {Ok(r)} else {Err("In all threads errors occured. Therefore, no solution can be given.".to_string())}
