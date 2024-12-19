@@ -3,6 +3,8 @@ import os
 import sys
 
 def extract_perf_data(path):
+    # print(path)
+
     file = open(path, "r")
 
     tmp_file = open("tmp.csv", "w")

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in pir
+for m in cgms
 do
 
 cd ${m}/summary

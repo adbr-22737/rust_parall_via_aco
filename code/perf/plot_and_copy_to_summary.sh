@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in pir
+for m in cgms
 do
 
 cd $m
@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in std scoped rayon tokio ssp
+for a in std
 do
 
 cd $a
