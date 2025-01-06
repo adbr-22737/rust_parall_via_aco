@@ -84,7 +84,7 @@ def main():
 
     if len(sys.argv) < 2:
         print("usage: python3 visualize_callbacks.py <mode> [options] <file_or_many_files>")
-        print("  mode                combine-stats-many, plot-callbacks, plot-stats-many, plot-callbacks-many, plot-stats-parall")
+        print("  mode                combine-stats-many, plot-callbacks, plot-stats-many, plot-callbacks-many, plot-stats-parall, plot-stats-parall-many-summary, plot-cost-island-comm, plot-convergence-across-libs")
         print("  file_or_many_files  (multiple) file(s) path(s) from where the data should be loaded (file for plot-callbacks, files for *-many)")
         print("  options")
         print("    --save=<True|False>  specify if the plots should be saved or not (default: True)")
@@ -733,9 +733,104 @@ def main():
                 print(sorted)
                 plt.show()
 
+        case "plot-convergence-across-libs":
+            # file name in format bench_<algo>_<lib>_par-<nthreads>_<instance>_<k>.csv 
+
+            fileidx = None
+            folder = "."
+            save=True
+            for i, option in enumerate(sys.argv[2:]):
+                if option.startswith("--save="):
+                    save = option.removeprefix("--save=") == "True"
+                elif option.startswith("--version="):
+                    VERSION = int(option.removeprefix("--version="))
+                    ADD_LINES = get_add_lines(VERSION)
+                elif not option.startswith("--"):
+                    # assume this is the file or folder
+                    fileidx = i+2
+                    break
+
+            if fileidx is None:
+                print("No files specified!")
+                return
+
+            df = pd.DataFrame(columns=['lib', 'nthreads', 'cost', 'stop_iter'])
+            instance = None
+            algo = None
+            early_stop = None
+            for file in sys.argv[fileidx:]:
+                file_split = file.split("_") if "/" not in file else file.split("/")[-1].split("_")
+
+                if file_split[0] != "bench":
+                    print("ERROR: expected only files named 'bench_<algo>_<lib>_par-<nthreads>_<instance>_<k>.csv'")
+                    return
+                
+                if algo is None:
+                    algo = file_split[1]
+                elif algo != file_split[1]:
+                    print("ERROR: the algorithm for all files should be the same e.g. 'island'")
+                    return
+
+                info = load_info(file)
+
+                if instance is None:
+                    instance = info[info['name'] == 'instance'].reset_index()['value'][0]
+                elif instance != info[info['name'] == 'instance'].reset_index()['value'][0]:
+                    print("ERROR: not the same instance for all files")
+                    return
+                
+                cost = int(info[info['name'] == 'cost'].reset_index()['value'][0])
+
+                params = load_parameters(file)
+
+                if early_stop is None:
+                    early_stop = params[params['name'] == 'early_stop'].reset_index()['value'][0]
+                elif early_stop != params[params['name'] == 'early_stop'].reset_index()['value'][0]:
+                    print("ERROR: not the same early_stop for all files")
+                    return
+
+                stop_iter = int(params[params['name'] == 'stop_iter'].reset_index()['value'][0])
+
+                nthreads = int(file_split[3].split("-")[1])
+                lib = file_split[2]
+
+                df.loc[len(df.index)] = [lib, nthreads, cost, stop_iter]
+
+            early_stop = int(early_stop)
+
+            grouped = df.groupby(["lib", "nthreads"]).agg({"cost": ["mean", "std", "min", "max"], "stop_iter": ['mean', 'std', 'min', 'max']})#.reset_index()
+            sorted = grouped.sort_values(by=['lib', 'nthreads']).reset_index()
+            sorted.columns = ['lib', 'nthreads', 'cost_mean', 'cost_std', 'cost_min', 'cost_max', 'stop_mean', 'stop_std', 'stop_min', 'stop_max']
+
+            plt.clf()
+            plt.title(f'convergence comparison for {algo} on {instance} (early_stop={early_stop})')
+            plt.xlabel('cost')
+            plt.ylabel('stop_iter')
+
+            dashes = [(1,1), (5,5), (1,3), (6,2,1,2), (4,2), (2,1,5,1)]
+
+            for i, lib in enumerate(sorted['lib'].unique()):
+                data = sorted[sorted['lib'] == lib]
+                eb = plt.errorbar(x=data['cost_mean'], y=data['stop_mean'], label=lib, fmt='o', markersize=5, xerr=data['cost_std'], yerr=data['stop_std'])
+                # make errorbars dashed as well
+                eb[-1][0].set_linestyle((0, dashes[i % len(dashes)]))
+                eb[-1][1].set_linestyle((0, dashes[i % len(dashes)]))
+                # put number of threads as labels to the points
+                for (x,y),s in zip(zip(data['cost_mean'], data['stop_mean']), data['nthreads']):
+                    plt.text(x,y,s, color='black', fontsize=6)
+
+            plt.legend()
+
+            if save:
+                sorted.to_csv(f"convergence-summary_{instance}_{algo}_{early_stop}.csv", index=False)
+                plt.savefig(f"convergence-plot_{instance}_{algo}_{early_stop}.svg")
+            else:
+                print(sorted)
+                plt.show()
+
         case _:
             print("Not supported mode!")
 
 main()
 
-print(ADD_LINES)
+#print(ADD_LINES)
