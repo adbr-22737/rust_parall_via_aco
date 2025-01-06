@@ -68,7 +68,7 @@ pub fn cellular_aco_rayon(
         stop_iter = iteration;
         if let Some(k) = use_early_stopping {
             if best_solutions_improvement.iter().all(|(_,_,m)| *m >= k) {
-                eprintln!("Early stopping in iteration {}", iteration);
+                // eprintln!("Early stopping in iteration {}", iteration);
                 break;
             }
         }

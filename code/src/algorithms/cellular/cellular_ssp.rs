@@ -118,7 +118,7 @@ pub fn cellular_aco_ssp_splitup(
                     should_stop.fetch_and(iters_without_improvement.iter().all(|x| *x >= k), atomic::Ordering::Relaxed);
                     barrier.wait();
                     if should_stop.load(atomic::Ordering::Relaxed) {
-                        eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                        // eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
                         break
                     } 
                     barrier.wait();
@@ -316,7 +316,7 @@ pub fn cellular_aco_ssp_all_in_pipeline(
         // potential early stopping
         if let Some(k) = use_early_stopping {
             if arc_bests_improve.iter().all(|m| m.read().unwrap().1 >= k) {
-                eprintln!("Early stopping in iteration {}", iteration);
+                // eprintln!("Early stopping in iteration {}", iteration);
                 break;
             }
         }
@@ -573,7 +573,7 @@ pub fn cellular_aco_ssp_only_construction(
         // potential early stopping
         if let Some(k) = use_early_stopping {
             if best_solutions_improvement.iter().all(|m| m.read().unwrap().1 >= k) {
-                eprintln!("Early stopping in iteration {}", iteration);
+                // eprintln!("Early stopping in iteration {}", iteration);
                 break;
             }
         }

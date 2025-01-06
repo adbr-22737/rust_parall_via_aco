@@ -72,7 +72,7 @@ pub fn island_main_per_thread(
             bar.wait();
             // check if stopping ok
             if should_stop.load(atomic::Ordering::Relaxed) {
-                eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                // eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
                 break
             } 
             // to ensure that all have loaded the value before the next iteration

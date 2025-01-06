@@ -27,8 +27,8 @@ tokio
 - adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<_> and a bit of rewriting because of async
 - maximum 30 min, but just because of work done in std
 
-ssp
----
+ssp-checked
+-----------
 - idea was to have a pipeline that is activated every iteration
 -> could probably be tweaked to have a real pipeline effect (when some get in second iteration while others are still in first) -> only in first iteration for solution construction needs to be waited...
 -> but was not done here...
@@ -43,4 +43,18 @@ ssp-split
 - about 1h and still got the error with the second barrier why I needed to redo the experiments for this
 -> therefore, again more the framework for how to spawn threads
 - no seg faults this time
+
+ssp-unchecked-simple
+--------------------
+- instead of waiting for all ants to finish (which increases the cycles dramatically)
+-> wait only in first iteration -> after that construction in pipeline effect and exchange with the present data
+- change of ssp-checked -> 5 min
+
+ssp-unchecked
+-------------
+- construction and exchange in pipeline
+-> ants are almost certainly not in same iteration, but more parallelism
+- deadlocks more possible because of locks (some read while others write) -> not as structured access as in splitting approaches for example
+- about 1 h
+
 

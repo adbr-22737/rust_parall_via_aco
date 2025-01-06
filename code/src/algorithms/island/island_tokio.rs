@@ -340,7 +340,7 @@ pub async fn island_tokio_main_per_thread(
                     }
                 }
             } {
-                eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
+                // eprintln!("{}: stopping in iteration {}", thread_idx, iteration);
                 break;
             }
         }
