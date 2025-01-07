@@ -18,7 +18,7 @@ mkdir -p summary/$i
 
 cd $i
 
-for a in std
+for a in std rayon-simple rayon-flattened ssp
 do
 
 cd $a
