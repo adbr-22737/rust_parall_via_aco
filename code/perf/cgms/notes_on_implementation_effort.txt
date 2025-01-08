@@ -17,3 +17,17 @@ rayon-simple
 
 -> want to do another implementation which is essentially sequential, but with _nthreads * num_iterations_ iterations
 
+rayon-flattened
+---------------
+- instead of n threads each one doing num_iterations, with par_iter nthreads*num_iterations are done
+- needed extra counter guarded by RwLock (alternatively could have also used AtomicUsize) to get the correct iteration index
+- about 30 - 45 min
+
+ssp
+---
+- took idea from rayon-flattened (to not just use pipeline to spawn n threads)
+- quite straightforward and easy to give the iteration count to the stage, but...
+- ...all the variables guarded by arcs needed to be cloned and passed as input to each stage, resulting in a lot of code
+-> made easy implementation time consuming and not straightforward
+- about 30 min (despite the framework being ready)
+ 

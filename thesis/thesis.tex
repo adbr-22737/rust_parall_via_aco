@@ -1156,7 +1156,7 @@ With the implementation in place, all numeric parameters are varied according to
 This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter having changed.
 For the update schedule the proposed one was utilized, where the frequency of using the global best solution increases over time.
 Additionally, no early stopping was used, to ensure comparable results.
-All parameters were varied around the proposed values by \cite{bib:mmas} (without local search) on different sized \gls{gls:tsp} instances, namely eil51, kroA100, d198, and lin318.\\
+All parameters were varied around the proposed values by \cite{bib:mmas} (without local search) on different sized TSPLIB instances, namely eil51, kroA100, d198, and lin318.\\
 %For non-variable parameters in a run the proposed values are utilized, since it can be assumed that those are already fine tuned.\\
 Those variations are a test for my implementation, to check if everything works correctly.
 This was essential, as I first made the error to use $\mu_{ij} = d_{ij}$ for the heuristic information, where $d_{ij}$ is the distance between the nodes $i$ and $j$, instead of $\mu_{ij} = 1 / d_{ij}$.
@@ -1712,7 +1712,7 @@ The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-v
 		\caption{... execution time in µs ...}
 		\label{fig:cell-vs-mmas_time}
 	\end{subfigure}
-	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding the ... with variable number of ants on \gls{gls:tsp} instance lin318}
+	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding the ... with variable number of ants on TSPLIB instance lin318}
 \end{figure}
 
 As illustrated, the sequential cellular model is producing significantly better solutions for the same number of ants in comparison to the sequential \gls{gls:mmas} algorithm.
@@ -1889,6 +1889,51 @@ On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
 
+The last implemented \gls{gls:aco} parallelization variant is the coarse-grain master-slave model.
+To be more concrete, the implementation of \cite{bib:parallel_aco_one_matrix} was followed, where the shared pheromone matrix acts as an implicit master.
+The concept behind this was explained in section \ref{subsubsec:ms_shared_memory}.
+\begin{lstlisting}[caption={pseudo code to show how each one of the coarse-grain master-slave variants works}, label=lst:cgms_pseudo]
+pub fn cgms(/* PARAMS */) -> Result<(usize, (Vec<usize>, usize)), String> {
+	/* check for correct values & set up variables */
+	/* shared variables (guarded with RwLock): tmax, tmin (pheromoen bounds), pheromone matrix, iters_without_improvement (for early stopping), global best solution and its cost */
+	for thread in threads {
+		/* define colony-best */
+		for iteration in 0..num_iterations {
+			if should_stop_early() {break;}
+			let (iter_best_cost, iter_best) = construct_solutions();
+			barrier.wait();
+			// using colony- and iter-best...
+			update_pheromone_matrix_global_and_bounds();
+			barrier.wait();}}
+	/* return global-best or Err(_) if something went wrong */
+}
+\end{lstlisting}
+To recap, there are $n$ colonies, each one on one thread, which share one pheromone matrix.
+Each iteration, each one of the $m$ ants of each colony builds a solution.
+From those $m$ solutions per colony, the best one is chosen as the \textit{iteration-best}.
+Furthermore, each colony tracks its own \textit{colony-best} solution.
+Just like with standard \gls{gls:mmas}, depending on the schedule the \textit{iteration-} or \textit{colony-best} solution is used to update the shared pheromone matrix.
+The \textit{global-best} is tracked and shared, too.
+If a new best solution is found, it gets updated and the pheromone bounds are updated according to the equations $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
+This algorithm is better shown in listing \ref{lst:cgms_pseudo}.
+You might notice, that barriers are used in lines 9 and 12.
+They serve for separating the construction and update phases.
+This separation is important, since when a thread needs write access for example to the shared pheromone matrix, no other thread is allowed to read or write to it at the same time.
+Through the barriers it is ensured, that all threads are either all reading or wait for each other to gain write access.
+Without the barriers, it happens that for instance only one thread has read access to the pheromone matrix during solution construction, and hereby blocking all the other threads trying to write to it in the update phase.
+This leads to much higher pending times, and in turn a significant increase in execution time - by a factor of 5 and more.
+Therefore, barriers were added.
+
+The implemented variants are the following.
+First, \textit{std}, which spawns threads using \texttt{std::thread::scope} of the \textbf{standard library}. \textit{rayon-simple} is using a parallel iterator to iterate over \texttt{0..nthreads}, effectively spawning $n$ threads.
+With \textbf{Rayon}, a second variant, \textit{rayon-flattened}, was implemented as well.
+Instead of doing $num\_iters$ iterations for each thread, $num\_iters \times n$ iterations are executed using the parallel iterator.
+There is still a vector containing $n$ separate colony-best solutions, which get chosen for update depending on $iteration$ modulo $n$.
+Therefore, the algorithmic behavior is the same as before, but I thought it would be interesting to see, if less nesting is beneficial for Rayons performance.
+Additionally, this algorithmic pattern is suited for being used in a pipeline pattern.
+The last variant, \textit{ssp}, implements this using \textbf{rust-ssp}.
+An implementation with \textbf{Tokio} was not performed, because it turned out, that an asynchronous runtime is not suited for \gls{gls:aco}, which is computationally intensive, and therefore CPU-bound isntead of I/O-bound.
+
 
 \chapter{Evaluation}
 \label{cha:evaluation}
@@ -1919,7 +1964,7 @@ The efficiency settles at around 90 \%, while tending to lower values for bigger
 This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.\\
 Furthermore, no significant differences between the libraries could be observed.
 The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary.
-This can be observed best in figure \ref{fig:efficiency_pir} for the \gls{gls:tsp} instance kroA100.
+This can be observed best in figure \ref{fig:efficiency_pir} for the TSPLIB instance kroA100.
 This similarity probably comes from the fact, that with \textit{Tokio} $n$ normal, blocking threads are spawned just like with the standard library (comparing to listings \ref{lst:pir_std} and \ref{lst:pir_tokio}).
 
 %\begin{figure}[h]
@@ -1954,7 +1999,7 @@ This similarity probably comes from the fact, that with \textit{Tokio} $n$ norma
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
 	\end{subfigure}
-	\caption{Results for the island model parallelization variant regarding speedup and efficiency on \gls{gls:tsp} instance d198}
+	\caption{Results for the island model parallelization variant regarding speedup and efficiency on TSPLIB instance d198}
 	\label{fig:speedup_efficiency_island}
 \end{figure}
 
@@ -1994,7 +2039,7 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318}
+	\caption{Results for parallelization with the cellular model regarding efficiency on the TSPLIB instances kroA100 and lin318}
 	\label{fig:efficiency_cellular}
 \end{figure}
 
@@ -2006,12 +2051,12 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding efficiency on the \gls{gls:tsp} instances kroA100 and lin318. Conducted on a local machine having an AMD Ryzen 5 7530U (2 GHz up to 4.5 GHz) with 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM running Ubuntu 22.04.5 LTS}
+	\caption{Results for parallelization with the cellular model regarding efficiency on the TSPLIB instances kroA100 and lin318. Conducted on a local machine having an AMD Ryzen 5 7530U (2 GHz up to 4.5 GHz) with 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM running Ubuntu 22.04.5 LTS}
 	\label{fig:efficiency_cellular_local}
 \end{figure}
 
 Proceeding forward, the \textbf{cellular} model will be examined next.
-Scaling experiments were again conducted on the four \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
+Scaling experiments were again conducted on the four TSPLIB instances eil51, kroA100, d198, and lin318.
 In figure %\ref{fig:speedup_cellular} and 
 \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
 The \textit{cellular} model scales better for larger instances.
@@ -2104,6 +2149,21 @@ Therefore, the splitting variants can benefit highly from their more structured 
 \end{figure}
 
 master slave
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.4\textwidth}
+		\includesvg[width=\textwidth]{cgms/many-parall-efficiency_cgms-data_kroA100.svg}
+		\caption{Efficiency comparison}
+		\label{fig:cgms_efficiency}
+	\end{subfigure}
+	\begin{subfigure}{0.55\textwidth}
+		\includesvg[width=\textwidth]{cgms/summary_perf_kroA100_cgms_page-faults.svg}
+		\caption{Number of page faults show a significant difference between the variants and explain, why \textit{ssp} performs worst}
+		\label{fig:cgms_pagefaults}
+	\end{subfigure}
+	\caption{variants of coarse-grain master-slave using shared memory as implicit master on TSPLIB instance kroA100}
+\end{figure}
 
 \textbf{TODO:} little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
 
@@ -2227,7 +2287,7 @@ tokio
 \\- adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<\_> and a bit of rewriting because of async
 \\- maximum 30 min, but just because of work done in std
 
-ssp
+ssp-checked
 \\- idea was to have a pipeline that is activated every iteration
 -> could probably be tweaked to have a real pipeline effect (when some get in second iteration while others are still in first) -> only in first iteration for solution construction needs to be waited...
 -> but was not done here...
@@ -2241,6 +2301,44 @@ ssp-split
 \\- about 1h and still got the error with the second barrier why I needed to redo the experiments for this
 -> therefore, again more the framework for how to spawn threads
 \\- no seg faults this time
+
+ssp-unchecked-simple
+\\- instead of waiting for all ants to finish (which increases the cycles dramatically)
+-> wait only in first iteration -> after that construction in pipeline effect and exchange with the present data
+\\- change of ssp-checked -> 5 min
+
+ssp-unchecked
+\\- construction and exchange in pipeline
+-> ants are almost certainly not in same iteration, but more parallelism
+\\- deadlocks more possible because of locks (some read while others write) -> not as structured access as in splitting approaches for example
+\\- about 1 h
+
+for \textbf{coarse grained master-slave using shared memory as implicit master}
+
+std
+\\- 1 - 2 h (not so sure anymore...)
+\\- relatively straight forward 
+-> know what to keep an eye out now -> makes it fast and easy and no unexpected errors
+
+rayon-simple
+\\- took std implementation and changed for loop for spawning threads to parallel iterator
+\\- 15 min
+\\- really easy and nice to look at
+
+-> want to do another implementation which is essentially sequential, but with nthreads * num\_iterations iterations
+
+rayon-flattened
+\\- instead of n threads each one doing num\_iterations, with par\_iter nthreads*num\_iterations are done
+\\- needed extra counter guarded by RwLock (alternatively could have also used AtomicUsize) to get the correct iteration index
+\\- about 30 - 45 min
+
+ssp
+\\- took idea from rayon-flattened (to not just use pipeline to spawn n threads)
+\\- quite straightforward and easy to give the iteration count to the stage, but...
+\\- ...all the variables guarded by arcs needed to be cloned and passed as input to each stage, resulting in a lot of code
+-> made easy implementation time consuming and not straightforward
+\\- about 30 min (despite the framework being ready)
+
 
 
 \chapter{Conclusion}
