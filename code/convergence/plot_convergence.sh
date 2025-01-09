@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for i in cgms
+for i in pir island cellular cgms
 do 
 cd $i
 for k in eil51 kroA100 d198 lin318

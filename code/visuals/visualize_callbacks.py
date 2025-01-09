@@ -817,7 +817,7 @@ def main():
                 eb[-1][1].set_linestyle((0, dashes[i % len(dashes)]))
                 # put number of threads as labels to the points
                 for (x,y),s in zip(zip(data['cost_mean'], data['stop_mean']), data['nthreads']):
-                    plt.text(x,y,s, color='black', fontsize=6)
+                    plt.text(x,y,s, color='black', fontsize=10)
 
             plt.legend()
 

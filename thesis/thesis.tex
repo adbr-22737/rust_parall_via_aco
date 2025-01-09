@@ -1947,7 +1947,7 @@ All experiments were conducted on one AMD 7443 with 2.85 GHz up to 4 GHz clock s
 It has a L3 cache of 128 MB. \textbf{TODO: correct?}
 The RAM for this node is 256 GB and it is running CentOS 8.
 
-\section{Performance}
+\section{Computational Performance}
 \label{sec:eval_performance}
 
 As described in section \ref{subsec:implement_pir}, all libraries were used to implement the most basic form of parallelizing \gls{gls:aco}, \textbf{Parallel Independent Runs}.
@@ -2148,7 +2148,12 @@ Therefore, the splitting variants can benefit highly from their more structured 
 	\label{fig:cellular_cache_local}
 \end{figure}
 
-master slave
+The experiments conducted for the \textbf{coarse-grain master-slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
+Only \textit{ssp} achieves lower efficiency than the other variants, as can be seen in figure \ref{fig:cgms_efficiency}.
+This is especially true for higher numbers of threads.
+This difference comes from the fact, that this variant experienced significantly more page faults.
+This is visible in figure \ref{fig:cgms_pagefaults}.\\
+\textit{rayon-flattened} and \textit{rayon-simple} show no significant differences at any point, indicating that Rayon does not profit from less nesting of loops, which I wanted to test out. 
 
 \begin{figure}[h]
 	\centering
@@ -2165,11 +2170,117 @@ master slave
 	\caption{variants of coarse-grain master-slave using shared memory as implicit master on TSPLIB instance kroA100}
 \end{figure}
 
-\textbf{TODO:} little side note on produced solution quality by each aco parallelization variant -> to establish further research on cellular for example
 
-\newpage
+\section{Produced Solution Quality}
+\label{sec:eval_sol_quality}
 
-\section{Usability}
+To establish further research on the \gls{gls:aco} parallelization variants, a comparison between them is given in this section regarding the produced solution quality and the convergence speed.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_eil51.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_kroA100.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_d198.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_lin318.svg}
+	\end{subfigure}
+	\caption{Comparison of the produced solution quality across the four parallelization variants after 1000 iterations on the TSPLIB instances eil51, kroA100, d198, and lin318.}
+	\label{fig:sol_qualities}
+\end{figure}
+
+Since for each parallelization technique no implemented variant produced significantly different solution qualities, the mean of them all could be taken for comparison.
+The only exception is \textit{ssp-unchecked-simple} for the \textit{cellular} model, which was a huge outlier with one thread, producing solutions that were 10 \% worse than all the others.
+Therefore, \textit{ssp-unchecked-simple} was excluded from calculating the mean.\\
+The results of this data aggregation are visualized in figure \ref{fig:sol_qualities}.
+It can clearly be seen that the \textit{island} model benefits the most from using more threads, since it consistently finds the solutions with the lowest costs.
+Contrary, the \textit{cellular} model is producing the same solutions no matter the thread count.
+This comes from the fact, that the parallelization for it is conceptually different.
+Here, the grid is split up between the threads, as described earlier.
+This results in lower execution times, but no new search patterns.
+In contrast, all the other models have the same amount of colonies as threads.
+And with more colonies, the exploration is greater, leading to not getting stuck in local optima so easily.
+Especially the \textit{island} model can benefit greatly from this, as it exchanges its best solution with neighboring colonies every so often.
+This exchange can pull other colonies, which are currently stuck in local optima, out of them, making it possible to find even better solutions.
+Since \gls{gls:pir} has no communication between the colonies, this described problem arises, as it is indicated by significantly higher costs of the found solutions across all sizes of \gls{gls:tsp} instances.
+At last, the \textit{coarse-grain master-slave} model (abbreviated as \textit{cgms}) is showing an interesting behavior.
+It performs way better on larger instances as on smaller ones, since it is the worst variant on eil51 and the second best on lin318.
+On lin318 it is even the best one with less than 5 threads.
+This might come from the fact, that the implementation is based on \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
+Moreover, the progression slope is much more gentle for the \textit{cgms} model, indicating, that it does profit from more colonies as much as the other ones. 
+
+The main idea of the shared pheromone matrix in \textit{cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
+Therefore, it was proposed, that the convergence speed should be roughly $n$ times the sequential one.
+To test this suggestion, convergence experiments were performed.
+For this, the implemented early stopping capabilities come in handy.
+If no new best solution is found for 50 iterations, all threads are stopped.
+The results are plotted in figure \ref{fig:convergence}.
+The numbers on each dot indicate the number of threads, that were used.
+With this information, the trajectory for stop-iteration and solution cost can be observed for rising numbers of threads.\\
+For \gls{gls:pir} no matter the thread count, early stopping was performed after roughly 250 iterations.
+But as before in figure \ref{fig:sol_qualities}, better solutions could be found with more threads.
+It is intuitive, that for this model the convergence speed does not depend on the number of threads utilized, since $n$ colonies perform the sequential \gls{gls:mmas} algorithm in parallel without any communication.
+There is no reason, why convergence should appear any sooner or later than in the sequential case.\\
+Different to this, while finding better solutions, the \textit{island} model needs an ever increasing amount of iterations.
+The reason here is the communication between the colonies.
+Early stopping will only happen, if all colonies observed no improvement for 50 iterations.
+So even if a lot of colonies are currently stuck in local optima, other colonies might find better solutions and will send them to the stuck ones.
+Now, a stuck colony has seen a better solution, so it resets its counter for early stopping.
+Furthermore, the solution from the neighboring colony might lie in a different region of the search space, therefore enforcing exploration, which gives the option to find even better solutions.
+This better solution is then send to yet another stuck colony, and the process repeats.
+Therefore, the \textit{island} model has a hard time to converge fast for large numbers of threads, and colonies respectively.\\
+Apart from a few outliers, the \textit{cellular} model is always producing equally good solutions in the same number of iterations.
+This is because the parallelization of this model, only splits it up between the threads and is not introducing new search patterns.
+Moreover, it can be observed, that the \textit{cellular} model needs a lot longer to converge than the other models, as indicated by a stop-iteration of about 700 in contrast to for example 250 for \gls{gls:pir}.
+The idea why this is, is similar to the \textit{island} model.
+Each cell of the grid used in the \textit{cellular} model, has its own pheromone matrix and best solution.
+Therefore, it takes time for all cells to converge to one solution, as only a few not converged ants are enough to propagate different solutions to neighboring cells, that have then the chance to be not stuck anymore.\\
+The counterpart to the \textit{island} model is the \textit{coarse-grain master-slave} model.
+It is evident, that the assumption of faster convergence is true.
+With more threads, the stop-iteration drops significantly, while the solution quality is even increasing.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_pir_50.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_island_50.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cellular_50.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cgms_50.svg}
+	\end{subfigure}
+	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instance d198.}
+	\label{fig:convergence}
+\end{figure}
+
+In conclusion, \gls{gls:pir} can find surprisingly good solutions and is really easy to implement, as no communication is used.
+But if solution quality is really important, and if execution time as well as thread count pose no problem to you, the \textit{island} model is probably the best choice.
+It can consistently find really good solutions across all \gls{gls:tsp} instances.
+If execution time is a concern, which is especially for larger instances of interest, the \textit{coarse-grain master-slave} model is the best choice.
+It converges ever faster with more threads, while tending to find even better solutions.
+Furthermore, the shown results in figure \ref{fig:sol_qualities} indicate, that \textit{cgms} is doing particularly well for larger instances.
+The \textit{cellular} model performs well compared to sequential algorithms.
+But even when using only threads, that every modern laptop has,  and not many computational nodes like in a cluster, no better solutions can be found.
+Sure, the execution time drops, but finding good solutions is often the bigger concern and the other algorithms do not take that much longer to execute, if at all.\\
+Another consideration is the required memory.
+The \textit{cellular} model needs $m$ pheromone matrices when using $m$ ants.
+In contrast, \textit{cgms} is using only one pheromone matrix.
+\gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
+One has to keep in mind, that $m >> n$.
+Therefore, the \textit{cellular} model has huge memory requirements, and using it might only be advisable, if a problem is so large, that splitting it becomes necessary.
+But in this case, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
+
+
+\section{Usability of the Libraries}
 \label{sec:eval_usability}
 
 for \textbf{PIR}
