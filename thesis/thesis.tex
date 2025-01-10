@@ -2219,8 +2219,8 @@ Therefore, it was proposed, that the convergence speed should be roughly $n$ tim
 To test this suggestion, convergence experiments were performed.
 For this, the implemented early stopping capabilities come in handy.
 If no new best solution is found for 50 iterations, all threads are stopped.
-The results are plotted in figure \ref{fig:convergence}.
-The numbers on each dot indicate the number of threads, that were used.
+The means across all implementations of a parallelization variant are plotted in figure \ref{fig:convergence}.
+The numbers on each data point indicate the number of threads, that were used.
 With this information, the trajectory for stop-iteration and solution cost can be observed for rising numbers of threads.\\
 For \gls{gls:pir} no matter the thread count, early stopping was performed after roughly 250 iterations.
 But as before in figure \ref{fig:sol_qualities}, better solutions could be found with more threads.
@@ -2236,7 +2236,7 @@ This better solution is then send to yet another stuck colony, and the process r
 Therefore, the \textit{island} model has a hard time to converge fast for large numbers of threads, and colonies respectively.\\
 Apart from a few outliers, the \textit{cellular} model is always producing equally good solutions in the same number of iterations.
 This is because the parallelization of this model, only splits it up between the threads and is not introducing new search patterns.
-Moreover, it can be observed, that the \textit{cellular} model needs a lot longer to converge than the other models, as indicated by a stop-iteration of about 700 in contrast to for example 250 for \gls{gls:pir}.
+Moreover, it can be observed, that the \textit{cellular} model needs a lot longer to converge than the other models, as indicated by a stop-iteration of about 700 for the TSPLIB instance d198 in contrast to for example 250 for \gls{gls:pir}.
 The idea why this is, is similar to the \textit{island} model.
 Each cell of the grid used in the \textit{cellular} model, has its own pheromone matrix and best solution.
 Therefore, it takes time for all cells to converge to one solution, as only a few not converged ants are enough to propagate different solutions to neighboring cells, that have then the chance to be not stuck anymore.\\
@@ -2246,26 +2246,39 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 
 \begin{figure}[h]
 	\centering
+%	\begin{subfigure}{0.45\textwidth}
+%		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_pir_50.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.45\textwidth}
+%		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_island_50.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.45\textwidth}
+%		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cellular_50.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.45\textwidth}
+%		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cgms_50.svg}
+%	\end{subfigure}
+%	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instance d198.}
 	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_pir_50.svg}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_eil51.svg}
 	\end{subfigure}
 	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_island_50.svg}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_kroA100.svg}
 	\end{subfigure}
 	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cellular_50.svg}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_d198.svg}
 	\end{subfigure}
 	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=\textwidth]{convergence_and_quality/convergence-plot_d198_cgms_50.svg}
+		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_lin318.svg}
 	\end{subfigure}
-	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instance d198.}
+	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instances eil51, kroA100, d198, and lin318.}
 	\label{fig:convergence}
 \end{figure}
 
 In conclusion, \gls{gls:pir} can find surprisingly good solutions and is really easy to implement, as no communication is used.
 But if solution quality is really important, and if execution time as well as thread count pose no problem to you, the \textit{island} model is probably the best choice.
 It can consistently find really good solutions across all \gls{gls:tsp} instances.
-If execution time is a concern, which is especially for larger instances of interest, the \textit{coarse-grain master-slave} model is the best choice.
+If execution time is a concern, which is especially for larger instances of interest, the \textit{coarse-grain master-slave} model might be the best choice.
 It converges ever faster with more threads, while tending to find even better solutions.
 Furthermore, the shown results in figure \ref{fig:sol_qualities} indicate, that \textit{cgms} is doing particularly well for larger instances.
 The \textit{cellular} model performs well compared to sequential algorithms.
@@ -2275,13 +2288,21 @@ Another consideration is the required memory.
 The \textit{cellular} model needs $m$ pheromone matrices when using $m$ ants.
 In contrast, \textit{cgms} is using only one pheromone matrix.
 \gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
-One has to keep in mind, that $m >> n$.
+One has to keep in mind, that $m \gg n$.
 Therefore, the \textit{cellular} model has huge memory requirements, and using it might only be advisable, if a problem is so large, that splitting it becomes necessary.
 But in this case, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
 
 
 \section{Usability of the Libraries}
 \label{sec:eval_usability}
+
+In this section the usability of the utilized parallelization libraries is analyzed.
+The basis for this is mostly my experience during the implementation of all the described variants.
+From this, metrics like \gls{gls:loc} and time spent until everything worked were derived.
+Additionally, my personal experience is given.
+Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, to hopefully find a common average.
+
+
 
 for \textbf{PIR}
 
