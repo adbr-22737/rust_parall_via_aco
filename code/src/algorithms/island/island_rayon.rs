@@ -86,9 +86,7 @@ pub fn island_rayon_mmas_ring(
                 let (t,r) = mpsc::channel::<(usize, Vec<usize>)>();
                 receivers.push(r);
                 // the sender of the first channel is used by the n-th thread to send data to the 1st thread -> therefore, move it at the end of senders / shift senders vector
-                if i == 0 {
-                    Some(t)
-                } else {
+                if i == 0 {Some(t)} else {
                     senders.push(t);
                     None
                 }
@@ -101,31 +99,25 @@ pub fn island_rayon_mmas_ring(
     let problems_and_channels: Vec<_> = zip(problems, zip(senders, receivers)).collect();
     // ==========================
 
-    let res = problems_and_channels.into_par_iter().enumerate().map(|(
-        thread_idx, (
-            problem, (
-                send_to_succ, 
-                recv_from_pred
-            )
-        )
-    )| island_main_per_thread(
-        thread_idx, 
-        comm_initial, 
-        comm_frequency, 
-        send_to_succ, 
-        recv_from_pred, 
-        num_iterations, 
-        problem, 
-        num_ants, 
-        alpha, 
-        beta, 
-        schedule_idx, 
-        evaporation, 
-        len_candidate_list, 
-        use_early_stopping
-    ))
-    .filter_map(|x| x.ok())
-    .reduce(|| (0usize, (vec![], usize::MAX)), |a,b| if a.1.1 < b.1.1 {a} else {b});
+    let res = problems_and_channels.into_par_iter().enumerate()
+        .map(|(thread_idx, (problem, (send_to_succ, recv_from_pred)))| island_main_per_thread(
+            thread_idx, 
+            comm_initial, 
+            comm_frequency, 
+            send_to_succ, 
+            recv_from_pred, 
+            num_iterations, 
+            problem, 
+            num_ants, 
+            alpha, 
+            beta, 
+            schedule_idx, 
+            evaporation, 
+            len_candidate_list, 
+            use_early_stopping
+        ))
+        .filter_map(|x| x.ok())
+        .reduce(|| (0usize, (vec![], usize::MAX)), |a,b| if a.1.1 < b.1.1 {a} else {b});
 
     if res.1.0.is_empty() {
         Err("All threads produced errors.".to_string())

@@ -36,7 +36,7 @@
 %\usepackage[binary-units=true]{siunitx}
 
 % table stuff
-%\usepackage{multirow}	% Multirow in tables
+\usepackage{multirow}	% Multirow in tables
 %\usepackage{booktabs}	% Special lines in tables
 %\usepackage{diagbox}	% Box with diagonal in tables
 %\usepackage{makecell}	% Multiline cells and more
@@ -128,34 +128,35 @@
 
 \makenoidxglossaries
 
-\newacronym{gls:sota}{$SOTA$}{state-of-the-art}
+\newacronym{gls:sota}{$SOTA$}{\emph{state-of-the-art}}
 
-\newacronym{gls:aco}{$ACO$}{Ant Colony Optimization}
-\newacronym{gls:mmas}{$MMAS$}{Max-Min Ant System}
-\newacronym{gls:pts}{$PTS$}{pheromone trail smoothing}
-\newacronym{gls:acs}{$ACS$}{Ant Colony System}
-\newacronym{gls:as}{$AS$}{Ant System}
-\newacronym{gls:eas}{$eAS$}{elitist Ant System}
-\newacronym{gls:rbas}{$rbAS$}{rank-based Ant System}
-\newacronym{gls:hcf}{$HCF$}{Hyper-Cube Framework}
+\newacronym{gls:aco}{$ACO$}{\emph{Ant Colony Optimization}}
+\newacronym{gls:mmas}{$MMAS$}{\emph{Max-Min Ant System}}
+\newacronym{gls:pts}{$PTS$}{\emph{pheromone trail smoothing}}
+\newacronym{gls:acs}{$ACS$}{\emph{Ant Colony System}}
+\newacronym{gls:as}{$AS$}{\emph{Ant System}}
+\newacronym{gls:eas}{$eAS$}{\emph{elitist Ant System}}
+\newacronym{gls:rbas}{$rbAS$}{\emph{rank-based Ant System}}
+\newacronym{gls:hcf}{$HCF$}{\emph{Hyper-Cube Framework}}
 
-\newacronym{gls:pir}{$PIR$}{Parallel Independent Runs}
+\newacronym{gls:pir}{$PIR$}{\emph{Parallel Independent Runs}}
+\newacronym{gls:cgms}{$cgMS$}{\emph{coarse-grain Master-Slave}}
 
-\newacronym{gls:papi}{$PAPI$}{Partially Asynchronous Parallel Implementation}
+\newacronym{gls:papi}{$PAPI$}{\emph{Partially Asynchronous Parallel Implementation}}
 
-\newacronym{gls:spp}{$SPP$}{Structured Parallel Programming}
-\newacronym{gls:psp}{$PSP$}{Parallel Stream Processing}
-\newacronym{gls:ssp}{$SSP$}{Structured Stream Parallelism}
-\newacronym{gls:ilp}{$ILP$}{instruction-level parallelism}
-\newacronym{gls:tbb}{$TBB$}{thread building block}
-\newacronym{gls:ppl}{$PPL$}{Parallelo Parallel Library}
-\newacronym{gls:dp}{$DP$}{Data Parallelism}
+\newacronym{gls:spp}{$SPP$}{\emph{Structured Parallel Programming}}
+\newacronym{gls:psp}{$PSP$}{\emph{Parallel Stream Processing}}
+\newacronym{gls:ssp}{$SSP$}{\emph{Structured Stream Parallelism}}
+\newacronym{gls:ilp}{$ILP$}{\emph{instruction-level parallelism}}
+\newacronym{gls:tbb}{$TBB$}{\emph{thread building block}}
+\newacronym{gls:ppl}{$PPL$}{\emph{Parallelo Parallel Library}}
+\newacronym{gls:dp}{$DP$}{\emph{Data Parallelism}}
 
-\newacronym{gls:loc}{$LOC$}{lines of code}
+\newacronym{gls:loc}{$LOC$}{\emph{lines of code}}
 
-\newacronym{gls:tsp}{$TSP$}{Travelling Salesman Problem}
+\newacronym{gls:tsp}{$TSP$}{\emph{Travelling Salesman Problem}}
 
-\newacronym{gls:gcd}{$gcd$}{greatest common divisor}
+\newacronym{gls:gcd}{$gcd$}{\emph{greatest common divisor}}
 
 % ====================================
 
@@ -248,6 +249,7 @@ abstract...
 
 % List of Abbreviations
 \printnoidxglossary[type=\acronymtype, title=List of Abbreviations]
+%\printglossary[type=\acronymtype, title=List of Abbreviations]
 \clearpage
 
 % Make Pagenumbering available again
@@ -841,7 +843,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	\begin{description}
 		\item[Coarse-grained] There is one ant per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
 		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
-		\item[Fine-grained] The idea here is, like for coarse-grained Master-Slave, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
+		\item[Fine-grained] The idea here is, like for \gls{gls:cgms}, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
 	\end{description} 
 	As research shows, coarse-grained is the easiest and simultaneously best performing Master-Slave variant. 
 	For this reason, this work concentrates on coarse-grained Master-Slave. 
@@ -874,7 +876,7 @@ Moreover, a reduction in the exchange frequency resulted in enhanced performance
 This result is backed by the observation that the fully-connected topology, which has the highest amount of communication, was the worst-performing topology.
 Intially, it might appear contradictory that high communication rates are suboptimal; however, this is a logical conclusion, given that premature convergence to a single solution is a consequence of excessive communication.
 
-Back to \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and coarse-grain master-slave achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for coarse-grain master-slave.
+Back to \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and \gls{gls:cgms} achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for \gls{gls:cgms}.
 Hybrid or hierarchical master-slave models represent a potential solution, but this thesis will not delve into the specifics of these more intricate architectures, as its focus is on Rust parallelization libraries.
 Medium-grained master-slave models work best on very large instances that exceed the capacity of main memory but can now be stored in this variant because the problem is split up.
 The cellular models demonstrated a slight decline in performance when scaled up, likely due to the necessity of storing a considerable number of pheromone matrices.
@@ -882,7 +884,7 @@ Nevertheless, further investigation is required before any definitive conclusion
 As previously stated, the best variant in terms of efficiency is \gls{gls:pir}.
 However, in terms of solution quality, island models are superior to all other variants because they introduce new algorithmic search patterns resulting from multiple colonies communicating.
 
-In conclusion, island models are the optimal choice, while coarse-grained master-slave models, as well as \gls{gls:pir}, are robust, simple, and perform quite well.
+In conclusion, island models are the optimal choice, while \gls{gls:cgms} models, as well as \gls{gls:pir}, are robust, simple, and perform quite well.
 
 \newpage
 
@@ -1889,10 +1891,10 @@ On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and
 \subsection{Coarse-grain Master-Slave}
 \label{subsec:implement_ms}
 
-The last implemented \gls{gls:aco} parallelization variant is the coarse-grain master-slave model.
+The last implemented \gls{gls:aco} parallelization variant is the \gls{gls:cgms} model.
 To be more concrete, the implementation of \cite{bib:parallel_aco_one_matrix} was followed, where the shared pheromone matrix acts as an implicit master.
 The concept behind this was explained in section \ref{subsubsec:ms_shared_memory}.
-\begin{lstlisting}[caption={pseudo code to show how each one of the coarse-grain master-slave variants works}, label=lst:cgms_pseudo]
+\begin{lstlisting}[caption={pseudo code to show how each one of the \gls{gls:cgms} variants works}, label=lst:cgms_pseudo]
 pub fn cgms(/* PARAMS */) -> Result<(usize, (Vec<usize>, usize)), String> {
 	/* check for correct values & set up variables */
 	/* shared variables (guarded with RwLock): tmax, tmin (pheromoen bounds), pheromone matrix, iters_without_improvement (for early stopping), global best solution and its cost */
@@ -2208,13 +2210,13 @@ And with more colonies, the exploration is greater, leading to not getting stuck
 Especially the \textit{island} model can benefit greatly from this, as it exchanges its best solution with neighboring colonies every so often.
 This exchange can pull other colonies, which are currently stuck in local optima, out of them, making it possible to find even better solutions.
 Since \gls{gls:pir} has no communication between the colonies, this described problem arises, as it is indicated by significantly higher costs of the found solutions across all sizes of \gls{gls:tsp} instances.
-At last, the \textit{coarse-grain master-slave} model (abbreviated as \textit{cgms}) is showing an interesting behavior.
+At last, the \gls{gls:cgms} model is showing an interesting behavior.
 It performs way better on larger instances as on smaller ones, since it is the worst variant on eil51 and the second best on lin318.
 On lin318 it is even the best one with less than 5 threads.
 This might come from the fact, that the implementation is based on \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
-Moreover, the progression slope is much more gentle for the \textit{cgms} model, indicating, that it does profit from more colonies as much as the other ones. 
+Moreover, the progression slope is much more gentle for the \gls{gls:cgms} model, indicating, that it does profit from more colonies as much as the other ones. 
 
-The main idea of the shared pheromone matrix in \textit{cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
+The main idea of the shared pheromone matrix in \gls{gls:cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
 Therefore, it was proposed, that the convergence speed should be roughly $n$ times the sequential one.
 To test this suggestion, convergence experiments were performed.
 For this, the implemented early stopping capabilities come in handy.
@@ -2240,7 +2242,7 @@ Moreover, it can be observed, that the \textit{cellular} model needs a lot longe
 The idea why this is, is similar to the \textit{island} model.
 Each cell of the grid used in the \textit{cellular} model, has its own pheromone matrix and best solution.
 Therefore, it takes time for all cells to converge to one solution, as only a few not converged ants are enough to propagate different solutions to neighboring cells, that have then the chance to be not stuck anymore.\\
-The counterpart to the \textit{island} model is the \textit{coarse-grain master-slave} model.
+The counterpart to the \textit{island} model is the \gls{gls:cgms} model.
 It is evident, that the assumption of faster convergence is true.
 With more threads, the stop-iteration drops significantly, while the solution quality is even increasing.
 
@@ -2278,15 +2280,15 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 In conclusion, \gls{gls:pir} can find surprisingly good solutions and is really easy to implement, as no communication is used.
 But if solution quality is really important, and if execution time as well as thread count pose no problem to you, the \textit{island} model is probably the best choice.
 It can consistently find really good solutions across all \gls{gls:tsp} instances.
-If execution time is a concern, which is especially for larger instances of interest, the \textit{coarse-grain master-slave} model might be the best choice.
+If execution time is a concern, which is especially for larger instances of interest, the \gls{gls:cgms} model might be the best choice.
 It converges ever faster with more threads, while tending to find even better solutions.
-Furthermore, the shown results in figure \ref{fig:sol_qualities} indicate, that \textit{cgms} is doing particularly well for larger instances.
+Furthermore, the shown results in figure \ref{fig:sol_qualities} indicate, that \gls{gls:cgms} is doing particularly well for larger instances.
 The \textit{cellular} model performs well compared to sequential algorithms.
 But even when using only threads, that every modern laptop has,  and not many computational nodes like in a cluster, no better solutions can be found.
 Sure, the execution time drops, but finding good solutions is often the bigger concern and the other algorithms do not take that much longer to execute, if at all.\\
 Another consideration is the required memory.
 The \textit{cellular} model needs $m$ pheromone matrices when using $m$ ants.
-In contrast, \textit{cgms} is using only one pheromone matrix.
+In contrast, \gls{gls:cgms} is using only one pheromone matrix.
 \gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
 One has to keep in mind, that $m \gg n$.
 Therefore, the \textit{cellular} model has huge memory requirements, and using it might only be advisable, if a problem is so large, that splitting it becomes necessary.
@@ -2298,11 +2300,93 @@ But in this case, another parallelization technique like the here not deeper inv
 
 In this section the usability of the utilized parallelization libraries is analyzed.
 The basis for this is mostly my experience during the implementation of all the described variants.
-From this, metrics like \gls{gls:loc} and time spent until everything worked were derived.
+From this, the metrics \gls{gls:loc} and time spent until everything worked were derived.
 Additionally, my personal experience is given.
 Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, to hopefully find a common average.
 
+The first implemented \gls{gls:aco} parallelization technique was \gls{gls:pir}.
+Since $n$ colonies are executed concurrently without any communication, it was all about spawning $n$ threads and to let each one execute the sequential \gls{gls:mmas} algorithm.
+For the beginning, Rusts \textbf{standard library} was used.
+More concrete, \texttt{std::thread::spawn} was utilized to spawn $n$ threads.
+Since this was more or less my first use of threads in Rust, some time was needed to understand everything.
+Therefore, with 1.5 hours spent, this has to be taken into account.
+Furthermore, I wanted to use the master thread as well, so that exactly $n$ threads are in use and no one is pending, which further increased the \gls{gls:loc} and complexity of the implementation.
+Most annoying was to be forced to use \texttt{Arc$<$\_$>$}, as plain references cannot be used with \texttt{std::thread::spawn}.
+Why this is the case is described further in section \ref{subsubsec:std}.
+For example, the atomic reference counters needed to be cloned, resulting in less clear and more code.\\
+\texttt{std::thread::scope} is another option for spawning threads offered by the \textbf{standard library}.
+The scope ensures that all spawned threads are joined at the end, references can be utilized, resulting in much clearer code as well as making the handling with it easier.
+Or more concrete, one does not get as much and often error messages from the compiler.
+But as a trade-off, if $n$ is given as the thread count, in reality $n+1$ threads are utilized, because the master thread is pending.
+But as could be seen from the performance results in section \ref{sec:eval_performance}, this has no measurable negative impact.
+Together with the experience gained before, implementing this second variant took only 30 minutes.\\
+Next, \textbf{rust-ssp} was utilized.
+From the work of \cite{bib:rust_ssp}, I thought that this should work out smoothly, as they tried to design this specifically for application programmers, who should not need to worry about implementation details.
+Because of this, the use of references would be great, but is not possible.
+The main problem is, that the error messages are a mess.
+Understanding them is really hard and the whole \texttt{pipeline!} macro is marked red, making it difficult to find the actual line that is causing the error.
+One example of this is when I forgot to specify the number of threads in a \texttt{parallel!} stage.
+It was not at all clear where the error was coming from.
+Furthermore, the actual code of \textbf{rust-ssp} is different from the paper.
+Therefore, it was unclear to me, how the collection of the results should happen, because errors where returned all the time.
+Finally, after investigating some examples in \url{https://github.com/GMAP/rust-ssp}, I found the \texttt{collect!} macro.
+Because of all these problems the implementation took between 1.5 and 2 hours, despite having gained experience in the ones before.
+Apart from the implementation difficulties, the fact that this library is not using a thread pool, but dedicates threads for each stage, results in a huge thread count, especially when using many stages.
+For example the \texttt{collect!} stage needs one separate thread, which is pending most of the time, just like the master thread.
+Therefore, when specifying $n$ threads, $n+2$ threads are actually used.
+But the performance is not hurt much from that.\\
+\textbf{Rayon} was the fourth implementation for \gls{gls:pir}.
+It turned out to be really nice to use.
+Since parallelization is most easy to achieve, when turning for-loops into a parallel iterator, structure is enforced.
+Additionally, references can be used inside the iterator, making it possible to only swap a for-loop for a \texttt{par\_iter} and having gained a lot of speedup.
+This is more or less, what could be done here, resulting in an implementation with concise code, that took only 15 minutes, with no encountered error messages.\\
+For \textbf{Tokio} I needed to read through a lot of documentation, also during the implementation.
+For that reason, it took about 2 hours until everything worked out.
+But in total, the implementation is almost identical to the ones with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
+So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|m{2.8em}|c||c|c|m{15.2em}|}
+		\hline
+		& \textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
+		\hline
+		\hline
+		% PIR
+		\multirow{5}{2.8em}{\gls{gls:pir}}
+		& std::thread::spawn & 39 & (1.5 h) & - 1st implementation, extra code to use master thread (9 \gls{gls:loc} less else), \texttt{Arc$<$\_$>$} caused extra effort \\
+		& std::thread::scope & 31 & 30 min & - nice to use (through references) \\
+		& rust-ssp & 26 & 1.5 - 2 h & - paper and code do not match, unclear error messages \\
+		& rayon & 25 & 15 min & - easy, no encountered errors \\
+		& tokio & 33 & (2 h) & - steep learning curve, spawning almost identical to standard library, extra effort to set up asynchronous runtime \\
+		\hline
+		\hline
+		% island
+		\multirow{4}{2.8em}{island}
+		& std (scope) & (77) & 3 h & - spawned first and last thread separately \\
+		& rayon & 52 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
+		& rust-ssp & 54 & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault (probably unsafe code in library(?)) \\
+		& tokio & 57 \& 62 & (15 min) \& 3 h & - \textit{tokio-std} could use already in-place code, - with use of \texttt{tokio::sync} needed to re-implement, early stopping took most time to get working \\
+		\hline
+		\hline
+		% cellular
+		\multirow{4}{2.8em}{cellular}
+		& std (scope) & - & - & - \\
+		& rust-ssp & - & - & - \\
+		& rayon & - & - & - \\
+		& tokio & - & - & - \\
+		\hline
+		\hline
+		% cgms
+		\multirow{3}{2.8em}{\gls{gls:cgms}}
+		& std (scope) & - & - & - \\
+		& rust-ssp & - & - & - \\
+		& rayon & - & - & - \\
+		\hline
+	\end{tabular}
+	\caption{Overview of implementation effort across all utilized libraries. \gls{gls:loc} are counted directly from my code excluding comments and empty lines. Values in brackets need to be treated with caution, as this most often means that an implementation has used a lot of one from before or that it was the first one, which for example distorts the time spent.}
+	\label{tab:usability}
+\end{table}
 
 for \textbf{PIR}
 
