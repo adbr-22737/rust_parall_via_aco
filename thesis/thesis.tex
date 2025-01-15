@@ -2345,47 +2345,134 @@ For that reason, it took about 2 hours until everything worked out.
 But in total, the implementation is almost identical to the ones with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
+A summary can be seen in table \ref{tab:usability_pir}.\\
+Counting the \gls{gls:loc} seems trivial. 
+But getting useful data out of this metric is hard, because it can vary a lot depending on how you write the code.
+But this is not a huge problem in this case, since all the code is written by myself.
+Furthermore, I kept an eye on the code structure, such that it should be quite similar across all implementations.
+One example of this is, whether I wrote nested code in one line or spread it out to multiple lines.
+For the means of visibility, the latter was chosen.
+Additionally, since all implementations across one parallelization variant like \gls{gls:pir} are performing the same algorithm, the structure is always equal.
+Therefore, \gls{gls:loc} is measuring, as directly as it is possible, the overhead, that is introduced by every parallelization library.\\
+One last consideration, is how to deal with empty lines, comments, and closing brackets, which often stand in an extra line, but have no further purpose other than bringing structure to the code.
+Here, I decided to remove brackets - normal and curly ones - and semicolons.
+In the proceeding step, empty lines as well as comments are not counted.\\
+The other presented metric is time spent during implementation.
+This is highly subjective and it is often the case, that code can be reused in other implementations, reducing the implementation effort.
+To counteract this, some values are put inside brackets, indicating, that caution should be paid.
+The reason for this metric to be listed here, lies in the fact, that I myself was a newbie to parallelization with Rust.
+Therefore, the time spent roughly represents the initial learning curve for each library, which is a valuable insight.
+
 \begin{table}[h]
 	\centering
-	\begin{tabular}{|m{2.8em}|c||c|c|m{15.2em}|}
+	\begin{tabular}{|c||c|c|m{18em}|}
 		\hline
-		& \textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
+		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
 		\hline
 		\hline
 		% PIR
-		\multirow{5}{2.8em}{\gls{gls:pir}}
-		& std::thread::spawn & 39 & (1.5 h) & - 1st implementation, extra code to use master thread (9 \gls{gls:loc} less else), \texttt{Arc$<$\_$>$} caused extra effort \\
-		& std::thread::scope & 31 & 30 min & - nice to use (through references) \\
-		& rust-ssp & 26 & 1.5 - 2 h & - paper and code do not match, unclear error messages \\
-		& rayon & 25 & 15 min & - easy, no encountered errors \\
-		& tokio & 33 & (2 h) & - steep learning curve, spawning almost identical to standard library, extra effort to set up asynchronous runtime \\
+		std::thread::spawn & 33 & (1.5 h) & - 1st implementation, extra code to use master thread (9 \gls{gls:loc} less else), \texttt{Arc$<$\_$>$} caused extra effort \\
+		std::thread::scope & 25 & 30 min & - nice to use (through references) \\
+		\hline
+		rust-ssp & \textbf{23} & 1.5 - 2 h & - paper and code do not match, unclear error messages \\
+		\hline
+		rayon & \textbf{23} & \textbf{15 min} & - easy, no encountered errors \\
+		\hline
+		tokio & 27 & (2 h) & - steep learning curve, spawning almost identical to standard library, extra effort to set up asynchronous runtime \\
+		\hline
+	\end{tabular}
+	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:pir}. Values in brackets need to be treated with caution, as they were the first implementations, were code could not be reused and where the documentation was often reread.}
+	\label{tab:usability_pir}
+\end{table}
+
+For the \textit{island} model, implementation was again started with the \textbf{standard library}.
+Since the usability is much more friendly because of the possibility to use references, \texttt{std::thread::scope} was utilized from now on.
+As a reminder, the uni-directional ring topology was chosen for the communication between the $n$ colonies.
+Using channels is quite intuitive here, which is the reason, why I chose to use them.
+But because of this fixation on channels, I also tried to implement early stopping with them.
+Here, all colonies need to coordinate their stopping.
+Only if all of them are ready to stop early, all of them will stop.
+So first, the boolean stop-data needs to be gathered, and the result, if to stop, needs to be broadcasted back to all colonies.
+The standard library only offers \texttt{std::sync::mpsc} channels, which act as a gather-channel.
+After tinkering around a lot, shared memory was eventually utilized.\\
+But this only happened during the implementation using \textbf{Rayon}.
+Therefore, comparing with table \ref{tab:usability_island}, the time spent is both quite high for \textit{std (scope)} as well as for \textit{rayon}.
+Coming to \textbf{Rayon}, it was again really nice to use.
+It furthermore forced to think structured.
+In the case of the \textit{island} model, this meant that before being able to use Rayons parallel iterator, the senders and receivers of the communication channels needed to be packed into tuples over which one could iterate.
+While this took some time to wrap the head around, it eventually lead to more concise code.\\
+With \textbf{rust-ssp} it was again a bit painful.
+The main reason for this were the unclear error messages, again.
+This lead to an implementation duration of 30 to 45 minutes, despite being able to copy the basic code from the implementation with Rayon.
+Furthermore, during execution of the experiments, one instruction and one segmentation fault was observed, which is quite interesting as Rust is such a memory safe language.
+Sadly, the errors could not be reproduced.\\
+For \textbf{Tokio} the code from Rayon was again taken as a basis, which lead to the variant \textit{tokio-std}.
+Here, during early stopping, a \texttt{std::sync::atomic::AtomicBool} was used.
+Therefore, an implementation with only using Tokios features was desired.
+Since \textbf{Tokio} offers multiple channels, which make a gather-broadcast scheme easier to implement, I wanted to try and implement early stopping with those channels instead of shared memory.
+Because of this re-implementation, once again, the time in table \ref{tab:usability_island} is quite high for the \textit{tokio} variant.
+
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|c||c|c|m{21em}|}
+		\hline
+		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
 		\hline
 		\hline
 		% island
-		\multirow{4}{2.8em}{island}
-		& std (scope) & (77) & 3 h & - spawned first and last thread separately \\
-		& rayon & 52 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
-		& rust-ssp & 54 & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault (probably unsafe code in library(?)) \\
-		& tokio & 57 \& 62 & (15 min) \& 3 h & - \textit{tokio-std} could use already in-place code, - with use of \texttt{tokio::sync} needed to re-implement, early stopping took most time to get working \\
+		std (scope) & (73) & 3 h & - spawned first and last thread separately \\
+		\hline
+		rayon & 55 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
+		\hline
+		rust-ssp & \textbf{53} & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault (probably unsafe code in library(?)) \\
+		\hline
+		tokio-std & 63 & (15 min) & - used already in-place code \\
+		tokio & 66 & 3 h & - re-implemented early stopping with channels from \texttt{tokio::sync}, this took most time to get working \\
+		\hline
+	\end{tabular}
+	\caption{Overview of implementation effort across all utilized libraries for the \textit{island} model. For \textit{std}, the \gls{gls:loc} needs to be treated with caution, as a different structure was utilized. The times in brackets, indicate that almost all code was reused, diminishing the implementation effort.}
+	\label{tab:usability_island}
+\end{table}
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|c||c|c|m{18em}|}
+		\hline
+		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
 		\hline
 		\hline
 		% cellular
-		\multirow{4}{2.8em}{cellular}
-		& std (scope) & - & - & - \\
-		& rust-ssp & - & - & - \\
-		& rayon & - & - & - \\
-		& tokio & - & - & - \\
+		std (scope) & - & - & - \\
+		\hline
+		rust-ssp & - & - & - \\
+		\hline
+		rayon & - & - & - \\
+		\hline
+		tokio & - & - & - \\
+		\hline
+	\end{tabular}
+	\caption{Overview of implementation effort across all utilized libraries for the \textit{cellular} model. \gls{gls:loc} are counted directly from my code excluding comments and empty lines. Values in brackets need to be treated with caution, as this most often means that an implementation has used a lot of one from before or that it was the first one, which for example distorts the time spent.}
+	\label{tab:usability_cellular}
+\end{table}
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|c||c|c|m{18em}|}
+		\hline
+		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
 		\hline
 		\hline
 		% cgms
-		\multirow{3}{2.8em}{\gls{gls:cgms}}
-		& std (scope) & - & - & - \\
-		& rust-ssp & - & - & - \\
-		& rayon & - & - & - \\
+		std (scope) & - & - & - \\
+		\hline
+		rust-ssp & - & - & - \\
+		\hline
+		rayon & - & - & - \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries. \gls{gls:loc} are counted directly from my code excluding comments and empty lines. Values in brackets need to be treated with caution, as this most often means that an implementation has used a lot of one from before or that it was the first one, which for example distorts the time spent.}
-	\label{tab:usability}
+	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:cgms}. \gls{gls:loc} are counted directly from my code excluding comments and empty lines. Values in brackets need to be treated with caution, as this most often means that an implementation has used a lot of one from before or that it was the first one, which for example distorts the time spent.}
+	\label{tab:usability_cgms}
 \end{table}
 
 for \textbf{PIR}

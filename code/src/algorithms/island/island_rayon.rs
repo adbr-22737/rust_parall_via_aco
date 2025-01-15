@@ -86,7 +86,9 @@ pub fn island_rayon_mmas_ring(
                 let (t,r) = mpsc::channel::<(usize, Vec<usize>)>();
                 receivers.push(r);
                 // the sender of the first channel is used by the n-th thread to send data to the 1st thread -> therefore, move it at the end of senders / shift senders vector
-                if i == 0 {Some(t)} else {
+                if i == 0 {
+                    Some(t)
+                } else {
                     senders.push(t);
                     None
                 }
@@ -100,7 +102,14 @@ pub fn island_rayon_mmas_ring(
     // ==========================
 
     let res = problems_and_channels.into_par_iter().enumerate()
-        .map(|(thread_idx, (problem, (send_to_succ, recv_from_pred)))| island_main_per_thread(
+        .map(|(
+            thread_idx, (
+                problem, (
+                    send_to_succ, 
+                    recv_from_pred
+                )
+            )
+        )| island_main_per_thread(
             thread_idx, 
             comm_initial, 
             comm_frequency, 

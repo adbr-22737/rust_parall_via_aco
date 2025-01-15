@@ -74,9 +74,18 @@ pub fn pir_tokio_mmas(
         for _ in 0..nthreads {
             let p = problem.clone();
             // spawn_blocking because it is a cpu bound task
-            handles.push(tokio::task::spawn_blocking(move || {
-                            seq_mmas(num_iterations, &p, num_ants, alpha, beta, get_schedule_from_idx(schedule_idx), evaporation, len_candidate_list, None, use_early_stopping)
-                        }));
+            handles.push(tokio::task::spawn_blocking(move || {seq_mmas(
+                            num_iterations, 
+                            &p, 
+                            num_ants, 
+                            alpha, 
+                            beta, 
+                            get_schedule_from_idx(schedule_idx), 
+                            evaporation, 
+                            len_candidate_list, 
+                            None, 
+                            use_early_stopping
+                        )}));
         }
         let mut res = vec![];
         for handle in handles {
