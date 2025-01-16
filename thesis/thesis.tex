@@ -2273,7 +2273,7 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_lin318.svg}
 	\end{subfigure}
-	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instances eil51, kroA100, d198, and lin318.}
+	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instances eil51, kroA100, d198, and lin318. The numbers on the data points indicate the number of threads used.}
 	\label{fig:convergence}
 \end{figure}
 
@@ -2441,6 +2441,26 @@ The other reason is that the error messages were not really clear, for example w
 	\label{tab:usability_island}
 \end{table}
 
+Before implementing any parallelization for the \textit{cellular} model, the sequential one had to be done first.
+This took about 3 h and because of the research that was done before, it was quite uncomplicated to accomplish.
+Additionally, this sequential variant gave a good starting point for all the other implementations.
+So coming to the first one, which utilized \textbf{Rayon}.
+Comparing with table \ref{tab:usability_cellular}, by far the lowest \gls{gls:loc} could be accomplished.
+Moreover, despite being the first implemented parallelization variant, it took only 1.5 hours to get it working.
+Sure, the sequential code could be used, in which more or less only the for-loops needed to be replaced by a parallel iterator, but even implementations like \textit{ssp-split}, where the code from \textit{std} could be directly used, took 1 hour to implement.
+The difference is furthermore, that Rayon introduced parallelism, and on the other hand \textit{ssp-split} was just a adaption of the code from \textit{std}, which already was parallelized, to fit \textit{rust-ssp}.\\
+As it was mentioned, the \textbf{standard library} was utilized next.
+Because the in section \ref{subsec:implement_cellular} described splitting of the grid needed to be implemented, which is also shown in figure \ref{fig:base_concept_cellular_split}, a lot of time was taken up.
+Together with encountered deadlocks because of missing barriers, the time spent here rose to about 4 hours.\\
+With \textbf{Tokio} the code from \textit{std} only needed to be adapted for Tokios asynchronous runtime and the use of structures from \texttt{tokio::sync} instead of \texttt{std::sync}, which took about 30 minutes and increased the \gls{gls:loc} a little bit.\\
+Coming to the variants implemented with \textbf{rust-ssp}, \textit{ssp-checked} and \textit{ssp-unchecked-simple}, which are the same except for one changed parameter, were the first to be implemented.
+Since yet a different parallelization tactic was employed, a lot of code had to be re-written, leading to about 3 hours for implementing it.
+Again, the error messages were unclear, but through my gained experience with \textbf{rust-ssp} fixing them, was easier than before.
+Next, \textit{ssp-split} utilized the code from \textit{std}.
+Therefore, only 1 hour was needed to get this variant working.
+But because the exchange step of the cellular model was not written as a separate function that is called, the \gls{gls:loc} is considerably higher and should therefore be handled with caution.
+At last, the code for \textit{ssp-unchecked} was written, which took about 1 hour as well, since code from previous variants could be re-used.
+
 \begin{table}[h]
 	\centering
 	\begin{tabular}{|m{8em}||c|c|m{18em}|}
@@ -2475,7 +2495,7 @@ The other reason is that the error messages were not really clear, for example w
 		std & 41 & (1.5 h) & - first implementation, straightforward, no errors \\
 		\hline
 		rayon-simple & \textbf{39} & \textbf{15 min} & - took code from \textit{std} and changed for-loop for spawning threads to parallel iterator \\
-		rayon-flattened & 40 & 30 - 45 min & - took from the ones before, bit of re-write, first forgot to count the number of iterations done correctly (because of concurrency) \\
+		rayon-flattened & 40 & 30 - 45 min & - took from the ones before, bit of re-write, first did not count the number of iterations correctly (because of concurrency) \\
 		\hline
 		rust-ssp & (80) & 30 min & - took code from \textit{rayon-flattened}, straightforward, but needed to change all references to \texttt{Arc$<$\_$>$} and cloning them, time consuming \\
 		\hline
