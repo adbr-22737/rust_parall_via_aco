@@ -63,13 +63,15 @@ def main():
                         plt.errorbar(df4['nthreads'], df4['v-mean'], df4['v-std'], label=f'{name.split("-")[-1]}: {lib}', color=colors[i % len(colors)], dashes=dashes[i % len(dashes)])
 
                 low, high = (min(y_mins), max(y_maxs))
+                # plt.ylim(5000000, 40000000000)
                 if low < high:
                     plt.ylim(low, high)
+                    
 
                 plt.legend(loc = (1.01,0), ncols=len(group)//3 + 1)
                 plt.tight_layout()
                 save_name = str(group).replace("'","").replace(", ","_").replace("[","").replace("]","")
-                plt.savefig(f"{instance}/summary_perf_{instance}_{algo}_{save_name}.svg")
+                plt.savefig(f"{instance}/new_summary_perf_{instance}_{algo}_{save_name}.svg")
                 
 
 main()

@@ -2083,7 +2083,12 @@ Lastly, cache misses play a large role as well, as can be seen in figure \ref{fi
 
 \begin{figure}[h]
 	\centering
-	\includesvg[width=0.9\textwidth]{cellular/perf/summary_perf_d198_cellular_cycles_stalled-cycles-frontend_stalled-cycles-backend.svg}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_cycles_stalled-cycles-frontend.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_stalled-cycles-backend.svg}
+	\end{subfigure}
 	\caption{Executed cycles and stalled cycles for instance d198 - number of cycles increases for more than 6 threads for variants that do not split the grid - and ssp-checked is worst variant because of hugh amount of cycles for low amount of threads}
 	\label{fig:cellular_cycles}
 \end{figure}
@@ -2222,6 +2227,7 @@ To test this suggestion, convergence experiments were performed.
 For this, the implemented early stopping capabilities come in handy.
 If no new best solution is found for 50 iterations, all threads are stopped.
 The means across all implementations of a parallelization variant are plotted in figure \ref{fig:convergence}.
+For the \textit{cellular} model, the variants \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} were excluded, as they posed significant outliers, which would otherwise disturb the plot.
 The numbers on each data point indicate the number of threads, that were used.
 With this information, the trajectory for stop-iteration and solution cost can be observed for rising numbers of threads.\\
 For \gls{gls:pir} no matter the thread count, early stopping was performed after roughly 250 iterations.

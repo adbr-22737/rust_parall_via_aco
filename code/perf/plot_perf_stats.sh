@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for m in cgms
+for m in cellular
 do
 
 cd ${m}
