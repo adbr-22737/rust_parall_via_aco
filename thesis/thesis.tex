@@ -2490,6 +2490,19 @@ At last, the code for \textit{ssp-unchecked} was written, which took about 1 hou
 	\label{tab:usability_cellular}
 \end{table}
 
+As for the \gls{gls:aco} parallelization techniques before, implementing the \gls{gls:cgms} was first done using Rusts \textbf{standard library}.
+With the experience gained throughout the implementation process, it was straightforward and took only about 1.5 hours despite being the first implementation.\\
+Then \textbf{Rayon} was utilized, which took only 15 minutes, because the code from \textit{std} only needed to be adapted for the use of parallel iterators.
+This lead to the variant \textit{rayon-simple}.
+Since the parallel iterator was used to essentially spawn $n$ threads, it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
+About 30 to 45 minutes were spent on this, for a bit of re-write and because the number of iterations were not counted correctly, since there is concurrency.
+\textit{rayon-flattened} is the result of this.\\
+It was also utilized to tackle the last implementation with \textbf{rust-ssp}.
+The flattened scheme was perfect for using it in a pipeline.
+But since references cannot be used, a lot of extra code needed to be written to use atomic reference counters instead.
+Especially the need to clone them, is tedious and hurts the conciseness of the code.
+\textbf{Rust-ssp} made a quite simple and straightforward implementation comparably time consuming.
+
 \begin{table}[h]
 	\centering
 	\begin{tabular}{|c||c|c|m{20em}|}
@@ -2511,93 +2524,14 @@ At last, the code for \textit{ssp-unchecked} was written, which took about 1 hou
 \end{table}
 
 
-==> std::thread::scope and rayon make the most fun, because no Arc is needed
-
-==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...
-
-
-for \textbf{cellular}
-
-sequential
-\\- made a plan and then it was quite easy to implement
-\\- maybe 3 h together with the plan
-
-rayon
-\\- copied the sequential code and used par\_iter (possible with rayon because it si using a thread pool)
--> really nice with references
-\\- really easy because I didn't need to split the grid across the threads
-\\- about 1.5 h
-
-std
-\\- with experience from rayon -> quite good and structured
-\\- needed to split grid across threads -> needed to think about this a lot -> using barrier to separate steps and RwLock to manage access to every threads mini-matrix
-\\- got some problems with deadlocks because barriers not used at first
-\\- about 4 h
-\\- way better scaling behaviour than rayon
-
-tokio
-\\- copied the code from std
-\\- adjusted to use tokio::sync::Barrier and RwLock -> needed to add Arc<\_> and a bit of rewriting because of async
-\\- maximum 30 min, but just because of work done in std
-
-ssp-checked
-\\- idea was to have a pipeline that is activated every iteration
--> could probably be tweaked to have a real pipeline effect (when some get in second iteration while others are still in first) -> only in first iteration for solution construction needs to be waited...
--> but was not done here...
-\\- more iteresting and performs well on my machine, but really bad on the cluster especially for low amount of threads...
-\\- took about 2,5 h or 3 h to get right
-\\- error messages still really bad, only knew what I had to do because of a bit experience with it
-\\- no seg faults
-
-ssp-split
-\\- essentially like std
-\\- about 1h and still got the error with the second barrier why I needed to redo the experiments for this
--> therefore, again more the framework for how to spawn threads
-\\- no seg faults this time
-
-ssp-unchecked-simple
-\\- instead of waiting for all ants to finish (which increases the cycles dramatically)
--> wait only in first iteration -> after that construction in pipeline effect and exchange with the present data
-\\- change of ssp-checked -> 5 min
-
-ssp-unchecked
-\\- construction and exchange in pipeline
--> ants are almost certainly not in same iteration, but more parallelism
-\\- deadlocks more possible because of locks (some read while others write) -> not as structured access as in splitting approaches for example
-\\- about 1 h
-
-for \textbf{coarse grained master-slave using shared memory as implicit master}
-
-std
-\\- 1 - 2 h (not so sure anymore...)
-\\- relatively straight forward 
--> know what to keep an eye out now -> makes it fast and easy and no unexpected errors
-
-rayon-simple
-\\- took std implementation and changed for loop for spawning threads to parallel iterator
-\\- 15 min
-\\- really easy and nice to look at
-
--> want to do another implementation which is essentially sequential, but with nthreads * num\_iterations iterations
-
-rayon-flattened
-\\- instead of n threads each one doing num\_iterations, with par\_iter nthreads*num\_iterations are done
-\\- needed extra counter guarded by RwLock (alternatively could have also used AtomicUsize) to get the correct iteration index
-\\- about 30 - 45 min
-
-ssp
-\\- took idea from rayon-flattened (to not just use pipeline to spawn n threads)
-\\- quite straightforward and easy to give the iteration count to the stage, but...
-\\- ...all the variables guarded by arcs needed to be cloned and passed as input to each stage, resulting in a lot of code
--> made easy implementation time consuming and not straightforward
-\\- about 30 min (despite the framework being ready)
-
-
-
 \chapter{Conclusion}
 \label{cha:conclusion}
 
 \textbf{a word on crossbeam, why it was not utilized and that not all libraries could be tested (tried to choose libraries with different schemes and the most promising ones)}
+
+==> std::thread::scope and rayon make the most fun, because no Arc is needed
+
+==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...
 
 % \section{Todos}
 
