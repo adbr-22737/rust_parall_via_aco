@@ -1326,42 +1326,85 @@ To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions
 \label{sec:analyse_algorithms_libraries}
 
 The used parallelization libraries, namely the standard library, \textit{Rayon}, \textit{rust-ssp}, and \textit{Tokio}, were presented in section \ref{subsec:par_rust}.
-Since they all implement different schemes for parallelizing, the question arises whether one will be suited especially well for any specific \gls{gls:aco} parallelization technique.
+Since they implement different schemes for parallelization, the question arises whether one will be suited especially well for any specific \gls{gls:aco} parallelization technique.
 
-First, implementing \textbf{Parallel Independent Runs} should be straightforward in all libraries, since no communication is required.
-$n$ colonies simply need to be executed in parallel and under all $n$ results, the one with minimal cost needs to be found.
-\textit{Rayon} will probably be perfect for that, because iterators assume independence of the elements, resulting in the possibility to simply use parallel iterators on $n$ references to the instance.
-\textit{rust-ssp} simply needs one parallel and one collect stage, which should be straightforward. 
-Using the standard library will probably require a bit more work, since threads need to be spawned and joined.
-Using \texttt{std::thread::scope} will be a bit easier, since plain references work fine, and no \texttt{Arc$<$\_$>$} needs to be used.
-Similar to that, \textit{Tokio} will be implemented.
-But because in \gls{gls:pir} no communication is involved, \textit{Tokio} might be the worst performing one, as it is developed for using it in I/O-bound tasks.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_PIR.png}
+	\caption{Parallelization scheme for \gls{gls:pir}. n colonies are executed concurrently without any communication. The best found solution is taken.}
+	\label{fig:scheme_pir}
+\end{figure}
 
-When utilizing the \textbf{island model}, more communication is required, making it more suitable for \textit{Tokio}.
-Generally, message passing capabilities are needed, which is doable in the standard library by using channels.
-State sharing would be possible, but is more tedious to implement, especially for the island model, where message passing is intuitive.
-\cite{bib:rust_ssp} stated, that sharing the state in \textit{rust-ssp} is not really well supported, why they needed to implement a custom solution when it was needed.
-It will be interesting to see, how difficult it becomes, to implement communication in \textit{rust-ssp}.
-Similarly, \textit{Rayon} does not offer communication capabilities.
-For that reason a clever solution using iterators needs to be found, or structures provided by the standard library will be used.
+First, \textbf{Parallel Independent Runs} will be implemented.
+For that, parallelization schemes are a good way, to show concurrency and where synchronization points are located.
+The scheme for this algorithm is shown in figure \ref{fig:scheme_pir}.
+Here, $n$ colonies are executed concurrently and when they all have stopped, the best out of those $n$ found solution is taken.
+When looking at the libraries for implementation, it is clear, that with \gls{gls:pir}, the ability to spawn $n$ threads is checked with this algorithm, since no communication is required.
+The same sequential \gls{gls:mmas} algorithm needs to be executed multiple times.
+Regarding those considerations, all libraries should perform equally well.
+When utilizing \textit{Tokio} for example, it will not matter, that it uses an asynchronous runtime because no asynchronous features need to be used.
+Therefore, no chance is given to reassign asynchronous threads to the cores, which in turn will lead to no harmed performance, despite \textit{Tokio} being designed for I/O-bound tasks, which is obviously not the case here, as there is not even a bit of communication.
+The pipeline framework of \textit{rust-ssp} is also a bit overkill for just spawning threads, but should still be quite easy to do, as a \texttt{parallel!} stage can be utilized.
+The \textit{standard library} has explicit methods for spawning threads, and for \textit{Rayon} spawning needs to be done in a loop to utilize its parallel iterators, which is also quite intuitive.
 
-Since the \textbf{cellular model} is structured into a grid in which neighborhoods are defined, this fixed structure may be possible to exploit, which would make \textit{Rayon} a good library for this, as it may be realizable using iterators.
-On the other hand, the standard library and \textit{Tokio} should again perform quite well here, because they offer a lot of features for communication across different tasks.
-The implementation with \textit{rust-ssp} requires some kind of pipeline pattern.
-In the case of the cellular model, this may be done, by running all ants in parallel, and to gather the solutions in the neighborhood after each iteration by using a \texttt{mpsc} channel from the standard library.
-So, depending on how much effort it is to integrate features from the standard library into \textit{rust-ssp}, it should work quite fine.\\
-It seems, that implementing the cellular model might use similar features from the parallelization libraries as for the island model.
-This might be true, but contrary to the island model, where $n$ colonies are executed on $n$ threads, each one executing the sequential \gls{gls:mmas} algorithm, and which communicate occasionally with each other, in the cellular model only one colony with a fixed amount of ants will be split across $n$ threads.
-Furthermore, the ants need to find the best solution in each neighborhood in every iteration, resulting in much more communication, which in turn will shift the parallelization task more to I/O instead of CPU-bound.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_island.png}
+	\caption{Parallelization scheme for the \textit{island} model with uni-directional ring topology. n colonies are executed concurrently, receiving the best solution from one other colony every f iterations and taking the better one.}
+	\label{fig:scheme_island}
+\end{figure}
+
+When utilizing the \textbf{island model}, more communication is required.
+Here, the uni-directional ring topology is conducted for the exchange of the best solutions between the colonies.
+Every $f$ iterations each colony sends its best solution to its successor and also receives from its predecessor.
+After comparing the received to its own solution, the better one will be kept.
+This scheme is also shown in figure \ref{fig:scheme_island}.
+So for this model, there are several synchronization points between the threads every time the best solutions get exchanged.
+Realizing this exchange is most intuitive to realize with channels.
+They are directly offered by the \textit{standard library} and \textit{Tokio}, whereas Tokios are asynchronous.
+So, every exchange the runtime is given the chance to reassign the asynchronous worker threads.
+But since this happens only every $f$ iterations, this is not beneficial, because in-between heavy computation is performed.
+Therefore, \textit{Tokio} might not be suited well here.
+\textit{Rayon} and \textit{rust-ssp} will need to use the structures from the \texttt{std::sync} module as they themselves do not offer communication functionalities.
+Therefore, they will be similar to the implementation utilizing the \textit{standard library}.
+It will be shown, how easy the communication features can be integrated into those implementations.
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{parallelization_schemes/Parallelization_scheme_cellular.png}
+	\caption{Parallelization scheme for the \textit{cellular} model. m ants are arranged in a grid. Each iteration the best solution within a cells neighborhood is taken to update the cells pheromone matrix.}
+	\label{fig:scheme_cellular}
+\end{figure}
+
+The \textbf{cellular model} is differently structured than the ones before, as only one colony is used, in which the $m$ ants are arranged in a grid.
+During parallelization, this gets split up across the threads.
+This is interesting, as the colony count does not rise with the thread count.
+Therefore, \textit{Rayon} will shine with its parallel iterators, since the for-loops in the sequential code for the \textbf{cellular} model, can be directly replaced.
+The actual splitting up happens dynamically through its thread pool.
+This should make parallelizing this model almost as easy as writing pragmas with openMP in C.
+The other libraries do not really offer this possibility.
+For this reason, more effort needs to be put in, to split the grid equally and distribute the memory regions to each thread.
+Additionally, this model has huge memory requirements because each ant gets its own pheromone matrix, and the exchange of solutions happens every iteration.
+So, this will show how the parallelization libraries can deal with higher memory requirements and more common communication.
+The synchronization points, i.e. pulling the solutions from all neighbors of the cell each iteration, are further shown in figure \ref{fig:scheme_cellular}.
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_cgms.png}
+	\caption{Parallelization scheme for \gls{gls:cgms}. Indirect communication via a shared pheromone matrix that is updated by each colony in every iteration.}
+	\label{fig:scheme_cgms}
+\end{figure}
 
 Lastly, for the \textbf{master-slave model} the proposed algorithm by \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
 Here, contrary to the parallelization techniques before, sharing a state is essential, because the shared memory acts as an implicit master.
-Therefore, there is no extra thread to which we could send data using message passing.
-This will introduce another problem, for that the libraries may be suited differently well.
-Since \textit{Rayon} offers no special functionalities for sharing memory, parallel iterators may be used together with the standard library.
-Similarly, \textit{rust-ssp} will use features of the standard library, to share the state, leading to less implementations than before.
-\textit{Tokio} may be quite similar as well, because sharing state is done like in the standard library.
-Therefore, it cannot be concluded, which library, or mix of libraries, will probably perform the best.
+This is shown in figure \ref{fig:scheme_cgms}.
+The synchronization happens, because every iteration each one of the $n$ colonies will update the shared pheromone matrix, during which each thread needs exclusive write access.
+Because of the shared memory, there is no extra thread to which we could send data using message passing.
+This will introduce the problem of sharing a state, for that the libraries may be suited differently well.
+Since \textit{Rayon} and \textit{rust-ssp} do not offer special functionalities for sharing memory, features of the standard library will probably be used again, and their frameworks will help to essentially spawn the threads.
+\textit{Tokio} does offer analogous structures to the standard library for sharing state.
+It was later noticed, that all \gls{gls:aco} algorithms are very CPU-bound tasks on a machine with shared memory, and for that reason unsuited for \textit{Tokio}. 
+And since its structures are asynchronous and therefore give the runtime a chance to reassign the worker threads, an implementation was not performed for this library.
 
 \section{Implementing parallel Ant Colony Optimization algorithms}
 \label{sec:implementing_parallel}
@@ -2210,16 +2253,18 @@ Contrary, the \textit{cellular} model is producing the same solutions no matter 
 This comes from the fact, that the parallelization for it is conceptually different.
 Here, the grid is split up between the threads, as described earlier.
 This results in lower execution times, but no new search patterns.
+It should furthermore be noted, that the cellular model is always using 60 ants, where as the others are using the same number of ants as nodes, e.g. 318 for lin318.
 In contrast, all the other models have the same amount of colonies as threads.
 And with more colonies, the exploration is greater, leading to not getting stuck in local optima so easily.
 Especially the \textit{island} model can benefit greatly from this, as it exchanges its best solution with neighboring colonies every so often.
 This exchange can pull other colonies, which are currently stuck in local optima, out of them, making it possible to find even better solutions.
-Since \gls{gls:pir} has no communication between the colonies, this described problem arises, as it is indicated by significantly higher costs of the found solutions across all sizes of \gls{gls:tsp} instances.
+Since \gls{gls:pir} has no communication between the colonies, the described problem arises, indicated by significantly higher costs of the found solutions across all sizes of \gls{gls:tsp} instances.
 At last, the \gls{gls:cgms} model is showing an interesting behavior.
-It performs way better on larger instances as on smaller ones, since it is the worst variant on eil51 and the second best on lin318.
-On lin318 it is even the best one with less than 5 threads.
+It performs way better on larger instances as on smaller ones.
+It is the worst variant on eil51 and the second best on lin318.
+On lin318 it is even the best with less than 5 threads.
 This might come from the fact, that the implementation is based on \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
-Moreover, the progression slope is much more gentle for the \gls{gls:cgms} model, indicating, that it does profit from more colonies as much as the other ones. 
+Moreover, the progression slope is much more gentle for the \gls{gls:cgms} model, indicating, that it does not profit from more colonies as much as the other ones. 
 
 The main idea of the shared pheromone matrix in \gls{gls:cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
 Therefore, it was proposed, that the convergence speed should be roughly $n$ times the sequential one.
@@ -2290,10 +2335,12 @@ If execution time is a concern, which is especially for larger instances of inte
 It converges ever faster with more threads, while tending to find even better solutions.
 Furthermore, the shown results in figure \ref{fig:sol_qualities} indicate, that \gls{gls:cgms} is doing particularly well for larger instances.
 The \textit{cellular} model performs well compared to sequential algorithms.
-But even when using only threads, that every modern laptop has,  and not many computational nodes like in a cluster, no better solutions can be found.
-Sure, the execution time drops, but finding good solutions is often the bigger concern and the other algorithms do not take that much longer to execute, if at all.\\
-Another consideration is the required memory.
+But because the parallelization scheme does not introduce new search patterns, no better solutions can be found.
+Sure, the execution time drops, but finding good solutions is often the bigger concern and the other algorithms do not take that much longer to execute, if at all.
+And even when using not just 60 ants, but a lot more, like 318 for lin318 for example, the \textit{island} model will eventually find better solutions with enough threads.\\
+And with that in mind, another consideration is the required memory.
 The \textit{cellular} model needs $m$ pheromone matrices when using $m$ ants.
+So even when utilizing more ants to find better solutions with this model, a huge amount of memory would be required.
 In contrast, \gls{gls:cgms} is using only one pheromone matrix.
 \gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
 One has to keep in mind, that $m \gg n$.
