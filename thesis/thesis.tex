@@ -1321,6 +1321,7 @@ Furthermore, $\beta$ is not influencing the convergence speed, since it does not
 The execution times are also not significantly influenced by it, why no plots are shown for this.
 To conclude, keeping $\beta$ in the range $[2, 3]$ will yield the best solutions.
 
+\newpage
 
 \section{Analyzing Algorithms and Libraries}
 \label{sec:analyse_algorithms_libraries}
@@ -1405,6 +1406,8 @@ Since \textit{Rayon} and \textit{rust-ssp} do not offer special functionalities 
 \textit{Tokio} does offer analogous structures to the standard library for sharing state.
 It was later noticed, that all \gls{gls:aco} algorithms are very CPU-bound tasks on a machine with shared memory, and for that reason unsuited for \textit{Tokio}. 
 And since its structures are asynchronous and therefore give the runtime a chance to reassign the worker threads, an implementation was not performed for this library.
+
+\newpage
 
 \section{Implementing parallel Ant Colony Optimization algorithms}
 \label{sec:implementing_parallel}
@@ -1977,7 +1980,7 @@ There is still a vector containing $n$ separate colony-best solutions, which get
 Therefore, the algorithmic behavior is the same as before, but I thought it would be interesting to see, if less nesting is beneficial for Rayons performance.
 Additionally, this algorithmic pattern is suited for being used in a pipeline pattern.
 The last variant, \textit{ssp}, implements this using \textbf{rust-ssp}.
-An implementation with \textbf{Tokio} was not performed, because it turned out, that an asynchronous runtime is not suited for \gls{gls:aco}, which is computationally intensive, and therefore CPU-bound isntead of I/O-bound.
+An implementation with \textbf{Tokio} was not performed, because it turned out, that an asynchronous runtime is not suited for \gls{gls:aco}, which is computationally intensive, and therefore CPU-bound instead of I/O-bound.
 
 
 \chapter{Evaluation}
@@ -2354,7 +2357,7 @@ But in this case, another parallelization technique like the here not deeper inv
 In this section the usability of the utilized parallelization libraries is analyzed.
 The basis for this is mostly my experience during the implementation of all the described variants.
 From this, the metrics \gls{gls:loc} and time spent until everything worked were derived.
-Additionally, my personal experience is given.
+%Additionally, my personal experience is given.
 Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, to hopefully find a common average.
 
 The first implemented \gls{gls:aco} parallelization technique was \gls{gls:pir}.
@@ -2366,9 +2369,9 @@ Therefore, with 1.5 hours spent, this has to be taken into account.
 Furthermore, I wanted to use the master thread as well, so that exactly $n$ threads are in use and no one is pending, which further increased the \gls{gls:loc} and complexity of the implementation.
 Most annoying was to be forced to use \texttt{Arc$<$\_$>$}, as plain references cannot be used with \texttt{std::thread::spawn}.
 Why this is the case is described further in section \ref{subsubsec:std}.
-For example, the atomic reference counters needed to be cloned, resulting in less clear and more code.\\
+Additionally, the atomic reference counters needed to be cloned, resulting in less clear and more code.\\
 \texttt{std::thread::scope} is another option for spawning threads offered by the \textbf{standard library}.
-The scope ensures that all spawned threads are joined at the end, references can be utilized, resulting in much clearer code as well as making the handling with it easier.
+Since the scope ensures that all spawned threads are joined at the end, references can be utilized, resulting in much clearer code as well as making the handling with it easier.
 Or more concrete, one does not get as much and often error messages from the compiler.
 But as a trade-off, if $n$ is given as the thread count, in reality $n+1$ threads are utilized, because the master thread is pending.
 But as could be seen from the performance results in section \ref{sec:eval_performance}, this has no measurable negative impact.
@@ -2396,8 +2399,8 @@ Since parallelization is most easy to achieve, when turning for-loops into a par
 Additionally, references can be used inside the iterator, making it possible to only swap a for-loop for a \texttt{par\_iter} and having gained a lot of speedup.
 This is more or less, what could be done here, resulting in an implementation with concise code, that took only 15 minutes, with no encountered error messages.\\
 For \textbf{Tokio} I needed to read through a lot of documentation, also during the implementation.
-For that reason, it took about 2 hours until everything worked out.
-But in total, the implementation is almost identical to the ones with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
+For that reason, about 2 hours were taken until everything worked out.
+But in total, the implementation is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
 A summary can be seen in table \ref{tab:usability_pir}.\\
@@ -2443,14 +2446,14 @@ Therefore, the time spent gives a hint to the initial learning curve for each li
 For the \textit{island} model, implementation was again started with the \textbf{standard library}.
 Since the usability is much more friendly because of the possibility to use references, \texttt{std::thread::scope} was utilized from now on.
 As a reminder, the uni-directional ring topology was chosen for the communication between the $n$ colonies.
-Using channels is quite intuitive here, which is the reason, why I chose to use them.
+Using channels is quite intuitive here, which is the reason, why they were chosen.
 The senders and receivers of those channels needed to be distributed to the threads.
 The borrow checker forced me in this first implementation of the island model to spawn the first and last thread separately, resulting in a bigger \gls{gls:loc} count (see table \ref{tab:usability_island}).
 Because of the fixation on channels due to their described intuitiveness, I also tried to implement early stopping with them.
 Here, all colonies need to coordinate their stopping.
 Only if all of them are ready to stop early, all of them will stop.
 So first, the boolean stop-data needs to be gathered, and the result, if to stop, needs to be broadcasted back to all colonies.
-The standard library only offers \texttt{std::sync::mpsc} channels, which act as a gather-channel.
+The standard library only offers \texttt{std::sync::mpsc} channels, which act as a gather-channel, therefore making a broadcast difficult.
 After tinkering around a lot, shared memory was eventually utilized.\\
 But this only happened during the implementation using \textbf{Rayon}.
 Therefore, comparing with table \ref{tab:usability_island}, the time spent is both quite high for \textit{std} as well as for \textit{rayon}.
@@ -2465,8 +2468,8 @@ This lead to an implementation duration of 30 to 45 minutes, despite being able 
 Furthermore, yet again, during execution of the experiments, one instruction and one segmentation fault was observed, which is quite interesting as Rust is such a memory safe language.
 Sadly, the errors could not be reproduced in this case either.\\
 For \textbf{Tokio} the code from Rayon was again taken as a basis, which lead to the variant \textit{tokio-std}.
-Here, during early stopping, a \texttt{std::sync::atomic::AtomicBool} was used.
-Therefore, an implementation with only using Tokios features was desired.
+Here, features of the standard library were utilized like the \texttt{std::sync::mpsc} channel.
+Therefore, an implementation with only using what Tokio has to offer was desired.
 Since \textbf{Tokio} offers multiple channels, which make a gather-broadcast scheme easier to implement, I wanted to try and implement early stopping with those channels instead of shared memory.
 Because of this re-implementation, once again, the time in table \ref{tab:usability_island} is quite high for the \textit{tokio} variant.
 The other reason is that the error messages were not really clear, for example when a \texttt{rand::rng::ThreadRng} was held across an await.
@@ -2501,7 +2504,8 @@ So coming to the first one, which utilized \textbf{Rayon}.
 Comparing with table \ref{tab:usability_cellular}, by far the lowest \gls{gls:loc} could be accomplished.
 Moreover, despite being the first implemented parallelization variant, it took only 1.5 hours to get it working.
 Sure, the sequential code could be used, in which more or less only the for-loops needed to be replaced by a parallel iterator, but even implementations like \textit{ssp-split}, where the code from \textit{std} could be directly used, took 1 hour to implement.
-The difference is furthermore, that Rayon introduced parallelism, and on the other hand \textit{ssp-split} was just a adaption of the code from \textit{std}, which already was parallelized, to fit \textit{rust-ssp}.\\
+Furthermore, Rayon introduced parallelism, and on the other hand \textit{ssp-split} was just a adaption of the code from \textit{std}, which already was parallelized, to fit \textit{rust-ssp}.
+In conclusion, Rayon can almost be used like an openMP pragma, which is quite nice.\\
 As it was mentioned, the \textbf{standard library} was utilized next.
 Because the in section \ref{subsec:implement_cellular} described splitting of the grid needed to be implemented, which is also shown in figure \ref{fig:base_concept_cellular_split}, a lot of time was taken up.
 Together with encountered deadlocks because of missing barriers, the time spent here rose to about 4 hours.\\
@@ -2542,9 +2546,9 @@ With the experience gained throughout the implementation process, it was straigh
 Then \textbf{Rayon} was utilized, which took only 15 minutes, because the code from \textit{std} only needed to be adapted for the use of parallel iterators.
 This lead to the variant \textit{rayon-simple}.
 Since the parallel iterator was used to essentially spawn $n$ threads, it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
-About 30 to 45 minutes were spent on this, for a bit of re-write and because the number of iterations were not counted correctly, since there is concurrency.
+About 30 to 45 minutes were spent on this, for re-writing code and because the number of iterations were not counted correctly, caused by concurrency.
 \textit{rayon-flattened} is the result of this.\\
-It was also utilized to tackle the last implementation with \textbf{rust-ssp}.
+This flattened scheme was also utilized to tackle the last implementation with \textbf{rust-ssp}.
 The flattened scheme was perfect for using it in a pipeline.
 But since references cannot be used, a lot of extra code needed to be written to use atomic reference counters instead.
 Especially the need to clone them, is tedious and hurts the conciseness of the code.
@@ -2569,6 +2573,56 @@ Especially the need to clone them, is tedious and hurts the conciseness of the c
 	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:cgms}. The \gls{gls:loc} of the implementation with \textit{rust-ssp} is much higher because a lot of function arguments are written in one line per argument, different to the others. The time spent on \textit{std} is in brackets, because it was the first implementation and all others built on it.}
 	\label{tab:usability_cgms}
 \end{table}
+
+Looking back to the presented results in this section, especially in the tables \ref{tab:usability_pir} to \ref{tab:usability_cgms}, it is obvious, that \textit{Rayon} out-competed the other libraries.
+Apart from lower \gls{gls:loc} and mostly shorter implementation times, it is also easy to introduce parallelism with it.
+There are a few reasons for that.
+For one, the use of parallel iterators is really intuitive.
+In many algorithms loops are required, which can also be easily written with iterators, that in turn are not hard to reshape into Rayons parallel iterators.
+And secondly, these iterators act as a scope.
+Therefore, just like with \texttt{std::thread::scope} for example, the use of plain references is possible.
+And since there is no need for adding, for instance, atomic reference counters, introducing parallelism is further sped up.\\
+That is also the reason why the \textit{standard library} is surprisingly nice to use, especially when utilizing the aforementioned scope to spawn threads.
+Moreover, it offers all basic tools for synchronizing and communicating between threads, and therefore, no other libraries need to be consulted.\\
+Since \textit{Tokio} follows an analog API as the standard library, it also offers a lot, if not even more, features.
+One example is that there are broadcast channels, which are not featured by the standard library.
+But, Tokio is a library made for I/O-intensive tasks.
+Therefore, performing a task on a shared-memory machine was not ideal to test Tokios capabilities.
+As was already stated before, implementing a web server is a more suited task for Tokio.
+The only tiny downside of this library is the absence of a scope, which enforces the use of smart pointers.\\
+Similarly, plain references cannot be used in the pipelines stages of \textit{rust-ssp}.
+Moreover, the smart pointers need to be cloned and passed to the pipeline in a not as neat way as it seemed in \cite{bib:rust_ssp}.
+This library appeared really promising, but turned out to be quite tiring to use.
+Its true, that the presented \gls{gls:aco} algorithms may not be perfectly suited for a pipeline pattern.
+But even when referring back to the results regarding \gls{gls:pir}, where the parallel stage effectively serves to spawn threads, getting it to work was hard to accomplish, despite the simplicity of this algorithm.
+
+Another downside of \textit{rust-ssp} is that it is not an official crate.
+The code is available at \url{https://github.com/GMAP/rust-ssp}, but the last commits were made 2 years ago.
+So support is not great and many people probably do not even know it.
+This can make working with \textit{rust-ssp} difficult, if problems arise.
+Furthermore, there are no community rankings that even include this library.\\
+This is different for \textit{Rayon} and \textit{Tokio}.
+For one, \url{https://crates.io/crates} shows all crates sorted by different criteria.
+One of them is recent downloads.
+This metric indicates how popular the crate currently is.
+And since it can be assumed that nice to use libraries are utilized more often, this gives a first hint.
+Here, \textit{Tokio} lands on place 79 and \textit{Rayon} on 195 out of all over 169.000 crates.\\
+The one problem here is the following: If a crate has a dependency to other crates, the download number of those crates is also increased.
+Therefore, the ones that offer very basic functionalities, are ranked higher.
+This does not reflect the real impact of a library.
+Therefore, community rankings might show better, what is really most popular.
+Here, \url{https://lib.rs/std} was conducted.
+\textit{Tokio} is now on the 7th place, whereas \textit{Rayon} is on place 41.
+This shows, that both are really impactful libraries.
+\textit{Tokio} is probably so extremely important, as it is \textbf{the} library for asynchronous programming in Rust.
+So every time web development is done in Rust, \textit{Tokio} is probably involved.
+
+Another high ranked crate is \textit{crossbeam}.
+It offers basic support for implementing thread pools and establishing communication between threads.
+It was not used in this thesis, because it rarely pops up in other works.
+Rather, it is often compared against \textit{Rayon} and \textit{Tokio}.
+Moreover, \textit{crossbeam} is more hardware-related, whereas the others offer more high-level features, with which parallelism is often easier to achieve.
+But since it is also an important parallelization library, I wanted to mention it.
 
 
 \chapter{Conclusion}
