@@ -1,0 +1,17 @@
+
+BYTES_IN_USIZE=8  # local and on compute node
+BYTES_IN_f64=8
+PROBLEM_DIM=318
+NTHREADS=4
+NUM_PHEROMONES=if pir or island then NTHREADS elif cgms then 1 elif cellular then 60
+
+
+# pheromones (UpperRowMatrix<f64>) (PROBLEM_DIM-1, PROBLEM_DIM-2, ..., 1, 0) 
+
+= (PROBLEM_DIM-1) PROBLEM_DIM / 2 * BYTES_IN_f64 * NUM_PHEROMONES
+
+
+# problem (UpperRowMatrix<usize>) (PROBLEM_DIM-1, PROBLEM_DIM-2, ..., 1, 0) shared between all
+
+= (PROBLEM_DIM-1) PROBLEM_DIM / 2 * BYTES_IN_usize
+

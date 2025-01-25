@@ -1,6 +1,6 @@
 // standard
 use core::panic;
-use std::{env, time::SystemTime};
+use std::{env, mem::size_of, time::SystemTime};
 
 // other crates
 use tsplib::Instance;
@@ -769,6 +769,8 @@ fn print_help() {
 }
 
 fn test_main() { 
+    eprintln!("Size of usize: {}", size_of::<usize>());
+
     // // WOKRING: using scopes or drop(...) to unlock the mutex
     // let x = std::sync::Mutex::new(5);
     // println!("{x:?}"); // x.data = 5

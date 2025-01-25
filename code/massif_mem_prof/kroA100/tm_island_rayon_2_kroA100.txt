@@ -1,0 +1,721 @@
+--------------------------------------------------------------------------------
+Command:            ./rust_parall_via_aco -p island rayon 2 ../../TSPLIB/supported_tsp/kroA100.tsp
+Massif arguments:   --massif-out-file=./tm-island-rayon-2-kroA100.out
+ms_print arguments: tm-island-rayon-2-kroA100.out
+--------------------------------------------------------------------------------
+
+
+    KB
+655.6^                                   ::                                   
+     | ::::::::@:##:::::::::::@:@::::::::: @:::::@::@@::::::::@::::::::@:::::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+     | :: :: : @:# ::: : :: : @ @: : :: :: @: :::@::@ :: :: : @::: : : @: :::@
+   0 +----------------------------------------------------------------------->Gi
+     0                                                                   48.44
+
+Number of snapshots: 54
+ Detailed snapshots: [6, 8 (peak), 17, 19, 26, 31, 34, 40, 47, 52]
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+  0              0                0                0             0            0
+  1    976,258,432          668,384          665,171         3,213            0
+  2  2,059,559,375          668,384          665,171         3,213            0
+  3  2,958,420,217          668,384          665,171         3,213            0
+  4  4,236,132,709          668,312          665,067         3,245            0
+  5  5,697,200,985          668,352          665,115         3,237            0
+  6  6,765,677,251          668,288          665,051         3,237            0
+99.52% (665,051B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->77.34% (516,848B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.61% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.61% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.61% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.61% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.61% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.31% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.31% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.31% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.31% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.31% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.31% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.31% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.31% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.31% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.31% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.31% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.31% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.31% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.31% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.31% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.31% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.31% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.73% (4,848B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.85% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.85% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.85% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.85% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.93% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.93% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.93% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.93% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.93% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.93% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.93% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.93% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.93% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.93% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.93% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.93% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.93% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.93% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.93% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.93% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.93% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.93% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.93% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.93% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.93% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.93% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.93% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->04.40% (29,403B) in 54 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+  7  7,633,812,745          668,624          665,431         3,193            0
+  8  8,389,640,947          670,232          666,991         3,241            0
+99.52% (666,991B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.67% (513,872B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.39% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.39% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.39% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.39% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.39% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.28% (1,872B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.12% (34,319B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+  9  9,836,659,260          670,152          666,919         3,233            0
+ 10 10,504,516,510          670,216          666,983         3,233            0
+ 11 11,394,989,336          670,200          666,975         3,225            0
+ 12 12,619,388,361          670,288          667,023         3,265            0
+ 13 13,785,374,881          670,200          666,975         3,225            0
+ 14 15,098,986,363          670,080          666,847         3,233            0
+ 15 15,919,993,206          670,216          666,975         3,241            0
+ 16 16,576,798,206          670,200          666,975         3,225            0
+ 17 17,397,804,997          670,136          666,911         3,225            0
+99.52% (666,911B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.76% (514,424B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.40% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.40% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.40% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.40% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.40% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.36% (2,424B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.03% (33,687B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 18 18,054,610,793          670,216          666,975         3,241            0
+ 19 19,039,820,356          670,272          667,023         3,249            0
+99.52% (667,023B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.77% (514,552B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.39% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.39% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.39% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.39% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.39% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.19% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.19% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.19% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.19% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.19% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.19% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.19% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.19% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.19% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.19% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.19% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.19% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.19% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.19% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.19% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.19% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.19% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.38% (2,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.02% (33,671B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 20 20,189,231,110          671,296          668,019         3,277            0
+ 21 21,502,843,404          670,288          667,023         3,265            0
+ 22 22,721,729,517          670,160          666,927         3,233            0
+ 23 23,612,210,532          670,328          667,103         3,225            0
+ 24 24,947,932,669          671,296          668,019         3,277            0
+ 25 25,838,414,749          671,368          668,067         3,301            0
+ 26 26,951,518,103          670,216          666,975         3,241            0
+99.52% (666,975B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.77% (514,552B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.39% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.39% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.39% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.39% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.39% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.38% (2,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.02% (33,623B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 27 27,841,999,012          670,152          666,911         3,241            0
+ 28 28,955,101,118          670,200          666,975         3,225            0
+ 29 29,845,583,570          670,152          666,911         3,241            0
+ 30 30,736,065,116          670,136          666,911         3,225            0
+ 31 31,403,925,866          670,136          666,911         3,225            0
+99.52% (666,911B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.76% (514,424B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.40% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.40% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.40% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.40% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.40% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.36% (2,424B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.03% (33,687B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 32 32,294,406,663          670,216          666,975         3,241            0
+ 33 32,962,267,987          670,176          666,919         3,257            0
+ 34 33,947,482,140          670,200          666,975         3,225            0
+99.52% (666,975B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.78% (514,552B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.40% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.40% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.40% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.40% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.40% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.38% (2,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.02% (33,623B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 35 34,932,696,295          670,344          667,103         3,241            0
+ 36 35,917,909,462          670,136          666,911         3,225            0
+ 37 36,903,123,651          670,200          666,975         3,225            0
+ 38 38,216,740,947          671,208          667,915         3,293            0
+ 39 39,530,360,228          670,176          666,919         3,257            0
+ 40 40,515,574,453          670,288          667,023         3,265            0
+99.51% (667,023B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.77% (514,552B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.39% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.39% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.39% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.39% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.39% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.19% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.19% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.19% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.19% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.19% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.19% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.19% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.19% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.19% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.19% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.19% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.19% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.19% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.19% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.19% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.19% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.19% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.38% (2,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.02% (33,671B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 41 41,500,788,053          670,200          666,975         3,225            0
+ 42 42,486,003,246          670,216          666,975         3,241            0
+ 43 43,142,813,258          670,216          666,975         3,241            0
+ 44 44,128,028,815          671,336          668,051         3,285            0
+ 45 44,784,838,947          670,152          666,911         3,241            0
+ 46 45,770,053,054          671,160          667,891         3,269            0
+ 47 47,083,670,684          670,136          666,911         3,225            0
+99.52% (666,911B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.76% (514,424B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.40% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.40% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.40% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.40% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.40% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.20% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.20% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.20% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.20% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.20% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.20% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.20% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.20% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.20% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.20% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.36% (2,424B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.82% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.82% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.82% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.82% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.91% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.91% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.91% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.91% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.91% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.91% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.91% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.91% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.91% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.91% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.91% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.91% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.91% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.91% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->05.03% (33,687B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 48 48,068,884,487          670,216          666,975         3,241            0
+ 49 49,382,503,954          670,200          666,975         3,225            0
+ 50 50,039,309,309          670,152          666,911         3,241            0
+ 51 50,696,115,258          671,160          667,891         3,269            0
+ 52 51,352,921,598          671,160          667,891         3,269            0
+99.51% (667,891B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->76.91% (516,168B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->76.29% (512,000B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->76.29% (512,000B) 0x1CDAB2: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->76.29% (512,000B) 0x1D0568: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->76.29% (512,000B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->76.29% (512,000B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->38.14% (256,000B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         | ->38.14% (256,000B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |   ->38.14% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |     ->38.14% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |       ->38.14% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |         ->38.14% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |           ->38.14% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         |             ->38.14% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |         |               ->38.14% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |         |                 
+| |         ->38.14% (256,000B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->38.14% (256,000B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->38.14% (256,000B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->38.14% (256,000B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->38.14% (256,000B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                   ->38.14% (256,000B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                     ->38.14% (256,000B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                       ->38.14% (256,000B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                         
+| ->00.62% (4,168B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.80% (79,200B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.80% (79,200B) 0x1D0545: rust_parall_via_aco::algorithms::island::island_main_per_thread (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.80% (79,200B) 0x1C1DC6: rayon::iter::plumbing::Folder::consume_iter (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.80% (79,200B) 0x1CC877: rayon::iter::plumbing::bridge_producer_consumer::helper (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.90% (39,600B) 0x151B07: rayon_core::join::join_context::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       | ->05.90% (39,600B) 0x1599D6: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |   ->05.90% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |     ->05.90% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |       ->05.90% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |         ->05.90% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |           ->05.90% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       |             ->05.90% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|       |               ->05.90% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|       |                 
+|       ->05.90% (39,600B) 0x15A16B: <rayon_core::job::StackJob<L,F,R> as rayon_core::job::Job>::execute (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.90% (39,600B) 0x11E76F: rayon_core::registry::WorkerThread::wait_until_cold (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->05.90% (39,600B) 0x13C81A: rayon_core::registry::ThreadBuilder::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->05.90% (39,600B) 0x142339: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->05.90% (39,600B) 0x140DF7: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                 ->05.90% (39,600B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|                   ->05.90% (39,600B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                     ->05.90% (39,600B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                       
+->05.90% (39,600B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->05.90% (39,600B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->05.90% (39,600B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->05.90% (39,600B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->05.90% (39,600B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->05.90% (39,600B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->04.91% (32,923B) in 57 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 53 52,009,726,972          369,320          366,927         2,393            0

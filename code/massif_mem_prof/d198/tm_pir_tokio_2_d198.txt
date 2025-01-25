@@ -1,0 +1,294 @@
+--------------------------------------------------------------------------------
+Command:            ./rust_parall_via_aco -p pir tokio 2 ../../TSPLIB/supported_tsp/d198.tsp
+Massif arguments:   --massif-out-file=./tm-pir-tokio-2-d198.out
+ms_print arguments: tm-pir-tokio-2-d198.out
+--------------------------------------------------------------------------------
+
+
+    MB
+2.415^                   :                                                    
+     | #:::::::::@::::::::::::@@:@@:::::::::::::::::::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::                    
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: :::::::::::::::::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+     | #:: :::: :@:: ::: :::::@ :@ ::: : :::::: ::: ::::::: ::: :: ::::::@::::
+   0 +----------------------------------------------------------------------->Gi
+     0                                                                   239.3
+
+Number of snapshots: 62
+ Detailed snapshots: [1 (peak), 9, 20, 22, 55]
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+  0              0                0                0             0            0
+  1  4,900,475,775        2,522,072        2,517,698         4,374            0
+99.83% (2,517,698B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->80.38% (2,027,176B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->80.19% (2,022,400B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->80.19% (2,022,400B) 0x1AE3FD: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->80.19% (2,022,400B) 0x1ADB05: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->80.19% (2,022,400B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->80.19% (2,022,400B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->80.19% (2,022,400B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->80.19% (2,022,400B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->80.19% (2,022,400B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->80.19% (2,022,400B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->80.19% (2,022,400B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                   ->80.19% (2,022,400B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                     
+| ->00.19% (4,776B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->12.37% (312,048B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->12.37% (312,048B) 0x1ADAE5: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->12.37% (312,048B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->12.37% (312,048B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->12.37% (312,048B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->12.37% (312,048B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->12.37% (312,048B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->12.37% (312,048B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->12.37% (312,048B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                 ->12.37% (312,048B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                   
+->06.19% (156,024B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->06.19% (156,024B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->06.19% (156,024B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->06.19% (156,024B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->06.19% (156,024B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->06.19% (156,024B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->00.89% (22,450B) in 1+ places, all below ms_print's threshold (01.00%)
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+  2  8,653,802,704        2,532,248        2,527,776         4,472            0
+  3 13,400,828,502        2,532,224        2,527,760         4,464            0
+  4 19,006,183,917        2,532,224        2,527,760         4,464            0
+  5 24,409,809,568        2,532,224        2,527,760         4,464            0
+  6 28,045,943,978        2,532,328        2,527,856         4,472            0
+  7 31,884,029,028        2,532,224        2,527,760         4,464            0
+  8 36,732,083,084        2,532,152        2,527,696         4,456            0
+  9 41,580,195,563        2,532,152        2,527,696         4,456            0
+99.82% (2,527,696B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->80.45% (2,037,072B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->80.07% (2,027,520B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->80.07% (2,027,520B) 0x1AE3FD: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->80.07% (2,027,520B) 0x1ADB05: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->80.07% (2,027,520B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->80.07% (2,027,520B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->80.07% (2,027,520B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->80.07% (2,027,520B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->80.07% (2,027,520B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->80.07% (2,027,520B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->80.07% (2,027,520B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                   ->80.07% (2,027,520B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                     
+| ->00.38% (9,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->12.32% (312,048B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->12.32% (312,048B) 0x1ADAE5: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->12.32% (312,048B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->12.32% (312,048B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->12.32% (312,048B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->12.32% (312,048B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->12.32% (312,048B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->12.32% (312,048B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->12.32% (312,048B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                 ->12.32% (312,048B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                   
+->06.16% (156,024B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->06.16% (156,024B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->06.16% (156,024B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->06.16% (156,024B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->06.16% (156,024B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->06.16% (156,024B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->00.89% (22,552B) in 1+ places, all below ms_print's threshold (01.00%)
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 10 44,408,328,716        2,532,152        2,527,696         4,456            0
+ 11 48,044,481,191        2,532,152        2,527,696         4,456            0
+ 12 53,700,533,959        2,532,152        2,527,696         4,456            0
+ 13 58,548,469,442        2,532,424        2,527,944         4,480            0
+ 14 62,184,517,924        2,532,352        2,527,888         4,464            0
+ 15 68,244,473,963        2,532,504        2,528,024         4,480            0
+ 16 72,486,469,819        2,532,224        2,527,760         4,464            0
+ 17 76,728,396,008        2,532,152        2,527,696         4,456            0
+ 18 79,758,342,934        2,532,152        2,527,696         4,456            0
+ 19 83,596,360,994        2,532,216        2,527,760         4,456            0
+ 20 87,636,427,081        2,532,224        2,527,760         4,464            0
+99.82% (2,527,760B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->80.45% (2,037,072B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->80.07% (2,027,520B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->80.07% (2,027,520B) 0x1AE3FD: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->80.07% (2,027,520B) 0x1ADB05: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->80.07% (2,027,520B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->80.07% (2,027,520B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->80.07% (2,027,520B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->80.07% (2,027,520B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->80.07% (2,027,520B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->80.07% (2,027,520B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->80.07% (2,027,520B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                   ->80.07% (2,027,520B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                     
+| ->00.38% (9,552B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->12.32% (312,048B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->12.32% (312,048B) 0x1ADAE5: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->12.32% (312,048B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->12.32% (312,048B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->12.32% (312,048B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->12.32% (312,048B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->12.32% (312,048B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->12.32% (312,048B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->12.32% (312,048B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                 ->12.32% (312,048B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                   
+->06.16% (156,024B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->06.16% (156,024B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->06.16% (156,024B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->06.16% (156,024B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->06.16% (156,024B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->06.16% (156,024B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->00.89% (22,616B) in 1+ places, all below ms_print's threshold (01.00%)
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 21 93,696,528,438        2,532,216        2,527,760         4,456            0
+ 22 97,736,583,248        2,532,480        2,528,016         4,464            0
+99.82% (2,528,016B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->80.45% (2,037,456B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->80.06% (2,027,520B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->80.06% (2,027,520B) 0x1AE3FD: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->80.06% (2,027,520B) 0x1ADB05: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->80.06% (2,027,520B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->80.06% (2,027,520B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->80.06% (2,027,520B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->80.06% (2,027,520B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->80.06% (2,027,520B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->80.06% (2,027,520B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->80.06% (2,027,520B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                   ->80.06% (2,027,520B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                     
+| ->00.39% (9,936B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->12.32% (312,048B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->12.32% (312,048B) 0x1ADAE5: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->12.32% (312,048B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->12.32% (312,048B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->12.32% (312,048B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->12.32% (312,048B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->12.32% (312,048B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->12.32% (312,048B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->12.32% (312,048B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                 ->12.32% (312,048B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                   
+->06.16% (156,024B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->06.16% (156,024B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->06.16% (156,024B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->06.16% (156,024B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->06.16% (156,024B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->06.16% (156,024B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->00.89% (22,488B) in 1+ places, all below ms_print's threshold (01.00%)
+
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 23 103,796,704,334        2,532,424        2,527,928         4,496            0
+ 24 109,856,803,620        2,532,496        2,527,976         4,520            0
+ 25 113,896,857,127        2,532,360        2,527,864         4,496            0
+ 26 119,956,964,084        2,532,152        2,527,696         4,456            0
+ 27 125,007,065,435        2,532,288        2,527,816         4,472            0
+ 28 129,047,119,563        2,532,152        2,527,696         4,456            0
+ 29 133,895,183,150        2,532,216        2,527,760         4,456            0
+ 30 137,531,120,563        2,532,152        2,527,696         4,456            0
+ 31 141,167,074,484        2,532,288        2,527,824         4,464            0
+ 32 144,803,012,468        2,532,248        2,527,776         4,472            0
+ 33 150,257,024,560        2,532,224        2,527,760         4,464            0
+ 34 155,710,931,092        2,532,360        2,527,880         4,480            0
+ 35 159,346,905,143        2,532,224        2,527,760         4,464            0
+ 36 164,800,813,007        2,532,360        2,527,872         4,488            0
+ 37 168,436,817,269        2,532,152        2,527,696         4,456            0
+ 38 172,072,755,301        2,532,216        2,527,760         4,456            0
+ 39 177,526,673,785        2,532,152        2,527,696         4,456            0
+ 40 181,162,612,411        2,532,288        2,527,824         4,464            0
+ 41 184,798,551,747        2,532,288        2,527,824         4,464            0
+ 42 188,434,490,476        1,352,600        1,349,802         2,798            0
+ 43 193,888,398,181        1,352,624        1,349,842         2,782            0
+ 44 199,342,308,523        1,352,488        1,349,778         2,710            0
+ 45 202,978,246,714        1,352,616        1,349,906         2,710            0
+ 46 208,432,155,605        1,352,488        1,349,778         2,710            0
+ 47 213,886,087,982        1,351,832        1,349,178         2,654            0
+ 48 219,339,995,653        1,351,856        1,349,194         2,662            0
+ 49 222,975,934,518        1,351,984        1,349,290         2,694            0
+ 50 225,804,083,209        1,351,832        1,349,178         2,654            0
+ 51 228,632,216,672        1,351,984        1,349,290         2,694            0
+ 52 231,460,361,746        1,351,832        1,349,178         2,654            0
+ 53 234,288,494,955        1,351,912        1,349,242         2,670            0
+ 54 237,116,677,626        1,351,832        1,349,178         2,654            0
+ 55 239,944,833,653        1,351,832        1,349,178         2,654            0
+99.80% (1,349,178B) (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+->75.46% (1,020,128B) 0x1CB232: alloc::raw_vec::finish_grow (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->74.99% (1,013,760B) 0x1CB56E: alloc::raw_vec::RawVec<T,A>::grow_one (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| | ->74.99% (1,013,760B) 0x1AE3FD: rust_parall_via_aco::algorithms::sequential_mmas::mmas_init_candidate_lists (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |   ->74.99% (1,013,760B) 0x1ADB05: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |     ->74.99% (1,013,760B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |       ->74.99% (1,013,760B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |         ->74.99% (1,013,760B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |           ->74.99% (1,013,760B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |             ->74.99% (1,013,760B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |               ->74.99% (1,013,760B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| |                 ->74.99% (1,013,760B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+| |                   ->74.99% (1,013,760B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+| |                     
+| ->00.47% (6,368B) in 1+ places, all below ms_print's threshold (01.00%)
+| 
+->11.54% (156,024B) 0x1634A9: rust_parall_via_aco::data_structures::upper_row_matrix::UpperRowMatrix<T>::init (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.54% (156,024B) 0x1ADAE5: rust_parall_via_aco::algorithms::sequential_mmas::seq_mmas (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.54% (156,024B) 0x1B8C60: tokio::runtime::task::core::Core<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.54% (156,024B) 0x167887: tokio::runtime::task::harness::Harness<T,S>::poll (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->11.54% (156,024B) 0x2338E0: tokio::runtime::blocking::pool::Inner::run (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->11.54% (156,024B) 0x2344D2: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           ->11.54% (156,024B) 0x23F274: core::ops::function::FnOnce::call_once{{vtable.shim}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|             ->11.54% (156,024B) 0x21A89A: std::sys::pal::unix::thread::Thread::new::thread_start (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|               ->11.54% (156,024B) 0x49DBD21: start_thread (in /usr/lib64/libc.so.6)
+|                 ->11.54% (156,024B) 0x4A60033: clone (in /usr/lib64/libc.so.6)
+|                   
+->11.54% (156,024B) 0x185D2A: rust_parall_via_aco::tsplib_test::tsplib_matrix_converter::matrix_from_tsplib_instance (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+| ->11.54% (156,024B) 0x1DBF4E: rust_parall_via_aco::main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|   ->11.54% (156,024B) 0x1E9122: std::sys::backtrace::__rust_begin_short_backtrace (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|     ->11.54% (156,024B) 0x1E7CF8: std::rt::lang_start::{{closure}} (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|       ->11.54% (156,024B) 0x20FA86: std::rt::lang_start_internal (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|         ->11.54% (156,024B) 0x1E0D04: main (in /home/abremer/Bachelorarbeit/rust_parall_via_aco/code/rust_parall_via_aco)
+|           
+->01.26% (17,002B) in 62 places, all below massif's threshold (1.00%)
+  
+--------------------------------------------------------------------------------
+  n        time(i)         total(B)   useful-heap(B) extra-heap(B)    stacks(B)
+--------------------------------------------------------------------------------
+ 56 242,772,966,830        1,352,096        1,349,434         2,662            0
+ 57 245,601,100,557        1,351,832        1,349,178         2,654            0
+ 58 248,429,233,864        1,351,832        1,349,178         2,654            0
+ 59 251,257,367,211        1,351,856        1,349,194         2,662            0
+ 60 254,085,500,779        1,351,832        1,349,178         2,654            0
+ 61 256,913,634,217        1,351,832        1,349,178         2,654            0
