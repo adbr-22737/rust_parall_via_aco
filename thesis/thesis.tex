@@ -2350,6 +2350,91 @@ One has to keep in mind, that $m \gg n$.
 Therefore, the \textit{cellular} model has huge memory requirements, and using it might only be advisable, if a problem is so large, that splitting it becomes necessary.
 But in this case, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
 
+\section{Memory Scalability}
+\label{sec:eval_mem_scalability}
+
+Apart from metrics like the efficiency to determine the scalability of a system or algorithm, memory needs to be considered as well, as this can often pose a limit to computing very large problems.
+For that reason, memory scalability experiments were conducted with all implemented variants across all four here used \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.\\
+Since profiling the memory is not necessarily straightforward to do, unlike for example timing the execution, tools are needed.
+In this thesis \textit{massif} was utilized. 
+It comes as a heap-profiling tool with \textit{valgrind}.
+Here, the system, on which the program is running, is actually emulated, such that for instance memory allocations can be observed more easily.
+It can be executed with \texttt{valgrind --tool=massif <program> <program\_params>}.
+This will produce an output file, which can be summarized using \texttt{ms\_print <output\_file>}.
+The resulting summary contains, among other information, the peak memory usage.
+This gets extracted and is used for this evaluation.
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{mem_prof/plot-tm_cellular_lin318.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{mem_prof/plot-tm_cgms_lin318.svg}
+	\end{subfigure}
+	\caption{Peak memory usage with rising number of threads for the \textit{cellular model} (left) and the \textit{\gls{gls:cgms} model} (right) on TSPLIB instance lin318. Some discrepancies between different libraries can be observed.}
+	\label{fig:mem_cellular_cgms}
+\end{figure}
+
+The first question was, whether the utilized libraries need differing amounts of memory.
+On larger instances a lot less variation could be observed.
+This may be due to higher execution times and bigger memory requirements, therefore giving \textit{massif} time to really find the peak memory usage, and not to let it slip past the measured snapshots.
+For this reason, figure \ref{fig:mem_cellular_cgms} shows results for the biggest instance, lin318.
+Here, for \gls{gls:pir} and the \textit{island} model no significant difference could be observed.
+Different to that, \textit{ssp-unchecked} used up about 6 MB more than the other implementations of the \textit{cellular} model.
+And the memory requirements for \textit{ssp} on \gls{gls:cgms} rise significantly more than the other variants.
+This rise is also not expected, as \gls{gls:cgms} is only using one pheromone matrix no matter the thread count.
+In general, it is not clear, what is causing these deviations, because no different amount of cloning et cetera is performed in these implementations.
+Furthermore, not all variants implemented with \textit{rust-ssp} show deviations, and therefore, it is probably not the parallelization library itself, that is causing this.
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.8\textwidth]{mem_prof/summary-plot-tm_lin318.svg}
+	\caption{Average peak memory usage of all \gls{gls:aco} parallelization variants compared to each other and the theoretical memory usage, with rising number of threads on TSPLIB instance lin318. The variants \textit{cellular:ssp-unchecked} and \textit{cgms:ssp} are excluded from calculating the average.}
+	\label{fig:mem_summary}
+\end{figure}
+
+With these observations in mind, a summary plot was created, to compare more easily the different \gls{gls:aco} parallelization techniques.
+It is shown in figure \ref{fig:mem_summary}.
+For it, the average peak memory usage across all implementations of a parallelization variant was computed. 
+The aforementioned deviated variants pose an exception, as they were excluded from this calculation.\\
+Together with the observed memory usage, the theoretical is shown, too.
+To calculate it, the most evident, memory-consuming parts of the program were consulted.
+Since they are matrices, whose size grows quadratically with bigger problems, the \textit{distance matrix defining the problem} itself and the \textit{pheromone matrix} are the most predominant causes for memory consumption.
+Thirdly, the usage of the created candidate lists is estimated.
+
+\begin{equation}\label{eq:mem_theoretical}
+	D = \frac{(n-1) n}{2} \times B_{usize}, 
+	P = \frac{(n-1) n}{2} \times B_{f64} \times N_P, 
+	C = n \times L \times B_{usize} \times N_C
+\end{equation}
+
+The total theoretically estimated memory requirement $T$ is then the sum of these three parts: $T = D + P + C$.
+Here, $D$ is the memory usage of the distance matrix, $P$ from all pheromone matrices, and $C$ from the candidate lists.
+Regarding the equations in \ref{eq:mem_theoretical}, $n$ describes the problems dimensions.
+For example, lin318 has $n=318$ as there are 318 nodes in the graph.
+$B_{type}$ describes how many bytes the data type needs.
+The pheromone matrices are of type \texttt{f64}, and the distance matrix is of type \texttt{usize}, that both need 8 bytes (at least on the systems that were utilized here).
+$N_x$ describes how many instances of x are present.
+For example, the cellular model is always using 60 pheromone matrices no matter the thread count.
+On the other hand, \gls{gls:pir} and the \textit{island} model have as much pheromone matrices (and candidate lists) as threads, whereas \gls{gls:cgms} is only utilizing one pheromone matrix.\\
+Another, not insignificant part is the tour construction.
+But since a tour is exactly $n$ nodes long, it scales linearly.
+And because it is harder to estimate, how much memory is actually required here, it is excluded from the theoretical, which therefore should give lower bounds on the memory requirements.
+This is also, what can be observed in figure \ref{fig:mem_summary}.
+Moreover, it was correctly assumed, that the \gls{gls:cgms} and \textit{cellular} model stay constant with their requirements, because the same amount of pheromone matrices is used no matter the thread count.
+While the linear rise in memory consumption was correctly suspected for \gls{gls:pir} and \textit{island}, the theoretical slope is way too gentle.
+Therefore, it can be assumed, that the tour construction, and maybe other parts, play a bigger role than previously thought and scale linearly with the thread count as well.
+
+In conclusion, if a problem fits inside memory for \textit{cellular} or \textit{cgms}, it will always fit no matter how much threads are being utilized.
+This is contrary to \gls{gls:pir} and \textit{island}, whose memory consumption scales linearly.
+Therefore, the memory will eventually give an upper limit on parallelizing these variants.
+But, it has to be noted, that those two can also be easily distributed on many computational nodes, overcoming those restrictions.
+Furthermore, the memory requirements of the \textit{cellular} model are directly determined by how many ants are used in the colony.
+This also improves the solution quality, but all others benefit from utilizing more ants without an increase in memory consumption.\\
+So, when memory is the limiting factor, \gls{gls:cgms} is best suited out of these tested \gls{gls:aco} parallelization variants.
+
+\newpage
 
 \section{Usability of the Libraries}
 \label{sec:eval_usability}
@@ -2403,24 +2488,6 @@ For that reason, about 2 hours were taken until everything worked out.
 But in total, the implementation is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
-A summary can be seen in table \ref{tab:usability_pir}.\\
-Counting the \gls{gls:loc} seems trivial. 
-But normally, getting useful data out of this metric is hard, because it can vary a lot depending on how you write the code.
-In this case, this is not a huge problem, since all the code is written by myself.
-Furthermore, I kept an eye on the code structure, such that it should be quite similar across all implementations.
-One example of this is, whether I wrote nested code in one line or spread it out to multiple lines.
-For the means of visibility, the latter was chosen.
-Additionally, since all implementations across one parallelization variant, like \gls{gls:pir} for instance, are performing the same algorithm, the structure is always equal.
-Therefore, \gls{gls:loc} is measuring, as directly as it is possible, the overhead, that is introduced by every parallelization library.\\
-One last consideration, is how to deal with empty lines, comments, and closing brackets, which often stand in an extra line, but have no further purpose other than bringing structure to the code.
-Here, I decided to remove brackets - normal and curly ones - and semicolons.
-In the proceeding step, empty lines as well as comments are not counted.\\
-The other presented metric is time spent during implementation.
-This is highly subjective and it is often the case, that code can be reused in other implementations, reducing the implementation effort.
-To counteract this, some values are put inside brackets, indicating, that caution should be paid.
-The reason for this metric to be listed here, lies in the fact, that I myself was a newbie to parallelization with Rust.
-Therefore, the time spent gives a hint to the initial learning curve for each library and how much problems were encountered, which are valuable insights.
-
 \begin{table}[h]
 	\centering
 	\begin{tabular}{|c||c|c|m{18em}|}
@@ -2441,6 +2508,46 @@ Therefore, the time spent gives a hint to the initial learning curve for each li
 	\end{tabular}
 	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:pir}. Values in brackets need to be treated with caution, as they were the first implementations, were code could not be reused and where the documentation was often reread.}
 	\label{tab:usability_pir}
+\end{table}
+
+A summary can be seen in table \ref{tab:usability_pir}.\\
+Counting the \gls{gls:loc} seems trivial. 
+But normally, getting useful data out of this metric is hard, because it can vary a lot depending on how you write the code.
+In this case, this is not a huge problem, since all the code is written by myself.
+Furthermore, I kept an eye on the code structure, such that it should be quite similar across all implementations.
+One example of this is, whether I wrote nested code in one line or spread it out to multiple lines.
+For the means of visibility, the latter was chosen.
+Additionally, since all implementations across one parallelization variant, like \gls{gls:pir} for instance, are performing the same algorithm, the structure is always equal.
+Therefore, \gls{gls:loc} is measuring, as directly as it is possible, the overhead, that is introduced by every parallelization library.\\
+One last consideration, is how to deal with empty lines, comments, and closing brackets, which often stand in an extra line, but have no further purpose other than bringing structure to the code.
+Here, I decided to remove brackets - normal and curly ones - and semicolons.
+In the proceeding step, empty lines as well as comments are not counted.\\
+The other presented metric is time spent during implementation.
+This is highly subjective and it is often the case, that code can be reused in other implementations, reducing the implementation effort.
+To counteract this, some values are put inside brackets, indicating, that caution should be paid.
+The reason for this metric to be listed here, lies in the fact, that I myself was a newbie to parallelization with Rust.
+Therefore, the time spent gives a hint to the initial learning curve for each library and how much problems were encountered, which are valuable insights.
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|c||c|c|m{21em}|}
+		\hline
+		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
+		\hline
+		\hline
+		% island
+		std & (73) & 3 h & - spawned first and last thread separately \\
+		\hline
+		rayon & 55 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
+		\hline
+		rust-ssp & \textbf{53} & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault \\
+		\hline
+		tokio-std & 63 & (15 min) & - used already in-place code \\
+		tokio & 66 & 3 h & - re-implemented early stopping with channels from \texttt{tokio::sync}, this took most time to get working, some unclear error messages \\
+		\hline
+	\end{tabular}
+	\caption{Overview of implementation effort across all utilized libraries for the \textit{island} model. For \textit{std}, the \gls{gls:loc} needs to be treated with caution, as a different structure was utilized. The times in brackets, indicate that almost all code was reused, diminishing the implementation effort.}
+	\label{tab:usability_island}
 \end{table}
 
 For the \textit{island} model, implementation was again started with the \textbf{standard library}.
@@ -2474,27 +2581,27 @@ Since \textbf{Tokio} offers multiple channels, which make a gather-broadcast sch
 Because of this re-implementation, once again, the time in table \ref{tab:usability_island} is quite high for the \textit{tokio} variant.
 The other reason is that the error messages were not really clear, for example when a \texttt{rand::rng::ThreadRng} was held across an await.
 
-
 \begin{table}[h]
 	\centering
-	\begin{tabular}{|c||c|c|m{21em}|}
+	\begin{tabular}{|m{8em}||c|c|m{18em}|}
 		\hline
 		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
 		\hline
 		\hline
-		% island
-		std & (73) & 3 h & - spawned first and last thread separately \\
+		% cellular
+		rayon & \textbf{22} & \textbf{1.5 h} & - took code from sequential cellular, just put \texttt{.par\_iter()} instead of for-loops, really easy and nice \\
 		\hline
-		rayon & 55 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
+		std & 47 & 4 h & - thinking about splitting the grid took time, some deadlocks because barriers not used at first \\
 		\hline
-		rust-ssp & \textbf{53} & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault \\
+		tokio & 50 & (30 min) & - took code from \textit{std}, exchanged stuff used from \texttt{std::sync} with \texttt{tokio::sync} \\
 		\hline
-		tokio-std & 63 & (15 min) & - used already in-place code \\
-		tokio & 66 & 3 h & - re-implemented early stopping with channels from \texttt{tokio::sync}, this took most time to get working, some unclear error messages \\
+		ssp-checked/-unchecked-simple & 49 & 3 h & - new idea: post to pipeline every iteration instead of just using it to spawn the threads, error messages but knew what they approximately meant \\
+		ssp-split & (88) & (1 h) & - took code from \textit{std}, still some errors and a lot of rewriting because no references can be used \\
+		ssp-unchecked & 48 & (1 h) & - re-used code from other \textit{ssp} variants \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for the \textit{island} model. For \textit{std}, the \gls{gls:loc} needs to be treated with caution, as a different structure was utilized. The times in brackets, indicate that almost all code was reused, diminishing the implementation effort.}
-	\label{tab:usability_island}
+	\caption{Overview of implementation effort across all utilized libraries for the \textit{cellular} model. The \gls{gls:loc} from \textit{ssp-split} is considerably higher because the exchange step of the cellular model is written in the function itself rather then using another function like in the other variants. The times in brackets are much lower, because code could be re-used a lot.}
+	\label{tab:usability_cellular}
 \end{table}
 
 Before implementing any parallelization for the \textit{cellular} model, the sequential one had to be done first.
@@ -2520,42 +2627,6 @@ At last, the code for \textit{ssp-unchecked} was written, which took about 1 hou
 
 \begin{table}[h]
 	\centering
-	\begin{tabular}{|m{8em}||c|c|m{18em}|}
-		\hline
-		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
-		\hline
-		\hline
-		% cellular
-		rayon & \textbf{22} & \textbf{1.5 h} & - took code from sequential cellular, just put \texttt{.par\_iter()} instead of for-loops, really easy and nice \\
-		\hline
-		std & 47 & 4 h & - thinking about splitting the grid took time, some deadlocks because barriers not used at first \\
-		\hline
-		tokio & 50 & (30 min) & - took code from \textit{std}, exchanged stuff used from \texttt{std::sync} with \texttt{tokio::sync} \\
-		\hline
-		ssp-checked/-unchecked-simple & 49 & 3 h & - new idea: post to pipeline every iteration instead of just using it to spawn the threads, error messages but knew what they approximately meant \\
-		ssp-split & (88) & (1 h) & - took code from \textit{std}, still some errors and a lot of rewriting because no references can be used \\
-		ssp-unchecked & 48 & (1 h) & - re-used code from other \textit{ssp} variants \\
-		\hline
-	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for the \textit{cellular} model. The \gls{gls:loc} from \textit{ssp-split} is considerably higher because the exchange step of the cellular model is written in the function itself rather then using another function like in the other variants. The times in brackets are much lower, because code could be re-used a lot.}
-	\label{tab:usability_cellular}
-\end{table}
-
-As for the \gls{gls:aco} parallelization techniques before, implementing the \gls{gls:cgms} was first done using Rusts \textbf{standard library}.
-With the experience gained throughout the implementation process, it was straightforward and took only about 1.5 hours despite being the first implementation.\\
-Then \textbf{Rayon} was utilized, which took only 15 minutes, because the code from \textit{std} only needed to be adapted for the use of parallel iterators.
-This lead to the variant \textit{rayon-simple}.
-Since the parallel iterator was used to essentially spawn $n$ threads, it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
-About 30 to 45 minutes were spent on this, for re-writing code and because the number of iterations were not counted correctly, caused by concurrency.
-\textit{rayon-flattened} is the result of this.\\
-This flattened scheme was also utilized to tackle the last implementation with \textbf{rust-ssp}.
-The flattened scheme was perfect for using it in a pipeline.
-But since references cannot be used, a lot of extra code needed to be written to use atomic reference counters instead.
-Especially the need to clone them, is tedious and hurts the conciseness of the code.
-\textbf{Rust-ssp} made a quite simple and straightforward implementation comparably time consuming.
-
-\begin{table}[h]
-	\centering
 	\begin{tabular}{|c||c|c|m{20em}|}
 		\hline
 		\textbf{Library} & \textbf{\gls{gls:loc}} & \textbf{time spent} & \textbf{notes} \\
@@ -2573,6 +2644,19 @@ Especially the need to clone them, is tedious and hurts the conciseness of the c
 	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:cgms}. The \gls{gls:loc} of the implementation with \textit{rust-ssp} is much higher because a lot of function arguments are written in one line per argument, different to the others. The time spent on \textit{std} is in brackets, because it was the first implementation and all others built on it.}
 	\label{tab:usability_cgms}
 \end{table}
+
+As for the \gls{gls:aco} parallelization techniques before, implementing the \gls{gls:cgms} was first done using Rusts \textbf{standard library}.
+With the experience gained throughout the implementation process, it was straightforward and took only about 1.5 hours despite being the first implementation.\\
+Then \textbf{Rayon} was utilized, which took only 15 minutes, because the code from \textit{std} only needed to be adapted for the use of parallel iterators.
+This lead to the variant \textit{rayon-simple}.
+Since the parallel iterator was used to essentially spawn $n$ threads, it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
+About 30 to 45 minutes were spent on this, for re-writing code and because the number of iterations were not counted correctly, caused by concurrency.
+\textit{rayon-flattened} is the result of this.\\
+This flattened scheme was also utilized to tackle the last implementation with \textbf{rust-ssp}.
+The flattened scheme was perfect for using it in a pipeline.
+But since references cannot be used, a lot of extra code needed to be written to use atomic reference counters instead.
+Especially the need to clone them, is tedious and hurts the conciseness of the code.
+\textbf{Rust-ssp} made a quite simple and straightforward implementation comparably time consuming.
 
 Looking back to the presented results in this section, especially in the tables \ref{tab:usability_pir} to \ref{tab:usability_cgms}, it is obvious, that \textit{Rayon} out-competed the other libraries.
 Apart from lower \gls{gls:loc} and mostly shorter implementation times, it is also easy to introduce parallelism with it.
