@@ -122,41 +122,41 @@
 	\fi%
 }
 
-\usepackage[acronyms]{glossaries}
+\usepackage[acronyms,nonumberlist]{glossaries}
 
 % ========== Abbreviations ===========
 
 \makenoidxglossaries
 
-\newacronym{gls:sota}{$SOTA$}{\emph{state-of-the-art}}
+\newacronym{gls:sota}{SOTA}{\emph{State-Of-The-Art}}
 
-\newacronym{gls:aco}{$ACO$}{\emph{Ant Colony Optimization}}
-\newacronym{gls:mmas}{$MMAS$}{\emph{Max-Min Ant System}}
-\newacronym{gls:pts}{$PTS$}{\emph{pheromone trail smoothing}}
-\newacronym{gls:acs}{$ACS$}{\emph{Ant Colony System}}
-\newacronym{gls:as}{$AS$}{\emph{Ant System}}
-\newacronym{gls:eas}{$eAS$}{\emph{elitist Ant System}}
-\newacronym{gls:rbas}{$rbAS$}{\emph{rank-based Ant System}}
-\newacronym{gls:hcf}{$HCF$}{\emph{Hyper-Cube Framework}}
+\newacronym{gls:aco}{ACO}{\emph{Ant Colony Optimization}}
+\newacronym{gls:mmas}{MMAS}{\emph{Max-Min Ant System}}
+\newacronym{gls:pts}{PTS}{\emph{Pheromone Trail Smoothing}}
+\newacronym{gls:acs}{ACS}{\emph{Ant Colony System}}
+\newacronym{gls:as}{AS}{\emph{Ant System}}
+\newacronym{gls:eas}{eAS}{\emph{elitist Ant System}}
+\newacronym{gls:rbas}{rbAS}{\emph{rank-based Ant System}}
+\newacronym{gls:hcf}{HCF}{\emph{Hyper-Cube Framework}}
 
-\newacronym{gls:pir}{$PIR$}{\emph{Parallel Independent Runs}}
-\newacronym{gls:cgms}{$cgMS$}{\emph{coarse-grain Master-Slave}}
+\newacronym{gls:pir}{PIR}{\emph{Parallel Independent Runs}}
+\newacronym{gls:cgms}{CGMS}{\emph{Coarse-Grain Master-Slave}}
 
-\newacronym{gls:papi}{$PAPI$}{\emph{Partially Asynchronous Parallel Implementation}}
+\newacronym{gls:papi}{PAPI}{\emph{Partially Asynchronous Parallel Implementation}}
 
-\newacronym{gls:spp}{$SPP$}{\emph{Structured Parallel Programming}}
-\newacronym{gls:psp}{$PSP$}{\emph{Parallel Stream Processing}}
-\newacronym{gls:ssp}{$SSP$}{\emph{Structured Stream Parallelism}}
-\newacronym{gls:ilp}{$ILP$}{\emph{instruction-level parallelism}}
-\newacronym{gls:tbb}{$TBB$}{\emph{thread building block}}
-\newacronym{gls:ppl}{$PPL$}{\emph{Parallelo Parallel Library}}
-\newacronym{gls:dp}{$DP$}{\emph{Data Parallelism}}
+\newacronym{gls:spp}{SPP}{\emph{Structured Parallel Programming}}
+\newacronym{gls:psp}{PSP}{\emph{Parallel Stream Processing}}
+\newacronym{gls:ssp}{SSP}{\emph{Structured Stream Parallelism}}
+\newacronym{gls:ilp}{ILP}{\emph{instruction-Level Parallelism}}
+\newacronym{gls:tbb}{TBB}{\emph{Thread Building Block}}
+\newacronym{gls:ppl}{PPL}{\emph{Parallelo Parallel Library}}
+\newacronym{gls:dp}{DP}{\emph{Data Parallelism}}
 
-\newacronym{gls:loc}{$LOC$}{\emph{lines of code}}
+\newacronym{gls:loc}{LOC}{\emph{Lines Of Code}}
 
-\newacronym{gls:tsp}{$TSP$}{\emph{Travelling Salesman Problem}}
+\newacronym{gls:tsp}{TSP}{\emph{Travelling Salesman Problem}}
 
-\newacronym{gls:gcd}{$gcd$}{\emph{greatest common divisor}}
+\newacronym{gls:gcd}{GCD}{\emph{Greatest Common Divisor}}
 
 % ====================================
 
@@ -2404,8 +2404,8 @@ Since they are matrices, whose size grows quadratically with bigger problems, th
 Thirdly, the usage of the created candidate lists is estimated.
 
 \begin{equation}\label{eq:mem_theoretical}
-	D = \frac{(n-1) n}{2} \times B_{usize}, 
-	P = \frac{(n-1) n}{2} \times B_{f64} \times N_P, 
+	D = \frac{(n-1) n}{2} \times B_{usize}, \hspace{1em}
+	P = \frac{(n-1) n}{2} \times B_{f64} \times N_P, \hspace{1em}
 	C = n \times L \times B_{usize} \times N_C
 \end{equation}
 
@@ -2413,6 +2413,8 @@ The total theoretically estimated memory requirement $T$ is then the sum of thes
 Here, $D$ is the memory usage of the distance matrix, $P$ from all pheromone matrices, and $C$ from the candidate lists.
 Regarding the equations in \ref{eq:mem_theoretical}, $n$ describes the problems dimensions.
 For example, lin318 has $n=318$ as there are 318 nodes in the graph.
+The factor $\frac{(n-1) n}{2}$ stems from the fact, that the distances as well as the pheromone values are stored in an \texttt{UpperRowMatrix}.
+Looking back to section \ref{sec:loading_tsp_instances}, only the values in the upper triangle of the matrix are stored, resulting not in $n^2$ but the shown factor.
 $B_{type}$ describes how many bytes the data type needs.
 The pheromone matrices are of type \texttt{f64}, and the distance matrix is of type \texttt{usize}, that both need 8 bytes (at least on the systems that were utilized here).
 $N_x$ describes how many instances of x are present.
@@ -2426,7 +2428,7 @@ Moreover, it was correctly assumed, that the \gls{gls:cgms} and \textit{cellular
 While the linear rise in memory consumption was correctly suspected for \gls{gls:pir} and \textit{island}, the theoretical slope is way too gentle.
 Therefore, it can be assumed, that the tour construction, and maybe other parts, play a bigger role than previously thought and scale linearly with the thread count as well.
 
-In conclusion, if a problem fits inside memory for \textit{cellular} or \textit{cgms}, it will always fit no matter how much threads are being utilized.
+In conclusion, if a problem fits inside memory for \textit{cellular} or \gls{gls:cgms}, it will always fit no matter how much threads are being utilized.
 This is contrary to \gls{gls:pir} and \textit{island}, whose memory consumption scales linearly.
 Therefore, the memory will eventually give an upper limit on parallelizing these variants.
 But, it has to be noted, that those two can also be easily distributed on many computational nodes, overcoming those restrictions.
@@ -2709,14 +2711,56 @@ Moreover, \textit{crossbeam} is more hardware-related, whereas the others offer 
 But since it is also an important parallelization library, I wanted to mention it.
 
 
-\chapter{Conclusion}
-\label{cha:conclusion}
+\chapter{Conclusion \& Outlook}
+\label{cha:conclusion_outlook}
 
-\textbf{a word on crossbeam, why it was not utilized and that not all libraries could be tested (tried to choose libraries with different schemes and the most promising ones)}
+The objective of this thesis was to evaluate the performance and usability of parallelization libraries written in Rust on a shared memory system. 
+To this aim, after an extensive literature review, alongside the sequential \gls{gls:mmas}, four different \gls{gls:sota} algorithms for parallelizing \gls{gls:aco} were implemented using these libraries, but without additional features for improving the solution quality like local search or restarting, as the primary focus lied on evaluating the libraries, and it can be assumed that all algorithms benefit equally well from those additions. 
+The symmetric \gls{gls:tsp} was selected as the problem to be solved for the \gls{gls:aco} algorithm, as it is a classical benchmark.
+This approach enabled not only the evaluation of the libraries, but of the algorithms as well.
+This is of scientific interest because, to the best of my knowledge, no other work has carried out such an extensive comparison with implementations and experiments performed on the same system.
+Rather, publications such as \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and presented the individual results of each cited paper.\\
+In addition to the aforementioned inquiry regarding \gls{gls:aco}, the present Rust parallelization libraries were also examined.
+This research revealed that \textit{Rayon} and \textit{Tokio} are frequently utilized for benchmarking other libraries and have gained considerable popularity.
+The work of \cite{bib:rust_ssp} also appeared to hold potential, as it involved the development of a parallelization library based on the \gls{gls:psp} scheme, named \textit{rust-ssp}, intended for application programmers.
+The supposedly straightforward interface, and its status as a product of scientific research, made the exploration of its capabilities worthwhile.
+A comparative analysis was then conducted among these three libraries and the Rust standard library, which offers basic support for spawning threads and communication among them.
 
-==> std::thread::scope and rayon make the most fun, because no Arc is needed
+Following the presentation of the parallelization schemes of the algorithms, as well as their implementation, several experiments were conducted.
+Initially, the efficiency of the algorithms was examined. 
+It was observed that both \gls{gls:pir} and the island model demonstrated consistent efficiency levels of approximately 90 \% across a range of differently sized \gls{gls:tsp} instances. 
+In contrast, the cellular model exhibited optimal scaling only for large instances.
+The \gls{gls:cgms} model stopped to scale well for more than 6 threads, achieving approximately 60 \% efficiency across all problem sizes.\\
+The experimental results also demonstrated that the libraries exhibited nearly equivalent scaling behavior, with the exception of \textit{Tokio}, which offers asynchronous features designed for I/O-intensive tasks, which is not the case on a shared memory system and with the utilized algorithms.
+In addition, the \textit{standard library} frequently demonstrated slightly superior performance, while the reverse was observed for \textit{rust-ssp}.
 
-==> maybe should have tried crossbeam (tools for concurrent programming e.g. building thread pools, structures for shared memory, ...), but is really similar to standard library...
+Next, the quality of the found solutions as well as the convergence speed was analyzed.
+This yielded mostly the purpose to evaluate the algorithms, not the libraries, since the solution quality only depends on the employed algorithm.
+...
+
+- going through process of implementations and which experiments were performed
+
+- algorithms: efficiency (island or pir), solution quality (island, pir and cgms also decent), convergence speed (cgms), memory consumption (cgms)
+
+- conclusion algorithms: island (scalable, easily distributable, superior solutions), but needs time, cgms in small environments, cellular does not really have any benefits (maybe if using a lot of ants, but then memory needs to be considered)\\
+looking into medium grain master slave maybe nice, because problem is split up (for really large ones)\\
+-> in total: about what was found by previous work, but here with data gathered on one machine for all algorithms, whereas \cite{bib:survey_parallel_aco} mostly made literature review and others have not compared all at ones e.g. \cite{bib:parallel_aco_for_tsp} compared only island and pir
+
+- libraries: \gls{gls:loc} (rayon)\\
+time spent (rayon, std scope also decent)\\
+subjective feeling (rayon or scope)\\
+community rankings (tokio, rayon)\\
+efficiency (std/scope often best, ssp had often problems)\\
+other observed problems (ssp makes it unnecessary hard to spawn threads etc (Arc etc), sometimes errors in execution, tokio not suited for aco tasks on shared memory because more a CPU-bound task, not I/O, for those tasks asynchronous runtime/features are pointless)\\
+further advantages (rayon enforces structure, because need to think in terms of iterators -> makes many things easier and more concise)
+
+- conclusion libraries: rayon, and also standard library, really nice to use (references) and getting implementation fast done, gentle learning curve\\
+tokio for web programming (I/O), steep learning curve, but powerful and richer feature set\\
+ssp has poor support and not at all easy to use (rayon would be more suited for an application programmer), maybe not the best algorithms for pipeline patterns, if you want to use pipeline patterns, maybe consider PPL (seems to also support multiple nodes -> nice for HPC)
+
+- findings are of great interest for programmers, since Rust is becoming more and more popular for its memory safety and often voted most beloved languages, but also quite low level and performant -> good for e.g. HPC\\
+and parallelism is necessary these days and making easy use of it, would be beneficial -> using Rayon for example can speed up computations significantly with minimal effort
+
 
 % \section{Todos}
 
