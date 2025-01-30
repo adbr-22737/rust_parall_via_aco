@@ -158,6 +158,11 @@
 
 \newacronym{gls:gcd}{GCD}{\emph{Greatest Common Divisor}}
 
+\newacronym{gls:hpc}{HPC}{\emph{High Performance Computing}}
+\newacronym{gls:cpu}{CPU}{\emph{Central Processing Unit}}
+\newacronym{gls:io}{I/O}{\emph{Input/Output}}
+\newacronym{gls:api}{API}{\emph{Application Programming Interface}}
+
 % ====================================
 
 \usepackage[inkscapeformat=png]{svg}
@@ -470,7 +475,7 @@ As Rust and its crates had not to offer much or at least not easy support for th
 They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
 Like them, it should be possible to easily define the common patterns \textit{pipeline} and \textit{farm}, that where described in the previous section.
 Since threads should stay in their stages, a work-stealing thread pool was no option for their implementation.\\
-In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of the API.
+In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of the \gls{gls:api}.
 First we have the \texttt{pipeline!} macro for setting up a pipeline.
 In it stages are defined with \texttt{parallel!, sequential!}, or \texttt{sequential\_ordered!}, which are quite self-explanatory.
 \texttt{sequential\_ordered!} is a bit special, as it ensures that the transformed data is outputted in the same order as it was given.
@@ -483,7 +488,7 @@ For stateless transformations, functions or closures can be used while the trait
 With the pipeline being setup, the \texttt{.post(\textit{data})} method can be used to send \textit{data}, while \texttt{.collect()} gathers the results.
 If no values should be returned \texttt{.end\_and\_wait()} can be called instead.
 An example for using \textit{rust-ssp} to process images is shown in listing \ref{lst:ex_ssp}.\\
-The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the API, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.
+The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the \gls{gls:api}, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.
 
 \begin{lstlisting}[caption={An example for \textit{rust-ssp}: applying filters to images and collecting the transformed ones.}, label=lst:ex_ssp]
 // blur, resize, and brighten_image need to be 
@@ -516,14 +521,14 @@ But since the code is available at \url{https://github.com/GMAP/rust-ssp}, using
 \subsubsection{Tokio}
 \label{subsubsec:tokio}
 
-Contrary to the previously presented crates, that focused on one specific parallelization scheme, \textit{Tokio} (\cite{bib:tokio}) tries to have a similar API as the standard library, and therefore does not really instantiate \gls{gls:spp}.
+Contrary to the previously presented crates, that focused on one specific parallelization scheme, \textit{Tokio} (\cite{bib:tokio}) tries to have a similar \gls{gls:api} as the standard library, and therefore does not really instantiate \gls{gls:spp}.
 The main aspect of \textit{Tokio} is its asynchronous runtime, which makes Rusts \texttt{async/await} syntax usable, since no asynchronous runtime is given by the standard library.
 Furthermore, it is one of the most widely used parallelization libraries.
 Based on \url{https://crates.io/crates}, \textit{Tokio} is the 79th most downloaded crate of all available crates, and according to a community ranking (\url{https://lib.rs/std}) it is the 7th most important crate.
 Many research papers use \textit{Tokio} as a reference for benchmarks.
 Additionally, it has a big community backing the project.
 For that reason, \textit{Tokio} is always up-to-date and does not date back to over a year ago, like \textit{rust-ssp} for example.
-Additionally, thanks to an established API and well documented code, using \textit{Tokio} is preferable over other crates.\\
+Additionally, thanks to an established \gls{gls:api} and well documented code, using \textit{Tokio} is preferable over other crates.\\
 One example for another library, that I was thinking about to use, is \gls{gls:ppl}, which supports many features of \gls{gls:spp}.
 It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' (\cite{bib:ppl}).
 The interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
@@ -533,20 +538,20 @@ This means that looking into this library, would not bring a lot of new insights
 So, despite it being a promising library, for the aforementioned reasons regarding documentation, support, proven functionality, and offering different features than previously presented libraries, like an asynchronous runtime, utilizing \textit{Tokio} is the choice of this thesis.
 
 Since \textit{Tokio} provides so many features, getting used to it takes time, and not everything can be covered here.
-As mentioned, this crate primarily offers asynchronous functionalities, which are ideal for I/O-bound tasks.
-Such tasks spend the most time waiting for data, letting the CPU in a pending state.
+As mentioned, this crate primarily offers asynchronous functionalities, which are ideal for \gls{gls:io}-bound tasks.
+Such tasks spend the most time waiting for data, letting the \gls{gls:cpu} in a pending state.
 That is ideal for instance for web servers, that communicate over latent networks and need to handle a lot of requests.
 Having separate normal threads for each connection would not be possible.
 \textit{Tokio} comes in handy here, as it offers lightweight, asynchronous worker threads, that only need 64 bytes of memory, making it possible to spawn thousands or even millions of them using \texttt{tokio::spawn}.\\
 Asynchronous programming offers \textit{concurrency}, which means to alternate between multiple tasks, but only one is actually run at a time. 
-For that reason, \textit{Tokio} does not seem to be suited for CPU-bound tasks, in which the CPU is the limiting factor for performance, and not the I/O operations.
+For that reason, \textit{Tokio} does not seem to be suited for \gls{gls:cpu}-bound tasks, in which the \gls{gls:cpu} is the limiting factor for performance, and not the \gls{gls:io} operations.
 Such tasks should be executed using \texttt{tokio::spawn\_blocking}, that spawns classical, synchronous threads, making it quite similar to spawning threads using the standard library.
 But, \textit{Tokio} is often a reference in all kinds of benchmarks.
 For example \cite{bib:rust_ssp} used it to load pictures from memory and to apply six filters to them in a pipeline pattern, which are exactly the kind of things \textit{Tokio} is not made for, as it states itself (\cite{bib:tokio}).
 Nevertheless, the results show, that it can keep up with especially designed libraries for pipeline patterns like \textit{rust-ssp}.\\
 Working with \texttt{async} and \texttt{await} requires to use \texttt{Futures} a lot.
 It resembles a task, that is lazy, meaning it will only be executed when \texttt{await} is called on it.
-The benefit is, that if the task has not finished, the asynchronous runtime will switch out for another task to run, filling the gaps, in which the CPU would normally be pending because of I/O operations.
+The benefit is, that if the task has not finished, the asynchronous runtime will switch out for another task to run, filling the gaps, in which the \gls{gls:cpu} would normally be pending because of \gls{gls:io} operations.
 Hereby, \textit{Tokio} tries to offer functionalities similar to the standard library, which makes switching out code easy.
 Additionally, the runtime can be specified to use for example only a light-weight single thread or a work stealing thread pool.
 Executing asynchronous tasks on the runtime is done using \texttt{runtime.block\_on(\textit{async code})}.
@@ -1344,7 +1349,7 @@ When looking at the libraries for implementation, it is clear, that with \gls{gl
 The same sequential \gls{gls:mmas} algorithm needs to be executed multiple times.
 Regarding those considerations, all libraries should perform equally well.
 When utilizing \textit{Tokio} for example, it will not matter, that it uses an asynchronous runtime because no asynchronous features need to be used.
-Therefore, no chance is given to reassign asynchronous threads to the cores, which in turn will lead to no harmed performance, despite \textit{Tokio} being designed for I/O-bound tasks, which is obviously not the case here, as there is not even a bit of communication.
+Therefore, no chance is given to reassign asynchronous threads to the cores, which in turn will lead to no harmed performance, despite \textit{Tokio} being designed for \gls{gls:io}-bound tasks, which is obviously not the case here, as there is not even a bit of communication.
 The pipeline framework of \textit{rust-ssp} is also a bit overkill for just spawning threads, but should still be quite easy to do, as a \texttt{parallel!} stage can be utilized.
 The \textit{standard library} has explicit methods for spawning threads, and for \textit{Rayon} spawning needs to be done in a loop to utilize its parallel iterators, which is also quite intuitive.
 
@@ -1404,7 +1409,7 @@ Because of the shared memory, there is no extra thread to which we could send da
 This will introduce the problem of sharing a state, for that the libraries may be suited differently well.
 Since \textit{Rayon} and \textit{rust-ssp} do not offer special functionalities for sharing memory, features of the standard library will probably be used again, and their frameworks will help to essentially spawn the threads.
 \textit{Tokio} does offer analogous structures to the standard library for sharing state.
-It was later noticed, that all \gls{gls:aco} algorithms are very CPU-bound tasks on a machine with shared memory, and for that reason unsuited for \textit{Tokio}. 
+It was later noticed, that all \gls{gls:aco} algorithms are very \gls{gls:cpu}-bound tasks on a machine with shared memory, and for that reason unsuited for \textit{Tokio}. 
 And since its structures are asynchronous and therefore give the runtime a chance to reassign the worker threads, an implementation was not performed for this library.
 
 \newpage
@@ -1538,8 +1543,8 @@ fn pir_ssp_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), St
 \end{lstlisting}
 
 For \textit{Tokio} to work, the first step is to setup the asynchronous runtime.
-As already mentioned in section \ref{subsubsec:tokio}, \textit{Tokio} is designed for I/O-bound tasks.
-For CPU intensive tasks, like executing the \gls{gls:mmas} algorithm, you should spawn blocking threads, which are essentially normal threads.
+As already mentioned in section \ref{subsubsec:tokio}, \textit{Tokio} is designed for \gls{gls:io}-bound tasks.
+For \gls{gls:cpu} intensive tasks, like executing the \gls{gls:mmas} algorithm, you should spawn blocking threads, which are essentially normal threads.
 For the runtime, asynchronous ones, or so called \textit{worker threads}, need to be specified as well and the minimum is 1.
 Therefore, $n+2$ threads are actually running, when specifying to run with $n$: the master thread, the one required asynchronous worker thread, and the $n$ blocking threads, that actually do the work in this case.
 Using the runtime, in an asynchronous block threads can be spawned and joined using \texttt{await} on them.
@@ -1980,7 +1985,7 @@ There is still a vector containing $n$ separate colony-best solutions, which get
 Therefore, the algorithmic behavior is the same as before, but I thought it would be interesting to see, if less nesting is beneficial for Rayons performance.
 Additionally, this algorithmic pattern is suited for being used in a pipeline pattern.
 The last variant, \textit{ssp}, implements this using \textbf{rust-ssp}.
-An implementation with \textbf{Tokio} was not performed, because it turned out, that an asynchronous runtime is not suited for \gls{gls:aco}, which is computationally intensive, and therefore CPU-bound instead of I/O-bound.
+An implementation with \textbf{Tokio} was not performed, because it turned out, that an asynchronous runtime is not suited for \gls{gls:aco}, which is computationally intensive, and therefore \gls{gls:cpu}-bound instead of \gls{gls:io}-bound.
 
 
 \chapter{Evaluation}
@@ -2057,13 +2062,13 @@ Therefore, not much difference regarding the employed metrics should be observed
 This is exactly what can be observed in figure \ref{fig:speedup_efficiency_island}. 
 The efficiency stays at around 90 \% just like with \gls{gls:pir}.
 The only exception is \textit{tokio}, which uses asynchronous worker threads and Tokios asynchronous channels.\\
-The reason for this implementation being so much worse, comes from the fact, that the \textit{island model} is still CPU-bound, since, as already stated, there is not much communication happening.
-Therefore, an asynchronous runtime is disadvantageous as it is made for I/O-bound tasks. 
+The reason for this implementation being so much worse, comes from the fact, that the \textit{island model} is still \gls{gls:cpu}-bound, since, as already stated, there is not much communication happening.
+Therefore, an asynchronous runtime is disadvantageous as it is made for \gls{gls:io}-bound tasks. 
 The reason for that lies in how tasks are distributed in Tokios runtime.
 Everytime \texttt{.await} is called, tasks can be reassigned to threads.
 This is nice for moving pending tasks, that for instance wait for data to arrive over a network, out of the way, but bad for the island model as this only has $n$ colonies that should stay distributed across $n$ threads.
 The runtime does not know that and may move two tasks on one thread and leave another one pending.
-This can be seen in the fact, that when using $n$ threads, only about $n/2$ CPUs are utilized.
+This can be seen in the fact, that when using $n$ threads, only about $n/2$ \glspl{gls:cpu} are utilized.
 This does not happen for other reasons like for example cache misses, because the profiling shows no significant differences for \textit{tokio} compared to the other variants.\\
 The reason that this is not happening with the implementation \textit{tokio-std} is, that each worker thread executes synchronous functions, leaving no option for the runtime to reassign two tasks to one thread.
 
@@ -2117,7 +2122,7 @@ Contrary, \textit{ssp-unchecked} is scaling quite good for high number of thread
 In this variant the solution exchange is done in the pipeline, too.
 But for eil51 and more than 12 threads, deadlocks were often encountered.
 Disappointing results could also be observed for \textit{Tokio}.
-My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no I/O-bound task.
+My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no \gls{gls:io}-bound task.
 Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate a library offering asynchronous features.
 Rather, implementing a server and measuring latencies would be more suited.
 Because of this, \textit{Tokio} will not be implemented for the master-slave model.
@@ -2487,7 +2492,7 @@ Additionally, references can be used inside the iterator, making it possible to 
 This is more or less, what could be done here, resulting in an implementation with concise code, that took only 15 minutes, with no encountered error messages.\\
 For \textbf{Tokio} I needed to read through a lot of documentation, also during the implementation.
 For that reason, about 2 hours were taken until everything worked out.
-But in total, the implementation is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its API.
+But in total, the implementation is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its \gls{gls:api}.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
 \begin{table}[h]
@@ -2670,9 +2675,9 @@ Therefore, just like with \texttt{std::thread::scope} for example, the use of pl
 And since there is no need for adding, for instance, atomic reference counters, introducing parallelism is further sped up.\\
 That is also the reason why the \textit{standard library} is surprisingly nice to use, especially when utilizing the aforementioned scope to spawn threads.
 Moreover, it offers all basic tools for synchronizing and communicating between threads, and therefore, no other libraries need to be consulted.\\
-Since \textit{Tokio} follows an analog API as the standard library, it also offers a lot, if not even more, features.
+Since \textit{Tokio} follows an analog \gls{gls:api} as the standard library, it also offers a lot, if not even more, features.
 One example is that there are broadcast channels, which are not featured by the standard library.
-But, Tokio is a library made for I/O-intensive tasks.
+But, Tokio is a library made for \gls{gls:io}-intensive tasks.
 Therefore, performing a task on a shared-memory machine was not ideal to test Tokios capabilities.
 As was already stated before, implementing a web server is a more suited task for Tokio.
 The only tiny downside of this library is the absence of a scope, which enforces the use of smart pointers.\\
@@ -2716,10 +2721,11 @@ But since it is also an important parallelization library, I wanted to mention i
 
 The objective of this thesis was to evaluate the performance and usability of parallelization libraries written in Rust on a shared memory system. 
 To this aim, after an extensive literature review, alongside the sequential \gls{gls:mmas}, four different \gls{gls:sota} algorithms for parallelizing \gls{gls:aco} were implemented using these libraries, but without additional features for improving the solution quality like local search or restarting, as the primary focus lied on evaluating the libraries, and it can be assumed that all algorithms benefit equally well from those additions. 
-The symmetric \gls{gls:tsp} was selected as the problem to be solved for the \gls{gls:aco} algorithm, as it is a classical benchmark.
+The symmetric \gls{gls:tsp} was selected as the problem to be solved by the \gls{gls:aco} algorithms, as it is a classical benchmark.
 This approach enabled not only the evaluation of the libraries, but of the algorithms as well.
 This is of scientific interest because, to the best of my knowledge, no other work has carried out such an extensive comparison with implementations and experiments performed on the same system.
-Rather, publications such as \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and presented the individual results of each cited paper.\\
+Rather, publications such as \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and presented the individual results of each cited paper.
+Or works like \cite{bib:parallel_aco_for_tsp} compared only some models, like \gls{gls:pir} and \textit{island} in this case.\\
 In addition to the aforementioned inquiry regarding \gls{gls:aco}, the present Rust parallelization libraries were also examined.
 This research revealed that \textit{Rayon} and \textit{Tokio} are frequently utilized for benchmarking other libraries and have gained considerable popularity.
 The work of \cite{bib:rust_ssp} also appeared to hold potential, as it involved the development of a parallelization library based on the \gls{gls:psp} scheme, named \textit{rust-ssp}, intended for application programmers.
@@ -2728,39 +2734,68 @@ A comparative analysis was then conducted among these three libraries and the Ru
 
 Following the presentation of the parallelization schemes of the algorithms, as well as their implementation, several experiments were conducted.
 Initially, the efficiency of the algorithms was examined. 
-It was observed that both \gls{gls:pir} and the island model demonstrated consistent efficiency levels of approximately 90 \% across a range of differently sized \gls{gls:tsp} instances. 
+It was observed that both \gls{gls:pir} and the \textit{island} model demonstrated consistent efficiency levels of approximately 90 \% across a range of differently sized \gls{gls:tsp} instances. 
 In contrast, the cellular model exhibited optimal scaling only for large instances.
 The \gls{gls:cgms} model stopped to scale well for more than 6 threads, achieving approximately 60 \% efficiency across all problem sizes.\\
-The experimental results also demonstrated that the libraries exhibited nearly equivalent scaling behavior, with the exception of \textit{Tokio}, which offers asynchronous features designed for I/O-intensive tasks, which is not the case on a shared memory system and with the utilized algorithms.
+The experimental results also demonstrated that the libraries exhibited nearly equivalent scaling behavior, with the exception of \textit{Tokio} with its asynchronous features designed for \gls{gls:io}-intensive tasks, which were not of use on a shared memory system and regarding the utilized algorithms.
 In addition, the \textit{standard library} frequently demonstrated slightly superior performance, while the reverse was observed for \textit{rust-ssp}.
 
-Next, the quality of the found solutions as well as the convergence speed was analyzed.
-This yielded mostly the purpose to evaluate the algorithms, not the libraries, since the solution quality only depends on the employed algorithm.
-...
+Subsequently, the quality of the solutions found as well as the convergence rate were analyzed. 
+This yielded mostly the purpose to evaluate the algorithms, not the libraries, since the solution quality only depends on the employed algorithm. 
+The results indicated that the \textit{island} model consistently produced the best solutions.
+The \gls{gls:cgms} algorithm showed an interesting behavior, as it was the second best performing algorithm on the largest tested TSPLIB instance, lin318, but the worst on the smallest, eil51.\\
+The hypothesis that the use of a shared pheromone matrix would accelerate the convergence of this model with an increasing number of threads was tested, by performing early stopping after 50 iterations, if no improvements regarding the best found solution could be achieved.
+The results confirmed this suspection, demonstrating that the \gls{gls:cgms} model does indeed exhibit accelerated convergence when more threads are being utilized, while even finding better solutions on average.
+Conversely, the \textit{island} model showed an inverse trend, as an ever increasing amount of iterations is performed with a rising number of threads, before convergence is attained.
+\gls{gls:pir} and the \textit{cellular} model, as expected, converged after a constant number of iterations no matter the thread count.\\
+The results of these experiments indicate that the \textit{island} model is the preferred algorithm, if finding the best solutions is of interest.
+In time restricted environments, \gls{gls:cgms} or \gls{gls:pir} are the algorithms to choose.
 
-- going through process of implementations and which experiments were performed
+Apart from scalability, solution quality, and convergence speed, memory needs to be of consideration, too.
+All employed libraries resulted in roughly the same memory requirements.
+But, if slight differences were noticeable, \textit{rust-ssp} often utilized more memory, while the \textit{standard library} was most economical.\\
+The more obvious deviations came from the employed algorithms.
+The peak memory consumption of \gls{gls:pir} and the \textit{island} model scales linearly with the use of more threads, while the scaling factor is significantly higher than theoretically expected.
+Conversely, the consumption of the other models remains constant.
+But, the \textit{cellular} model starts with massive requirements, because every ant in the colony has its own pheromone matrix, leaving \gls{gls:cgms}, with only one shared matrix, as the most economic \gls{gls:aco} parallelization variant.
 
-- algorithms: efficiency (island or pir), solution quality (island, pir and cgms also decent), convergence speed (cgms), memory consumption (cgms)
+In conclusion, if time and space are no problem, and if the solution quality is of main interest, the \textit{island} model is the preferred algorithm, which is in line with previous works.
+It furthermore scales well, is easily distributable across many nodes, and offers several possibilities for communication topologies.
+If the objective is reversed, \gls{gls:cgms} is probably the best choice, since it converges the fastest while utilizing the least amount of memory.\\
+Apart from the presented four, there are way more algorithms to choose from. 
+If, for example, a problem is so big, that it does not fit in memory, \textit{medium-grained Master-Slave} models might be suited, as they split the problem into multiple parts.
+Therefore, the results of this thesis give, depending on specific requirements, a starting point for quite easily implementable \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
 
-- conclusion algorithms: island (scalable, easily distributable, superior solutions), but needs time, cgms in small environments, cellular does not really have any benefits (maybe if using a lot of ants, but then memory needs to be considered)\\
-looking into medium grain master slave maybe nice, because problem is split up (for really large ones)\\
--> in total: about what was found by previous work, but here with data gathered on one machine for all algorithms, whereas \cite{bib:survey_parallel_aco} mostly made literature review and others have not compared all at ones e.g. \cite{bib:parallel_aco_for_tsp} compared only island and pir
+Finally, based on the implementations done, the utilized parallelization libraries could be assessed.
+Hereby, the \gls{gls:loc} and time spent during the implementation were directly taken as a metric for the conciseness and elegancy of them.
+It revealed, that \textit{Rayon} needed the least amount code.
+Furthermore, structure is enforced, because everything needs to be made ready for the use of iterators, which leads to really nice solutions.
+Moreover, for-loops are parallelizable with minimal effort, almost similar to openMP pragmas.
+All of this led to often spending the least time on the implementations with \textit{Rayon}.\\
+Contrary, \textit{rust-ssp} was annoying to use, because of unclear error messages and the need to employ atomic reference counters instead of plain references.
+Different to the goal of its developers \cite{bib:rust_ssp}, I do not think that this library is suited for application programmers.\\
+Especially the \texttt{std::thread::scope} of the \textit{standard library} enabled really nice solutions, since references could be used and a concise code structure is attained.
+Since several structures for communication among threads are available, too, it brings everything to write simple parallel applications, without using a third party.\\
+As aforementioned, \textit{Tokio} is one of the most popular and impactful libraries according to download numbers and community rankings.
+This thesis seems to not support this because of poor scalability and not the best usability.
+But, \textit{Tokio} is designed for \gls{gls:io}-intensive tasks, meaning it had no chance to shine with its capabilities.
+It also has a steeper learning curve than other libraries like \textit{Rayon}, but offers a rich feature set based on the \gls{gls:api} of the standard library.
 
-- libraries: \gls{gls:loc} (rayon)\\
-time spent (rayon, std scope also decent)\\
-subjective feeling (rayon or scope)\\
-community rankings (tokio, rayon)\\
-efficiency (std/scope often best, ssp had often problems)\\
-other observed problems (ssp makes it unnecessary hard to spawn threads etc (Arc etc), sometimes errors in execution, tokio not suited for aco tasks on shared memory because more a CPU-bound task, not I/O, for those tasks asynchronous runtime/features are pointless)\\
-further advantages (rayon enforces structure, because need to think in terms of iterators -> makes many things easier and more concise)
+To conclude, it is no wonder that \textit{Rayon} is so popular and used by many programmers as well as websites, that explain parallelism in Rust.
+Based on the presented results, it is recommendable to use \textit{Rayon}, to easily parallelize existing sequential code, and to write structured parallel code from scratch.
+Another viable option is the \textit{standard library} itself.
+If using pipeline patterns seems sensible, maybe use a library like \gls{gls:ppl} \cite{bib:ppl} instead of \textit{rust-ssp}, since it follows almost the same structure, but is maintained and better documented.
+It furthermore seems to support multiple computational nodes, which is interesting for \gls{gls:hpc}.
+For web programming, or any other application with intensive \gls{gls:io}, \textit{Tokio} is the go-to library.
+And if those libraries are not enough, there are many more libraries available at \url{https://crates.io}, like \textit{crossbeam} for example, that offers basic tools for building thread pools or to enable communication among threads.
 
-- conclusion libraries: rayon, and also standard library, really nice to use (references) and getting implementation fast done, gentle learning curve\\
-tokio for web programming (I/O), steep learning curve, but powerful and richer feature set\\
-ssp has poor support and not at all easy to use (rayon would be more suited for an application programmer), maybe not the best algorithms for pipeline patterns, if you want to use pipeline patterns, maybe consider PPL (seems to also support multiple nodes -> nice for HPC)
-
-- findings are of great interest for programmers, since Rust is becoming more and more popular for its memory safety and often voted most beloved languages, but also quite low level and performant -> good for e.g. HPC\\
-and parallelism is necessary these days and making easy use of it, would be beneficial -> using Rayon for example can speed up computations significantly with minimal effort
-
+The findings of this thesis are of great interest for many programmers, since Rust is becoming ever more popular for its memory safety.
+It was also voted many times to one of the most beloved programming languages.
+By enabling performant low-level programming without the problems of others like C, Rust is becoming increasingly more utilized.
+And since exploiting the multi-core architectures of modern machines is becoming ever more necessary to achieve fast execution, safe and easy parallelization is necessary.
+The evaluation of the presented libraries can therefore help by finding the most fitting and efficient to use one for the specific use case.\\
+In future works, analyzing even more libraries, like for instance the mentioned \gls{gls:ppl} or \textit{crossbeam}, would be advisable.
+Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analysis of \textit{medium-grain Master-Slave} would have been interesting, as it is one of the few models, that split the problem in parts, enabling the computation of solutions for really large problems.
 
 % \section{Todos}
 
