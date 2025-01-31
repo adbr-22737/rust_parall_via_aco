@@ -997,6 +997,43 @@ However, the latter proposals are likely to be less effective, as numerous studi
 \section{Metrics}
 \label{sec:metrics}
 
+When assessing any algorithm or library, a measurement is required.
+In this thesis, the performance of parallel \gls{gls:aco} algorithms and of Rusts parallelization libraries should be evaluated.
+Measuring the performance can be done in several ways, depending on what performance means in each specific case.
+For example \cite{bib:survey_parallel_aco} used speedup and efficiency, because the scalability of each algorithm was of interest.
+If it is important to find the possibly best solutions to a given problem, the solution quality should be your performance measure.
+In many related works, it was chosen out of two possibilities, which is also stated in \cite{bib:parallel_aco_for_tsp}.
+These are, either, achieving lower execution times for an equal solution quality, or achieving a higher solution quality in the same time or number of iterations.\\
+Since it is so difficult to find one specific metric, that can be generally applied, it was chosen in this thesis, to assess the performance by looking at all of them.
+
+First, the \textit{execution time} $t^{total}$ can be measured.
+From that, the scaling behavior can be evaluated.
+Algorithms like \gls{gls:pir} utilize as many colonies as threads, while the \textit{cellular} model is always using one colony.
+To be able to compute and compare the scaling behavior, the execution time per colony $t_k^c$ is defined as $t_k^c = t^{total} / k$. 
+Here, $k$ represents the number of colonies.\\
+The \textit{speedup} $S_n$ describes how much faster the parallelization has made the serial algorithm.
+So, if $n$ threads are being utilized, the ideal speedup is also $n$, indicating that threads are not hindering each other.
+This ideal scenario is called \textit{linear speedup}. 
+There are furthermore \textit{sub-linear speedup} when $S_n < n$, and \textit{super-linear speedup} in the opposite case.
+The former is the most common case, because synchronizations and access to shared resources introduce latencies, while the latter can happen, when for example a problem is split up and suddenly fits inside the cache, reducing the time to wait for loading from memory.\\
+Since in the context of parallelizing \gls{gls:aco}, it is compared against a serial algorithm, that is only using one colony, $t_k^c$ needs to be used for calculating the speedup: $S_n = E[ t^{serial} ] / E[ t_k^c ]$.
+For more accurate results, the average across many trials should be used, why it is shown in the equation.
+Here, in most cases 10 trials were performed.\\
+Next, \textit{efficiency} can be derived from the speedup as $e_n = S_n / n$.
+It, similarly to the speedup, describes how well threads are being used.
+But now, 100 \% indicate ideal scaling, while everything below is sub-linear and above super-linear.
+
+For the \textit{solution quality}, the cost of the found round trip can be directly consulted.
+Since it is the goal in \gls{gls:tsp} to find the shortest round trip, the solution quality has an inverse relationship with the solution cost: the lower the cost, the better.\\
+Furthermore, it is interesting to see how fast each model converges, meaning when it stops to find any better solutions, since faster \textit{convergence} leads to lower execution times.\\
+It has to be noted here, that each algorithm was always given 1000 iterations, to compute the scaling behavior correctly.
+To assess the convergence, early stopping needs to be used, which leads to differing amounts of executed iterations.
+But in practical settings, early stopping probably is being used, making a convergence analysis sensible.
+
+At last, \textit{memory requirements} should always be of consideration, since memory saving algorithms can compute solutions to larger problems.
+Moreover, consuming less memory can also be beneficial for the other metrics, because less loading and writing of data needs to be performed.
+
+
 \textbf{Literature}
 
 for comparing \gls{gls:aco} parallelization techniques 
@@ -1998,17 +2035,14 @@ Next, the implementations are evaluated against metrics presented in section \re
 %The experiments were conducted on one node of a cluster with 128 CPUs, a real memory of 901662, 2 threads per core, running Linux 5.14.0-427.35.1.el9\_4.x86\_64, and on the \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.
 All experiments were conducted on one AMD 7443 with 2.85 GHz up to 4 GHz clock speed, and 24 cores, each one having 2 threads.
 It has a L3 cache of 128 MB. \textbf{TODO: correct?}
-The RAM for this node is 256 GB and it is running CentOS 8.
+The RAM for this node is 256 GB and it is running CentOS 8.\\
+Some for the \textit{cellular model} were also conducted on my local machine having an AMD Ryzen 5 7530U (2 GHz up to 4.5 GHz) with 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM running Ubuntu 22.04.5 LTS.
 
 \section{Computational Performance}
 \label{sec:eval_performance}
 
 As described in section \ref{subsec:implement_pir}, all libraries were used to implement the most basic form of parallelizing \gls{gls:aco}, \textbf{Parallel Independent Runs}.
-Of central interest are execution time per colony, speedup, and efficiency.
-In the context of \gls{gls:pir}, since for $n$ threads $n$ colonies are executed, execution time per colony $t_n^c$ describes the total execution time $t^{total}$, divided by the number of colonies $n$: $t_n^c = t^{total} / n$.
-Because in the serial version of \gls{gls:pir} only one colony is executed, $t_n^c$ needs to be used for calculating the other metrics.
-Speedup is then $S_n = E[ t^{serial} ] / E[ t_n^c ]$ and efficiency $e_n = S_n / n$.
-Substituting all equations into $e_n$ results in $e_n = E[ t^{serial} ] / E[ t^{total} ]$.\\
+Of central interest are execution time per colony, speedup, and efficiency, which were described in section \ref{sec:metrics}.
 The experiments revealed similar results.
 More concrete, all libraries showed almost equal scaling behavior across all tested instances.
 For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:efficiency_pir}. %\ref{fig:scaling_pir}.
@@ -2092,7 +2126,7 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding efficiency on the TSPLIB instances kroA100 and lin318}
+	\caption{Results for parallelizing the cellular model on computational node regarding efficiency on the TSPLIB instances kroA100 and lin318.}
 	\label{fig:efficiency_cellular}
 \end{figure}
 
@@ -2104,7 +2138,7 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelization with the cellular model regarding efficiency on the TSPLIB instances kroA100 and lin318. Conducted on a local machine having an AMD Ryzen 5 7530U (2 GHz up to 4.5 GHz) with 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM running Ubuntu 22.04.5 LTS}
+	\caption{Results for parallelizing the cellular model on local machine regarding efficiency on the TSPLIB instances kroA100 and lin318}
 	\label{fig:efficiency_cellular_local}
 \end{figure}
 
@@ -2113,19 +2147,20 @@ Scaling experiments were again conducted on the four TSPLIB instances eil51, kro
 In figure %\ref{fig:speedup_cellular} and 
 \ref{fig:efficiency_cellular}, the results are only shown for kroA100 and lin318, as they reveal a clear trend:
 The \textit{cellular} model scales better for larger instances.
-The best performing variant \textit{std}, is achieving a speedup of $19,59$ when using $20$ threads on lin318 with super-linear speedup in-between, which is just an astonishing result.
-On the other hand, the speedup plateaus with more than $12$ threads on smaller instances like kroA100.
+The best performing variant \textit{std}, is achieving almost 100 \% efficiency when using $20$ threads on lin318 with super-linear scaling in-between, which is just an astonishing result.
+On the other hand, the scaling stops with more than $12$ threads on smaller instances like kroA100.
 Regarding the other variants, \textit{ssp-checked} is the worst performing one.
 This lies probably in the fact, that only the solution construction is parallelized and that the pipeline is pending when the exchange is happening.
 But even \textit{ssp-unchecked-simple}, which is the same algorithm but without ensuring that all ants are in exactly the same iteration, is not performing well - especially not for high number of threads.
-Contrary, \textit{ssp-unchecked} is scaling quite good for high number of threads.
+Contrary, \textit{ssp-unchecked} is scaling quite good for high thread counts.
 In this variant the solution exchange is done in the pipeline, too.
 But for eil51 and more than 12 threads, deadlocks were often encountered.
 Disappointing results could also be observed for \textit{Tokio}.
-My assumption was, that an implementation with this library may do better when more communication is happening, but the problem is, that despite needing to communicate, there are still no pending tasks, why it is still no \gls{gls:io}-bound task.
-Therefore, \gls{gls:aco} on a multi-core machine with shared memory is probably not the right benchmark problem to evaluate a library offering asynchronous features.
+One might assume, that an implementation with this library may do better when more communication is happening.
+The problem is, that despite needing to communicate, because this is run on a shared memory system, there are still no pending tasks, why it is no \gls{gls:io}-bound task.
+Therefore, this is not the right benchmark problem to evaluate a library offering asynchronous features.
 Rather, implementing a server and measuring latencies would be more suited.
-Because of this, \textit{Tokio} will not be implemented for the master-slave model.
+Because of this, \textit{Tokio} will not be implemented for the following master-slave model.
 At last, the \textit{Rayon} variant was really easy to implement, while still achieving acceptable results.
 Another interesting fact, especially visible in figure \ref{fig:efficiency_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, \textit{ssp-unchecked}, and \textit{ssp-unchecked-simple}, stop to scale well above $6$ threads, indicated by a dropping efficiency.
 This drop can also be seen in the number of executed cycles in figure \ref{fig:cellular_cycles}, which stay constant for the splitting variants, but not for the other ones.
@@ -2140,8 +2175,26 @@ Lastly, cache misses play a large role as well, as can be seen in figure \ref{fi
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_stalled-cycles-backend.svg}
 	\end{subfigure}
-	\caption{Executed cycles and stalled cycles for instance d198 - number of cycles increases for more than 6 threads for variants that do not split the grid - and ssp-checked is worst variant because of hugh amount of cycles for low amount of threads}
+	\caption{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts}
 	\label{fig:cellular_cycles}
+\end{figure}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\begin{subfigure}{0.49\textwidth}
+		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
+	\end{subfigure}
+	\caption{Cache references and misses on computational node. Splitting variants benefit from structured access patterns.}
+	\label{fig:cellular_cache}
 \end{figure}
 
 When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{Tokio} are a lot closer in performance, why they are shown, too, in figure %\ref{fig:speedup_cellular_local} and 
@@ -2152,11 +2205,10 @@ In figure \ref{fig:efficiency_cellular_local}, \textit{ssp-unchecked} and \texti
 Furthermore, all implementations are way closer matched for bigger instances like lin318.
 This is contrary to the observations made before (figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
 When analyzing the profiling results, the main differences between the computational node and my local machine lie in cache-misses as is shown in figures \ref{fig:cellular_cache} and \ref{fig:cellular_cache_local}.
-On the computational node the cache is used way better from the splitting variants.
+On the computational node the cache is about 10-times larger, letting the splitting variants benefit from their structured access patterns.
 While this tendency can also be seen on the local machine, it is not nearly as extreme.
-Furthermore, especially \textit{ssp-unchecked-simple} and \textit{ssp-checked} show significantly lower cache-misses on the local machine, explaining why they are performing better here than on the computational node.\\
-In conclusion, the most obvious difference between my local machine and the computational node is the reason for the performance differences: the cache. It is about 10 times larger on the computational node.
-Therefore, the splitting variants can benefit highly from their more structured access patterns there, which is not so much true on the local machine, as all variants are limited by the smaller cache, making them more closely matched.
+The smaller cache makes them more closely matched.
+Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show significantly lower cache-misses on the local machine compared to the other implementations, explaining why they are performing better here than on the computational node.
 
 %\begin{figure}[h]
 %	\centering
@@ -2173,24 +2225,6 @@ Therefore, the splitting variants can benefit highly from their more structured 
 \begin{figure}[h]
 	\centering
 	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\caption{cache references and misses on computational node}
-	\label{fig:cellular_cache}
-\end{figure}
-
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_eil51_cellular_cache-references_cache-misses.svg}
 	\end{subfigure}
 	\begin{subfigure}{0.49\textwidth}
@@ -2202,32 +2236,29 @@ Therefore, the splitting variants can benefit highly from their more structured 
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
 	\end{subfigure}
-	\caption{cache references and misses on local machine (AMD Ryzen 5 7530U, 2 GHz up to 4.5 GHz, 6 cores, 384 KB L1, 3 MB L2, 16 MB L3, and 16 GiB of RAM, Ubuntu 22.04.5 LTS)}
+	\caption{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much.}
 	\label{fig:cellular_cache_local}
 \end{figure}
-
-The experiments conducted for the \textbf{coarse-grain master-slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
-Only \textit{ssp} achieves lower efficiency than the other variants, as can be seen in figure \ref{fig:cgms_efficiency}.
-This is especially true for higher numbers of threads.
-This difference comes from the fact, that this variant experienced significantly more page faults.
-This is visible in figure \ref{fig:cgms_pagefaults}.\\
-\textit{rayon-flattened} and \textit{rayon-simple} show no significant differences at any point, indicating that Rayon does not profit from less nesting of loops, which I wanted to test out. 
 
 \begin{figure}[h]
 	\centering
 	\begin{subfigure}{0.4\textwidth}
 		\includesvg[width=\textwidth]{cgms/many-parall-efficiency_cgms-data_kroA100.svg}
-		\caption{Efficiency comparison}
-		\label{fig:cgms_efficiency}
 	\end{subfigure}
 	\begin{subfigure}{0.55\textwidth}
 		\includesvg[width=\textwidth]{cgms/summary_perf_kroA100_cgms_page-faults.svg}
-		\caption{Number of page faults show a significant difference between the variants and explain, why \textit{ssp} performs worst}
-		\label{fig:cgms_pagefaults}
 	\end{subfigure}
-	\caption{variants of coarse-grain master-slave using shared memory as implicit master on TSPLIB instance kroA100}
+	\caption{Variants of \gls{gls:cgms} using shared memory as an implicit master on kroA100. Significant differences in page faults explain, why \textit{ssp} performs worst.}
+	\label{fig:cgms_efficiency_pagefaults}
 \end{figure}
 
+The experiments conducted for the \textbf{coarse-grain master-slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
+Only \textit{ssp} achieves lower efficiency than the other variants, as can be seen left in figure \ref{fig:cgms_efficiency_pagefaults}.
+This is especially true for higher numbers of threads.
+This difference comes from the fact, that this variant experienced significantly more page faults, shown on the right.
+\textit{rayon-flattened} and \textit{rayon-simple} show no significant differences at any point, indicating that Rayon does not profit from less nesting of loops, which I wanted to test out. 
+
+\newpage
 
 \section{Produced Solution Quality}
 \label{sec:eval_sol_quality}
@@ -2761,10 +2792,12 @@ But, the \textit{cellular} model starts with massive requirements, because every
 
 In conclusion, if time and space are no problem, and if the solution quality is of main interest, the \textit{island} model is the preferred algorithm, which is in line with previous works.
 It furthermore scales well, is easily distributable across many nodes, and offers several possibilities for communication topologies.
-If the objective is reversed, \gls{gls:cgms} is probably the best choice, since it converges the fastest while utilizing the least amount of memory.\\
+If the objective is reversed, \gls{gls:cgms} is probably the best choice, since it converges the fastest while utilizing the least amount of memory.
+The \textit{cellular} model requires a lot of memory.
+But if this is no problem and only execution time is of interest, it might be best suited, because only one colony is used no matter the thread count, while the others utilize as many colonies as threads, not reducing the real execution time with rising number of threads.\\
 Apart from the presented four, there are way more algorithms to choose from. 
 If, for example, a problem is so big, that it does not fit in memory, \textit{medium-grained Master-Slave} models might be suited, as they split the problem into multiple parts.
-Therefore, the results of this thesis give, depending on specific requirements, a starting point for quite easily implementable \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
+Therefore, the results of this thesis give, depending on specific requirements, a starting point for quite easily implementable, but still powerful \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
 
 Finally, based on the implementations done, the utilized parallelization libraries could be assessed.
 Hereby, the \gls{gls:loc} and time spent during the implementation were directly taken as a metric for the conciseness and elegancy of them.
