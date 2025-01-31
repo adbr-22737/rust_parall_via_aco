@@ -1033,44 +1033,28 @@ But in practical settings, early stopping probably is being used, making a conve
 At last, \textit{memory requirements} should always be of consideration, since memory saving algorithms can compute solutions to larger problems.
 Moreover, consuming less memory can also be beneficial for the other metrics, because less loading and writing of data needs to be performed.
 
-
-\textbf{Literature}
-
-for comparing \gls{gls:aco} parallelization techniques 
-\begin{itemize}
-	\item speedup \& efficiency \cite{bib:survey_parallel_aco}
-	\item solution quality
-	\item two possibilities: achieve less execution time for equal solution quality OR achieve higher quality in same time/number of iterations \cite{bib:parallel_aco_for_tsp}
-\end{itemize}
-
-for comparing Rust's parallelization libraries
-\begin{itemize}
-	\item peer-reviews/popularity -> based on this: Rayon and Tokio, a bit of Crossbeam
-	\item \url{https://crates.io/crates} -> Tokio on place 79, crossbeam-utils on place 78, Rayon on place 195, Rust-SSP for now not on crates.io (checked on 23.10.2024) 
-	\item \url{https://lib.rs/std} -> Tokio on place 7, Rayon on place 41, crossbeam-channel on place 89
-	\item \textbf{TODO}
-\end{itemize}
-
-
-
-\textbf{Own thoughts}
-
-for comparing \gls{gls:aco} parallelization techniques 
-\begin{itemize}
-	\item quality of the solution
-	\item convergence speed
-	\item needed amount of memory
-	\item amount of communication (e.g. measured in number of sends and receives)
-	\item number of executed operations (because execution time depends on so much factors)
-	\item execution time OR amount CPU was running 
-\end{itemize}
-
-for comparing Rust's parallelization libraries
-\begin{itemize}
-	\item lines of code
-	\item lines of code that were needed to be changed
-	\item performance comparison based on the stuff for comparing parallelization techniques
-\end{itemize}
+Regarding the parallelization libraries, all aforementioned metrics are of great interest, too, since differences in for example execution time or memory consumption can easily be the result of different implementations in the background.
+Apart from the performance, the usability of a library is at minimum as important.
+Therefore, metrics for evaluating this are needed.\\
+For one, especially a parallelization library is nice to use, if turning sequential code into parallel one is possible with the least amount of lines changed.
+Since in this thesis, the parallel algorithms are written more or less from scratch and because many functions are reused by the different implementations, this metric is not very well suited.
+Instead, the simple metric, \textit{\gls{gls:loc}}, will be utilized.
+Here, every not empty line containing some information will be counted.
+Since all the variants are written by the author of this thesis, code structure is held similar, leading to less varying results.
+Further information on how exactly this metric is computed, is given in section \ref{sec:eval_usability}.\\
+Yet another consideration is the personal experience, which is good reflected by the \textit{time spent} on the implementation.
+This is because well defined \glspl{gls:api} improve the intuitive understanding of what needs to be done, while the reverse leaves the programmer scanning through the documentations all the time.
+An arising problem here, is that time spent is really subjective.
+It depends on the type of the programmer, their previous experience, et cetera.
+The benefit is, that I never used any parallelization in Rust, but wrote quite a lot of sequential code.
+Therefore, the time I spent on the implementations gives an impression for the learning curve as well as the intuitiveness and usability.\\
+To further support the results, which truly are not as objective as the performance metrics, \textit{community rankings} are of great interest.
+They give an insight on the impact of a library, how much people are using it, and sometimes how beloved it is.
+Here, two rankings have been used.
+First, the recent downloads of a library on \url{https://crates.io/crates}, showing how often a library has been used.
+This also includes indirect downloads, meaning those who offer very basic support have the tendency to rank higher.
+And secondly, \url{https://lib.rs/std} that is a community ranking to find the most impactful and actually directly used libraries.
+Again, while those rankings only show how much something is utilized, it gives a hint to how well it is usable, since if there are two options for a programmer, he probably is choosing the one, that is easier to understand and to use.
 
 
 \section{Profiling}
