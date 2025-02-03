@@ -162,6 +162,7 @@
 \newacronym{gls:cpu}{CPU}{\emph{Central Processing Unit}}
 \newacronym{gls:io}{I/O}{\emph{Input/Output}}
 \newacronym{gls:api}{API}{\emph{Application Programming Interface}}
+\newacronym{gls:rss}{RSS}{\emph{Resident Set Size}}
 
 % ====================================
 
@@ -1056,63 +1057,79 @@ This also includes indirect downloads, meaning those who offer very basic suppor
 And secondly, \url{https://lib.rs/std} that is a community ranking to find the most impactful and actually directly used libraries.
 Again, while those rankings only show how much something is utilized, it gives a hint to how well it is usable, since if there are two options for a programmer, he probably is choosing the one, that is easier to understand and to use.
 
+\newpage
 
 \section{Profiling}
 \label{sec:profiling}
 
-\textbf{TODO: write what this means and what options are there}
+The metrics, presented in the previous section, are utilized to evaluate performance with respect to some specific focus like execution time.
+But to get greater insight into why some results can be observed, profiling is necessary.
+Profiling is a form of dynamic program analysis, where memory, duration of function calls, cache misses et cetera are being tracked.
+This is done to determine critical or influential parts of a program regarding its performance.
+Profiling can therefore be used to improve the performance.
+But before that, it gives deeper insight into why specific observations were made.
 
-- perf stat: part of Linux kernel -> can monitor CPU usage, branch misses, page faults etc. without a lot of overhead
+There are different ways for a profiling tool to gather the information like event-based, statistical, instrumented, or simulation methods.
+One of the more famous profilers using simulation is \texttt{valgrind} \cite{bib:valgrind}.
+More specifically, it is a framework to build dynamic analysis tools, which also offers seven production-quality tools for memory and thread error detection, cache and branch-prediction profiler, as well as heap profilers.
+One of the latter ones is \texttt{massif}, which is utilized in this thesis to analyze memory requirements of the implementations.
+The results of this will be shown in section \ref{sec:eval_mem_scalability}.
+\texttt{Massif} performs detailed heap profiling by taking regular snapshots of it, producing memory consumption graphs and shows peak memory usage, too.
+Running this tool is done as follows: \texttt{valgrind --tool=massif  <program> [program\_params]}.
+It produces an output file, that can be transformed in a more readable form with \texttt{ms\_print <output\_file>}.
+In it, figuring out the peak memory usage, which is of interest in parts of this thesis, is easy.\\
+The problem with Valgrind and its tools is the significant slow down in runtime.
+For example for \texttt{massif}, it is estimated that programs will run about 20-times slower than normal \cite{bib:valgrind}.
+This is also the reason, why simulation profilers might not be suited very well all the time, since they may distort the execution of the real running program.
+Furthermore, just running an simulation leaves room for errors or inaccuracies, because not the whole computer system can be accurately simulated.
+
+Therefore, a profiler that does not noticeably slow done the program execution, and that can tap into the execution without being compiled with the program or running simulations, would be beneficial.
+One of them is \texttt{perf} \cite{bib:perf}.
+It is not of great use to profile the memory, but it utilizes performance counters integrated into the Linux kernel, to give insight into executed cycles and stalled cycles, cache references and misses, branches and branch-misses, as well as context-switches, \gls{gls:cpu}-migrations, page-faults, and the number of processed instructions.
+Because of the kernel integration the use of present \gls{gls:cpu} hardware registers for counting those events, \texttt{perf} is barely introducing any overhead.
+The most basic information on a programs execution can be gathered with \texttt{perf stat [perf\_options] <program> [program\_params]}.
+The output of this looks similar to the example shown in listing \ref{lst:perf_example}.
+Across many trials, those results were utilized to evaluate performance differences especially between the different parallelization libraries in section \ref{sec:eval_performance}.
+
+Apart from the two presented, there are many other options for profiling a program, always regarding the specific metrics of interest.
+For example, there are a variety of libraries written in Rust like \texttt{perf\_monitor}, \texttt{tracing}, \texttt{pprof2}, and many more.
+Mostly, they build on already in-place profiling tools or simply offer a rewrite in Rust.
+An overview over all profiling crates is given at \url{https://lib.rs/development-tools/profiling}.\\
+\texttt{Valgrind} offers many more tools, too, as aforementioned.
+If analyzing the program execution more deeply, \texttt{callgrind} might be of interest, that tracks cache and memory usage, as well as function calls.\\
+Very simple statistics can also be derived from \texttt{/proc/\$\{pid\}/status}. This file is only present during program execution.
+But it should be mentioned, that elaborate tools may not always be necessary for simple profiling.\\
+And for one last mention, \url{https://github.com/gsauthof/cgmemtime} is to be noted.
+It offers high-water, meaning peak, \gls{gls:rss} and cache memory usage using the Linux Control Group v2.
+Apart from the tool itself, related work is given, leading to even more libraries and tools, that one can use, if it fits to their use case.
+
 
 \begin{lstlisting}[language={}, caption={example output from perf stat}, label=lst:perf_example]
-Performance counter stats for './rust_parall_via_aco -p pir std 8 ../../TSPLIB/supported_tsp/eil51.tsp':
-
-	8.992,98 msec task-clock         #    6,912 CPUs utilized             
-	41      context-switches         #    4,559 /sec                      
-	6      cpu-migrations            #    0,667 /sec                      
-	312      page-faults             #   34,694 /sec                      
-	26.468.016.099      cycles       #    2,943 GHz                       
-	283.456.856      stalled-cycles-frontend   #    1,07% frontend cycles idle      
-	63.223.731.437      instructions #    2,39  insn per cycle            
-                              #    0,00  stalled cycles per insn   
-	8.377.562.042      branches      #  931,567 M/sec                     
-	25.106.651      branch-misses    #    0,30% of all branches           
+	Performance counter stats for './rust_parall_via_aco ...':
 	
-	1,301060599 seconds time elapsed
+	5.968.989.982    branches:u                # 1,243 G/sec (62,41%)
+	33.862.289       branch-misses:u           # 0,57% of all branches (62,40%)
+	58.380.302       cache-misses:u            # 10,73% of all cache refs (62,38%)
+	543.983.785      cache-references:u        # 113,305 M/sec (62,53%)
+	16.758.642.921   cycles:u                  # 3,491 GHz (62,58%)
+	46.869.872.815   instructions:u            # 2,80  insn per cycle            
+	# 0,00  stalled cycles per insn (62,66%)
+	22.954.807       stalled-cycles-backend:u  # 0,14% backend cycles idle (62,54%)
+	46.232.641       stalled-cycles-frontend:u # 0,28% frontend cycles idle (62,58%)
+	0                context-switches:u        # 0,000 /sec                      
+	0                cpu-migrations:u          # 0,000 /sec                      
+	4.801,07 msec    cpu-clock:u               # 3,916 CPUs utilized             
+	2.938            page-faults:u             # 611,947 /sec                      
+	4.801,82 msec    task-clock:u              # 3,917 CPUs utilized             
+	1.225.897.056 ns duration_time:u           # 255,338 M/sec                     
+	4.517.943.000 ns user_time:u               # 941,029 M/sec                     
+	231.724.000 ns   system_time:u             # 48,265 M/sec                     
 	
-	8,986711000 seconds user
-	0,008000000 seconds sys
+	1,225897056 seconds time elapsed
+	
+	4,517943000 seconds user
+	0,231724000 seconds sys
 \end{lstlisting}
-
-- valgrind --tool=callgrind: offers various program profiling including cache and branches, simulates everything -> runs quite slow, but offers a lot of options, analyze output of callgrind with callgrind\_annotate, also possible to collect for separate threads
-
-- valgrind --tool=massif or dhat: for heap profiling, massif can do stack profiling too
-
--> valgrind offers more options, but everything is simulated -> not real environment and takes a really long time
-
-in Rust itself
-
-- most used profiling crates listed at \url{https://lib.rs/development-tools/profiling}
-
-- most promising and easy: \textbf{perf\_monitor} (cpu, memory, i/o, fd usage), tracing and tracing\_profile (counting and time), perf-event (counting), \textbf{pprof and pprof2} (profiling mostly time, can output multiple formats e.g. flamegraph, possible to integrate with criterion (benchmarking)), coz (causal profiling -> shows optimization potential, measure throughput (progress!) and latency (scope! or begin! end!), need to install coz and execute with \texttt{coz run --- ...})
-
-- get context switches by reading PID using \texttt{std::process::id()} and then read \texttt{/proc/\$\{pid\}/status} right before the program would finish -> last 2 lines are (non)voluntary\_ctxt\_switches
-
-% \begin{table}[ht]
-	% 	\centering
-	% 	\begin{tabular}{|l|c|r|}
-		% 		\hline
-		% 		\textbf{Header 1} & \textbf{Header 2} & \textbf{Header 3} \\
-		% 		\hline
-		% 		\hline
-		% 		Row 1 & Row 1 & Row 1 \\
-		% 		Row 2 & Row 2 & Row 2 \\
-		% 		\hline
-		% 	\end{tabular}
-	% 	\caption{Caption}
-	% 	\label{tab:table}
-	% \end{table}
-
 
 \chapter{Methodology}
 \label{cha:methodology}
@@ -2376,10 +2393,10 @@ But in this case, another parallelization technique like the here not deeper inv
 Apart from metrics like the efficiency to determine the scalability of a system or algorithm, memory needs to be considered as well, as this can often pose a limit to computing very large problems.
 For that reason, memory scalability experiments were conducted with all implemented variants across all four here used \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.\\
 Since profiling the memory is not necessarily straightforward to do, unlike for example timing the execution, tools are needed.
-In this thesis \textit{massif} was utilized. 
+In this thesis \textit{massif} was utilized, which was previously explained in section \ref{sec:profiling}. 
 It comes as a heap-profiling tool with \textit{valgrind}.
 Here, the system, on which the program is running, is actually emulated, such that for instance memory allocations can be observed more easily.
-It can be executed with \texttt{valgrind --tool=massif <program> <program\_params>}.
+It can be executed with \texttt{valgrind --tool=massif <program> [program\_params]}.
 This will produce an output file, which can be summarized using \texttt{ms\_print <output\_file>}.
 The resulting summary contains, among other information, the peak memory usage.
 This gets extracted and is used for this evaluation.
@@ -2463,14 +2480,14 @@ So, when memory is the limiting factor, \gls{gls:cgms} is best suited out of the
 
 In this section the usability of the utilized parallelization libraries is analyzed.
 The basis for this is mostly my experience during the implementation of all the described variants.
-From this, the metrics \gls{gls:loc} and time spent until everything worked were derived.
+As mentioned in section \ref{sec:metrics}, from this, the metrics \gls{gls:loc} and time spent until everything worked were derived.
 %Additionally, my personal experience is given.
 Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, to hopefully find a common average.
 
 The first implemented \gls{gls:aco} parallelization technique was \gls{gls:pir}.
 Since $n$ colonies are executed concurrently without any communication, it was all about spawning $n$ threads and to let each one execute the sequential \gls{gls:mmas} algorithm.
 For the beginning, Rusts \textbf{standard library} was used.
-More concrete, \texttt{std::thread::spawn} was utilized to spawn $n$ threads.
+More concrete, \texttt{std::thread::spawn} was utilized to spawn $n$ threads (see also listing \ref{lst:pir_std}).
 Since this was more or less my first use of threads in Rust, some time was needed to understand everything.
 Therefore, with 1.5 hours spent, this has to be taken into account.
 Furthermore, I wanted to use the master thread as well, so that exactly $n$ threads are in use and no one is pending, which further increased the \gls{gls:loc} and complexity of the implementation.
@@ -2478,14 +2495,14 @@ Most annoying was to be forced to use \texttt{Arc$<$\_$>$}, as plain references 
 Why this is the case is described further in section \ref{subsubsec:std}.
 Additionally, the atomic reference counters needed to be cloned, resulting in less clear and more code.\\
 \texttt{std::thread::scope} is another option for spawning threads offered by the \textbf{standard library}.
-Since the scope ensures that all spawned threads are joined at the end, references can be utilized, resulting in much clearer code as well as making the handling with it easier.
+Since the scope ensures that all spawned threads are joined at the end, references can be utilized, resulting in much clearer code, as seen in listing \ref{lst:pir_scoped}, as well as making the handling with it easier.
 Or more concrete, one does not get as much and often error messages from the compiler.
 But as a trade-off, if $n$ is given as the thread count, in reality $n+1$ threads are utilized, because the master thread is pending.
 But as could be seen from the performance results in section \ref{sec:eval_performance}, this has no measurable negative impact.
 Together with the experience gained before, implementing this second variant took only 30 minutes.\\
 Next, \textbf{rust-ssp} was utilized.
 From the work of \cite{bib:rust_ssp}, I thought that this should work out smoothly, as they tried to design this specifically for application programmers, who should not need to worry about implementation details.
-Because of this, the use of references would be great, but is not possible.
+Because of this, the use of references would be great, but is not possible (see listing \ref{lst:pir_ssp}).
 The main problem is, that the error messages are a mess.
 Understanding them is really hard and the whole \texttt{pipeline!} macro is marked red, making it difficult to find the actual line that is causing the error.
 One example of this is when I forgot to specify the number of threads in a \texttt{parallel!} stage.
@@ -2500,14 +2517,14 @@ Therefore, when specifying $n$ threads, $n+2$ threads are actually used.
 But the performance is not hurt much from that.
 Another odd observation could be made during the experiments because one segmentation fault was observed, despite using the memory-safe language Rust.
 Since the error could not be reproduced, it is not clear how this has happened.\\
-\textbf{Rayon} was the fourth implementation for \gls{gls:pir}.
+\textbf{Rayon} was the fourth implementation for \gls{gls:pir}, shown in listing \ref{lst:pir_rayon}.
 It turned out to be really nice to use.
 Since parallelization is most easy to achieve, when turning for-loops into a parallel iterator, structure is enforced.
 Additionally, references can be used inside the iterator, making it possible to only swap a for-loop for a \texttt{par\_iter} and having gained a lot of speedup.
 This is more or less, what could be done here, resulting in an implementation with concise code, that took only 15 minutes, with no encountered error messages.\\
 For \textbf{Tokio} I needed to read through a lot of documentation, also during the implementation.
 For that reason, about 2 hours were taken until everything worked out.
-But in total, the implementation is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its \gls{gls:api}.
+But in total, the implementation (see listing \ref{lst:pir_tokio}) is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its \gls{gls:api}.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
 
 \begin{table}[h]
@@ -2576,6 +2593,7 @@ For the \textit{island} model, implementation was again started with the \textbf
 Since the usability is much more friendly because of the possibility to use references, \texttt{std::thread::scope} was utilized from now on.
 As a reminder, the uni-directional ring topology was chosen for the communication between the $n$ colonies.
 Using channels is quite intuitive here, which is the reason, why they were chosen.
+The resulting implementation of the exchange is shown in listing \ref{lst:island_exchange}.
 The senders and receivers of those channels needed to be distributed to the threads.
 The borrow checker forced me in this first implementation of the island model to spawn the first and last thread separately, resulting in a bigger \gls{gls:loc} count (see table \ref{tab:usability_island}).
 Because of the fixation on channels due to their described intuitiveness, I also tried to implement early stopping with them.
@@ -2583,12 +2601,12 @@ Here, all colonies need to coordinate their stopping.
 Only if all of them are ready to stop early, all of them will stop.
 So first, the boolean stop-data needs to be gathered, and the result, if to stop, needs to be broadcasted back to all colonies.
 The standard library only offers \texttt{std::sync::mpsc} channels, which act as a gather-channel, therefore making a broadcast difficult.
-After tinkering around a lot, shared memory was eventually utilized.\\
+After tinkering around a lot, shared memory was eventually utilized, as shown in listing \ref{lst:island_earlystop}.\\
 But this only happened during the implementation using \textbf{Rayon}.
 Therefore, comparing with table \ref{tab:usability_island}, the time spent is both quite high for \textit{std} as well as for \textit{rayon}.
 Coming to \textbf{Rayon}, it was again really nice to use.
 It furthermore forced to think structured.
-In the case of the \textit{island} model, this meant that before being able to use Rayons parallel iterator, the senders and receivers of the communication channels needed to be packed into tuples over which one could iterate.
+In the case of the \textit{island} model, this meant that before being able to use Rayons parallel iterator, the senders and receivers of the communication channels needed to be packed into tuples over which one could iterate (see listing \ref{lst:rayon_setup}).
 While this took some time to wrap the head around, it eventually lead to more concise code, lowering the \gls{gls:loc}.
 This was then also utilized in following implementations, leaving only \textit{std} with the need for spawning first and last thread separately.\\
 With \textbf{rust-ssp} it was again a bit painful.
@@ -2600,6 +2618,7 @@ For \textbf{Tokio} the code from Rayon was again taken as a basis, which lead to
 Here, features of the standard library were utilized like the \texttt{std::sync::mpsc} channel.
 Therefore, an implementation with only using what Tokio has to offer was desired.
 Since \textbf{Tokio} offers multiple channels, which make a gather-broadcast scheme easier to implement, I wanted to try and implement early stopping with those channels instead of shared memory.
+The result is shown in listing \ref{lst:tokio_earlystop}.
 Because of this re-implementation, once again, the time in table \ref{tab:usability_island} is quite high for the \textit{tokio} variant.
 The other reason is that the error messages were not really clear, for example when a \texttt{rand::rng::ThreadRng} was held across an await.
 
@@ -2626,7 +2645,7 @@ The other reason is that the error messages were not really clear, for example w
 	\label{tab:usability_cellular}
 \end{table}
 
-Before implementing any parallelization for the \textit{cellular} model, the sequential one had to be done first.
+Before implementing any parallelization for the \textit{cellular} model, the sequential one had to be done first (see listing \ref{lst:cellular_aco_base}).
 This took about 3 h and because of the research that was done before, it was quite uncomplicated to accomplish.
 Additionally, this sequential variant gave a good starting point for all the other implementations.
 So coming to the first one, which utilized \textbf{Rayon}.
@@ -2639,7 +2658,7 @@ As it was mentioned, the \textbf{standard library} was utilized next.
 Because the in section \ref{subsec:implement_cellular} described splitting of the grid needed to be implemented, which is also shown in figure \ref{fig:base_concept_cellular_split}, a lot of time was taken up.
 Together with encountered deadlocks because of missing barriers, the time spent here rose to about 4 hours.\\
 With \textbf{Tokio} the code from \textit{std} only needed to be adapted for Tokios asynchronous runtime and the use of structures from \texttt{tokio::sync} instead of \texttt{std::sync}, which took about 30 minutes and increased the \gls{gls:loc} a little bit.\\
-Coming to the variants implemented with \textbf{rust-ssp}, \textit{ssp-checked} and \textit{ssp-unchecked-simple}, which are the same except for one changed parameter, were the first to be implemented.
+Coming to the variants implemented with \textbf{rust-ssp}, \textit{ssp-checked} and \textit{ssp-unchecked-simple}, which are the same except for one changed parameter, were the first to be implemented, and are also shown in listing \ref{lst:cellular_ssp}.
 Since yet a different parallelization tactic was employed, a lot of code had to be re-written, leading to about 3 hours for implementing it.
 Again, the error messages were unclear, but through my gained experience with \textbf{rust-ssp} fixing them, was easier than before.
 Next, \textit{ssp-split} utilized the code from \textit{std}.
@@ -2671,7 +2690,7 @@ As for the \gls{gls:aco} parallelization techniques before, implementing the \gl
 With the experience gained throughout the implementation process, it was straightforward and took only about 1.5 hours despite being the first implementation.\\
 Then \textbf{Rayon} was utilized, which took only 15 minutes, because the code from \textit{std} only needed to be adapted for the use of parallel iterators.
 This lead to the variant \textit{rayon-simple}.
-Since the parallel iterator was used to essentially spawn $n$ threads, it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
+Since the parallel iterator was used to essentially spawn $n$ threads (schematically shown in listing \ref{lst:cgms_pseudo}), it was tried next to flatten this into only one big loop, such that Rayons thread pool really comes into play.
 About 30 to 45 minutes were spent on this, for re-writing code and because the number of iterations were not counted correctly, caused by concurrency.
 \textit{rayon-flattened} is the result of this.\\
 This flattened scheme was also utilized to tackle the last implementation with \textbf{rust-ssp}.
@@ -2799,8 +2818,8 @@ But, \textit{Tokio} is designed for \gls{gls:io}-intensive tasks, meaning it had
 It also has a steeper learning curve than other libraries like \textit{Rayon}, but offers a rich feature set based on the \gls{gls:api} of the standard library.
 
 To conclude, it is no wonder that \textit{Rayon} is so popular and used by many programmers as well as websites, that explain parallelism in Rust.
-Based on the presented results, it is recommendable to use \textit{Rayon}, to easily parallelize existing sequential code, and to write structured parallel code from scratch.
-Another viable option is the \textit{standard library} itself.
+Based on the presented results, it is recommendable to use \textit{Rayon}, to easily parallelize existing sequential code, and to write structured parallel code fast.
+Another viable option is the \textit{standard library} itself, which is nice to use - at least when using a scope to spawn threads - and turned out to be the most performant library out of the tested ones.
 If using pipeline patterns seems sensible, maybe use a library like \gls{gls:ppl} \cite{bib:ppl} instead of \textit{rust-ssp}, since it follows almost the same structure, but is maintained and better documented.
 It furthermore seems to support multiple computational nodes, which is interesting for \gls{gls:hpc}.
 For web programming, or any other application with intensive \gls{gls:io}, \textit{Tokio} is the go-to library.
