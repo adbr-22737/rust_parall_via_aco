@@ -164,6 +164,9 @@
 \newacronym{gls:api}{API}{\emph{Application Programming Interface}}
 \newacronym{gls:rss}{RSS}{\emph{Resident Set Size}}
 
+\newacronym{gls:raii}{RAII}{\emph{Resource Acquisition Is Initialization}}
+\newacronym{gls:ast}{AST}{\emph{Abstract Syntax Tree}}
+
 % ====================================
 
 \usepackage[inkscapeformat=png]{svg}
@@ -298,30 +301,108 @@ abstract...
 \chapter{Background}
 \label{cha:background}
 
-\textit{In this chapter, ...}
+The core goal of this thesis is to analyze different parallelization libraries written in Rust regarding their performance and usability, by implementing four different parallel \gls{gls:aco} algorithms, and solving the classical symmetrical \gls{gls:tsp}.
+Since these are a lot of different topics, basic background needs to be established.
+In this chapter, the programming language Rust will be presented alongside the utilized parallelization libraries.
+Next, the \gls{gls:tsp} will be explained, and after that \gls{gls:aco}, where it is also delved deeper into \gls{gls:sota} algorithms, both serial and parallel.
+At last, the used metrics and profiling tools are presented.
 
 \section{Rust}
 \label{sec:rust}
 
+This section presents the programming language Rust, its characteristics, features, as well as capabilities.
+After a basic overview is given, an eye is put on parallelization, what libraries are available, and how they work.
+
 \subsection{Serial Rust}
 \label{subsec:serial_rust}
 
-Rust
-\begin{itemize}
-	\item no garbage collection but ownership instead -> compiler can ensure many things e.g. that programs are data race free
-	\item APIs for data parallelism: \textit{Rayon} and \textit{Tokio} -> they miss abstractions for stream parallelism
-	\item designed for reliability, performance, ergonomics
-	\item struct, traits, closures (lambda fucntions) and modules as central elements
-	\item ownership and borrowing similar to RAII in C++ but simpler for the programmer -> prevents most common errors (use-after-free, data-races, ...) -> valid programms can be rejected by the compiler
-	\item only one mutable reference or immutable multiple times
-	\item pointer-types (e.g. Rc that check borrowing at runtime) and low-level-pointers and unsafe Rust exist to make code run, that otherwise would be rejected
-	\item Makros -> processed after building AST -> powerful for abstractions
-	\item Rust nice for parallelism because no data races
-\end{itemize}
+Rust \cite{bib:rust_lang} is a general-purpose, statically typed programming language developed by Mozilla Research and was made first publicly available in 2012.
+It is therefore a quite new language, that combined many features from previous, older languages in order to deliver performance, type safety, ergonomics, concurrency, reliability, and memory safety.
+This is done without a typical garbage collector.
+Instead, a similar concept as \gls{gls:raii} in modern C++ was chosen, where each variable has a lifetime inside a scope.
+This begins upon creation of the variable and a variable is automatically dropped when it goes out of scope, leaving no option for classical unsafe situations like dangling pointers et cetera.
+This idea is enforced by the compiler, that includes the so called \textit{borrow checker}, that makes sure, that no two scopes have both mutable access to a variable, and that no variable can be used, after it has been dropped.
+This makes Rust data-race free, too, as was also formally proven by \cite{bib:rust_belt}, making it a really nice option for the use in \gls{gls:hpc}, where parallelization is urgent.
 
-also talk about why it is so nice for HPC (memory safety, thread-safety, and LLVM optimizations),
-static checking leading to less errors
+As many other languages, Rust \cite{bib:rust_lang_book} offers similar features like \texttt{struct}s for defining more complex structures, \texttt{trait}s for defining common behavior, \texttt{mod}ules to organize code, or lambda functions, called \textit{closures}.
+Macros are a powerful tool, too, because they are processed after the \gls{gls:ast} has been built during the process of code generation using LLVM.
+This makes the implementation of abstractions far easier.\\
+\texttt{Enum}s are extensively used as well, since pattern matching is enabled by them.
+For example, error handling is not done with throwing exceptions, but by returning a variable of type \texttt{Result$<$O,E$>$}, which is an enumeration with the two possibilities \texttt{Ok(O)} and \texttt{Err(E)}.
+Another example is that Rust does not feature \texttt{null}.
+Rather, the \texttt{enum Option$<$T$>$} can be used, with its two instances \texttt{Some(T)} and \texttt{None}.\\
+At last, unsafe Rust is like an extension to the memory safe Rust.
+With the keyword \texttt{unsafe}, a scope is given, in which the compiler allows for instance to dereference raw pointers, calling unsafe functions, or the implementation of unsafe traits.
+One case where this might be needed, is in calling functions written in other languages.
+Here, the programmer has to ensure safety rather than the compiler.
+The limitations of static checking might also make the use of \texttt{unsafe} urgent.
+But in this thesis, unsafe Rust will not be of use, and moreover, should generally be avoided.
 
+Coming to the aforementioned core element of Rusts compiler: the borrow checker.
+One might ask oneself, how does it work.
+How does the compiler knows, when something has gone out of scope.
+And when is code valid.\\
+First, \textit{ownership} has to be introduced, which is greatly explained by \cite{bib:rust_lang_book}.
+But in short, each variable has exactly one owner, for example the function it is used in.
+Ownership can be passed to others, but then the variable is no more valid for the previous owner.
+And, when an owner goes out of scope, the variable gets dropped.
+With the code snippet in listing \ref{lst:ex_rust_borrow} explaining ownership and borrowing can be done more deeply.
+
+\begin{lstlisting}[label=lst:ex_rust_borrow, caption={Example code to demonstrate Rusts borrowing rules}]
+fn main() {
+	let arr = vec![0,1,2];
+	{
+		// valid underlying value -> valid reference
+		let borrow = &arr;
+		println!("{:?}", borrow);
+	}
+	{
+		// 'arr' moved in this scope
+		let moved = arr;
+		println!("{:?}", moved);
+		// 'arr' and 'moved' are dropped here (scope ends) 
+	}
+	// !!! another borrow/access of 'arr' is prevented !!!
+	println!("{:?}", &arr); // "value borrowed here after move"
+}
+\end{lstlisting}
+
+As can be seen, a scope is given by curly brackets.
+When a variable is used in a new scope as it is, it moves into the scope, for example when calling a function, or in this case by writing \texttt{\{...\}}.
+This happens in line 9.
+Now that \texttt{arr} lives in the new scope, it gets dropped when the scope ends in line 12.
+Therefore, it cannot be used again in line 15 and a compile time error is thrown.
+The reason why the scope from lines 3 to 7 has not this effect, is because the variable is taken by reference (\texttt{\&arr}).
+References simply refer to the variable and cause no moving of the ownership.
+There are mutable references (\texttt{\&mut}), too, such that the value of a variable can be changed without moving the ownership.
+But, only one mutable reference is allowed at a time, to prevent data races.
+An example, where the compiler prevents this error type, is shown in listing \ref{lst:ex_rust_mult_mut}.
+References enable easy use of functions, since otherwise ownership would always be lost to called functions.
+
+\begin{lstlisting}[label=lst:ex_rust_mult_mut, caption={Example code to show that no two mutable borrows are possible simultaneously}]
+let mut arr = vec![0,1,2];
+{
+	let borrow1 = &mut arr;
+	borrow1[0] += 1;
+	// "cannot borrow `arr` as mutable more than once at a time"
+	let borrow2 = &mut arr;
+	borrow2[1] += 1;
+	// this last use of 'borrow1' would need to be before line 6
+	println!("{:?}", borrow1);
+	println!("{:?}", borrow2);
+}
+println!("{:?}", arr); // no problem (not moved, only borrowed)
+\end{lstlisting}
+
+In general, Rust is a really powerful modern language with emphasis on memory and thread-safety.
+It might be hard to understand at first, but with a bit of practice, it may enhance productivity, and will push performance, reliability and safety.
+This is done through static checking, imposed by the presented ownership rules, which prevents the most common basic errors in other languages at compile time.
+The possibility to use LLVM optimizations is also of great use, since more performance improvements can result from that.
+For all those reasons, Rust is among the highest ranking popular programming languages, and is becoming increasingly more utilized.
+For example, \url{https://spectrum.ieee.org/top-programming-languages-2024} combined many metrics and in the overall spectrum, Rust is among the top-10.
+With its properties and promises, Rust is also highly relevant for \gls{gls:hpc}, where nowadays old languages like C or Fortran are still used, which are prone to errors even for experienced programmers.
+
+\newpage
 
 \subsection{Parallelization in Rust}
 \label{subsec:par_rust}
@@ -587,7 +668,7 @@ Additionally to the aforementioned features, \textit{Tokio} offers handy macros,
 \section{Traveling Salesman Problem}
 \label{sec:tsp}
 
-The \gls{gls:tsp} is a NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
+The \textit{Traveling Salesman Problem} is a NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
 Hereby, static means that the problem will not develop over time.
 It rather stays the same throughout solving it.\\
 A graph $G$ is defined as the tuple of the set of nodes $N$ and the set of edges $E$, expressed as $G = (N,E)$.
@@ -641,7 +722,7 @@ In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchm
 \section{Ant Colony Optimization}
 \label{sec:aco}
 
-\gls{gls:aco} is a population-based approach for solving NP-hard static combinatorial problems, like the \gls{gls:tsp} presented in section \ref{sec:tsp}.
+\textit{Ant Colony Optimization} is a population-based approach for solving NP-hard static combinatorial problems, like the \gls{gls:tsp} presented in section \ref{sec:tsp}.
 It was proposed by \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
 As the name suggests, \gls{gls:aco} was inspired by real ant colonies, more concrete by their foraging behavior.
 
@@ -655,7 +736,7 @@ Because pheromones evaporate and ants cannot place new ones fast enough on longe
 And since ants prefer to follow traces with high amounts of pheromone, this process reinforces ever shorter routes.
 After some time, there will be no pheromone left on long, suboptimal routes, and all ants eventually follow the shorter, optimal route.
 
-The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic.
+The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic, which was presented by \cite{bib:original_aco_ant_system}.
 After that, we will dive deeper into parallelization techniques in section \ref{subsec:parall_tech_aco} based on a taxonomy developed by Pedemonte et al. \cite{bib:survey_parallel_aco}.
 
 \subsection{Serial Ant Colony Optimization}
@@ -740,7 +821,7 @@ This leads to a globally good solution based on local decisions made by weighted
 
 Now that the basic \gls{gls:aco} algorithm has been presented in the previous section, one of the best performing variants of \gls{gls:aco} developed by St{\"u}tzle and Hoos \cite{bib:mmas} is introduced: \gls{gls:mmas}.
 
-They found that the original \gls{gls:aco} algorithm, \gls{gls:as}, developed by \cite{bib:original_aco} was promising, but performed poorly on larger instances.
+They found that the original \gls{gls:aco} algorithm, \gls{gls:as}, developed by \cite{bib:original_aco_ant_system} was promising, but performed poorly on larger instances.
 As research continued, algorithmic variants emerged.
 Notably, those that performed better used a greedier search, such as allowing only certain ants to contribute to the pheromone update.
 Some of these variants and what they did differently are listed below:

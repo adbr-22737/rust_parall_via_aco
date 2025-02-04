@@ -1,6 +1,6 @@
 // standard
 use core::panic;
-use std::{env, mem::size_of, time::SystemTime};
+use std::{env, time::SystemTime};
 
 // other crates
 use tsplib::Instance;
@@ -769,7 +769,33 @@ fn print_help() {
 }
 
 fn test_main() { 
-    eprintln!("Size of usize: {}", size_of::<usize>());
+    // let mut arr = vec![0,1,2];
+    // {
+    //     let borrow1 = &mut arr;
+    //     borrow1[0] += 1;
+    //     let borrow2 = &mut arr;
+    //     borrow2[1] += 1;
+    //     println!("{:?}", borrow1);
+    //     println!("{:?}", borrow2);
+    // }
+    // println!("{:?}", arr);
+
+    // let arr = vec![0,1,2];
+	// {
+	// 	// valid underlying value -> valid reference
+	// 	let borrow = &arr;
+	// 	println!("{:?}", borrow);
+	// }
+	// {
+	// 	// 'arr' moved in this scope
+    //     let moved = arr;
+	// 	println!("{:?}", moved);
+	// 	// 'arr' and 'moved' are dropped here (scope ends) 
+	// }
+	// // !!! another borrow/access of 'arr' is prevented !!!
+	// println!("{:?}", &arr); // ERROR: "value borrowed here after move"
+
+    // eprintln!("Size of usize: {}", size_of::<usize>());
 
     // // WOKRING: using scopes or drop(...) to unlock the mutex
     // let x = std::sync::Mutex::new(5);
