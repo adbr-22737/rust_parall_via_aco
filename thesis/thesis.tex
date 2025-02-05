@@ -122,7 +122,10 @@
 	\fi%
 }
 
+% nogroupskip for no skips
 \usepackage[acronyms,nonumberlist]{glossaries}
+% for showing it in two columns
+\usepackage{glossary-mcols}
 
 % ========== Abbreviations ===========
 
@@ -160,12 +163,15 @@
 
 \newacronym{gls:hpc}{HPC}{\emph{High Performance Computing}}
 \newacronym{gls:cpu}{CPU}{\emph{Central Processing Unit}}
+\newacronym{gls:gpu}{GPU}{\emph{Graphics Processing Unit}}
+\newacronym{gls:tpu}{TPU}{\emph{Tensor Processing Unit}}
 \newacronym{gls:io}{I/O}{\emph{Input/Output}}
 \newacronym{gls:api}{API}{\emph{Application Programming Interface}}
 \newacronym{gls:rss}{RSS}{\emph{Resident Set Size}}
 
 \newacronym{gls:raii}{RAII}{\emph{Resource Acquisition Is Initialization}}
 \newacronym{gls:ast}{AST}{\emph{Abstract Syntax Tree}}
+\newacronym{gls:simd}{SIMD}{\emph{Single-Instruction, Multiple-Data}}
 
 % ====================================
 
@@ -247,7 +253,17 @@
 %Abstract
 \chapter*{Abstract}
 
-abstract...
+- parallel programming is becoming more and more urgent -> introducing parallelism easily and safe (without memory errors, race conditions) would be great
+
+- Rust comes into play -> new language focusing on performance, memory safety, thread safety -> increasingly more used
+
+- this thesis evaluates Tokio, Rayon, rust-ssp and standard library regarding usability and performance -> to give comprehensive starting point for any programmer
+
+- benchmark problem is solving TSP with SOTA parallel ACO algorithms on shared memory machine -> make comparison between them too, since not done yet this extensively
+
+- with that: found that Rayon, but also the standard library are really performant and nice to use, Tokio is the choice in asynchronous contexts (web programming)
+
+- regarding ACO: island model for best solutions and flexibility, cgms for minimal memory and fast convergence, cellular when only time is of interest (because always one colony, only split up)
 
 %\cleardoublepage
 
@@ -257,6 +273,10 @@ abstract...
 %\newpage
 
 % List of Abbreviations
+\renewcommand{\glossarypreamble}{\glsfindwidesttoplevelname[\currentglossary]}
+\setglossarystyle{mcolalttree}
+%\setglossarystyle{alttree}
+
 \printnoidxglossary[type=\acronymtype, title=List of Abbreviations]
 %\printglossary[type=\acronymtype, title=List of Abbreviations]
 \clearpage
@@ -270,33 +290,58 @@ abstract...
 \chapter{Introduction}
 \label{cha:introduction}
 
-\textit{In this chapter, ...}
+Moore's law states that the number of transistors in an integrated circuit doubles about every two years.
+This experience-curve law held roughly true to this day.
+But, a physical limit is in reach as advances are made in the nanometers.
+Therefore, instead of developing increasingly denser chips, using more processors and parallelizing applications is way more economical.
+This is also the reason, why \glspl{gls:gpu} and \glspl{gls:tpu} are on the rise.
+Those purposely built architectures for extreme \gls{gls:simd} parallel processing are very useful for speeding up execution.
+One prominent example is the training of Large Language Models and other sophisticated artificial intelligence models, where whole data centers are needed \cite{bib:dell_llm_training}.
 
-%\section{Motivation}
+The moral of these facts is, that it is becoming urgent to be able to introduce parallelism easily in applications.
+Otherwise, the capabilities of modern computer systems cannot be fully utilized.
+But this is often hard to accomplish, since many languages are not designed for parallel applications.
+Moreover, widely used ones like C and C++, require the programmer to take care of acquiring and freeing memory, making them unsafe, such that security vulnerabilities can be introduced by even the most experienced programmers.
+Regarding parallelism, race conditions may occur, for example because two threads accessed a shared variable at the same time.\\
+The 2012 by Mozilla Research introduced programming language Rust \cite{bib:rust_lang} may come to the rescue, as it is memory and thread-safe \cite{bib:rust_belt} by introducing \textit{ownership}.
+Thereby, the compiler can make sure, that only one process at a time can change the value of a variable.
+Furthermore, memory is automatically freed.
+Those properties make it a very popular language despite it being relatively new.
+To name just a few, Amazons AWS cloud platform is using Rust, Discord and Facebook are utilizing it, Google has written about 21\% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself is using it inside the Servo browser as well as parts of firefox \cite{bib:rust_companies}. 
+And the list goes on.
+Despite the safety properties, performance is kept up, among others, due to the ownership concept, which makes the use of a garbage collector unnecessary.
+This makes the Rust language a prominent candidate for future \gls{gls:hpc} applications, too, where C, C++, and Fortran are still used extensively.\\
+All of this motivates the analysis of parallelization libraries written in Rust, regarding the usability, performance, and how easy it is to introduce parallelism.
+\textit{Tokio} \cite{bib:tokio}, \textit{Rayon} \cite{bib:rayon}, and \textit{rust-ssp} \cite{bib:rust_ssp} were identified, which all present different approaches to parallelization.
+For comparison Rusts \textit{standard library} was utilized as well.
 
-% \begin{figure}[ht]
-	% 	\centering
-	% 	\begin{subfigure}{0.45\textwidth}
-		% 		\centering
-		% 		\includegraphics[width=0.9\textwidth]{OVGU-INF}
-		% 		\caption{Left}
-		% 		\label{fig:left}
-		% 	\end{subfigure}
-	% 	\begin{subfigure}{0.45\textwidth}
-		% 		\centering
-		% 		\includegraphics[width=0.9\textwidth]{OVGU-INF}
-		% 		\caption{Right}
-		% 		\label{fig:right}
-		% 	\end{subfigure}
-	% 	\caption{Caption}
-	% 	\label{fig:both}
-	% \end{figure}
+Nowadays, the aforementioned Large Language Models are most prominent for machine learning.
+But they seem to only get ever bigger and more expensive.
+And since they seem to can do anything, it is tried to use them everywhere, what is not always sensible.
+This thesis tries to look back to more simple, yet powerful optimization algorithms.
+One of them out of the family of intelligent systems is \gls{gls:aco}.
+This meta-heuristic is utilizing the foraging behavior of ant colonies as an exemplary, to find optimal solutions.
+The most prominent benchmark problem for it is the \gls{gls:tsp}, which will be utilized here, too.\\
+For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified, that use different schemata based on the taxonomy by \cite{bib:survey_parallel_aco}, namely the \textit{Parallel Independent Runs}, \textit{island}, \textit{cellular}, and \textit{coarse-grain Master-Slave} models.
+They were compared against the sequential \textit{Max-Min Ant System} \cite{bib:mmas} algorithm.
+The implementations are performed with the four Rust parallelization libraries, giving therefore insight to their usability and performance.
+Alongside, an extensive comparison of the \gls{gls:aco} algorithms, performed on the same shared memory system, can be given.
+This is of great scientific interest, since most works focused on only one or two models, or surveys like \cite{bib:survey_parallel_aco} did literature reviews, comparing performance results gathered on different computer systems.
 
-% You can refer to the subfigures (\cref{fig:left,fig:right}) or the figure (\cref{fig:both}).
+It was found, that the library \textit{Rayon} can introduce parallelism really easily with its concept of parallel iterators.
+It is easily understandable and nice to use.
+Rusts \textit{standard library} was often most performant and turned out to be nice to handle, since, similarly to Rayon, plain references could be passed to the threads, resulting in more concise code.
+The used benchmark problem was not very well suited to \textit{Tokio}, as it is the go-to library for \gls{gls:io}-intensive asynchronous programming in Rust.
+But when web programming is attended, Tokio should be your choice.
+\textit{Rust-ssp} turned out to be disappointing, because of unclear error messages and resulting larger, unclear code.
+It could not hold up to its promises of being simple to learn and use.\\
+Other libraries like \textit{crossbeam} or \gls{gls:ppl} \cite{bib:ppl} would have also been interesting to analyze.\\
+Regarding the \gls{gls:aco} algorithms, if finding the best solutions is of main interest, the \textit{island} model should be chosen.
+It is furthermore scalable and very flexible with regard to the communication topology.
+The smallest memory requirement has \textit{coarse-grain Master-Slave} and the convergence speed is high, too.
+If memory is no problem, the \textit{cellular} model might be the model with lowest execution times, because no matter the thread count, only one colony is used and split up, different to the others, where as many colonies as threads are being utilized.\\
+Other parallel \gls{gls:aco} algorithms like \textit{medium-grain Master-Slave} would have been interesting to implement as well, since this model can split the problem in parts, enabling very large ones to be processed.
 
-%\section*{Summary}
-
-%\lipsum[2]
 
 \chapter{Background}
 \label{cha:background}
@@ -1162,7 +1207,7 @@ In it, figuring out the peak memory usage, which is of interest in parts of this
 The problem with Valgrind and its tools is the significant slow down in runtime.
 For example for \texttt{massif}, it is estimated that programs will run about 20-times slower than normal \cite{bib:valgrind}.
 This is also the reason, why simulation profilers might not be suited very well all the time, since they may distort the execution of the real running program.
-Furthermore, just running an simulation leaves room for errors or inaccuracies, because not the whole computer system can be accurately simulated.
+Furthermore, just running a simulation leaves room for errors or inaccuracies, because not the whole computer system can be accurately simulated.
 
 Therefore, a profiler that does not noticeably slow done the program execution, and that can tap into the execution without being compiled with the program or running simulations, would be beneficial.
 One of them is \texttt{perf} \cite{bib:perf}.
