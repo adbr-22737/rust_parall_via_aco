@@ -754,7 +754,7 @@ def main():
                 print("No files specified!")
                 return
 
-            df = pd.DataFrame(columns=['lib', 'nthreads', 'cost', 'stop_iter'])
+            df = pd.DataFrame(columns=['lib', 'nthreads', 'cost', 'stop_iter', 't_total'])
             instance = None
             algo = None
             early_stop = None
@@ -791,16 +791,28 @@ def main():
 
                 stop_iter = int(params[params['name'] == 'stop_iter'].reset_index()['value'][0])
 
+                stats = load_stats(file)
+                t_total = int(stats[stats['name'] == 'seq_mmas'].reset_index()['value'][0])
+
                 nthreads = int(file_split[3].split("-")[1])
                 lib = file_split[2]
 
-                df.loc[len(df.index)] = [lib, nthreads, cost, stop_iter]
+                df.loc[len(df.index)] = [lib, nthreads, cost, stop_iter, t_total]
 
             early_stop = int(early_stop)
 
-            grouped = df.groupby(["lib", "nthreads"]).agg({"cost": ["mean", "std", "min", "max"], "stop_iter": ['mean', 'std', 'min', 'max']})#.reset_index()
+            grouped = df.groupby(["lib", "nthreads"]).agg({
+                "cost": ["mean", "std", "min", "max"], 
+                "stop_iter": ['mean', 'std', 'min', 'max'],
+                "t_total": ['mean', 'std', 'min', 'max']
+            })#.reset_index()
             sorted = grouped.sort_values(by=['lib', 'nthreads']).reset_index()
-            sorted.columns = ['lib', 'nthreads', 'cost_mean', 'cost_std', 'cost_min', 'cost_max', 'stop_mean', 'stop_std', 'stop_min', 'stop_max']
+            sorted.columns = [
+                'lib', 'nthreads', 
+                'cost_mean', 'cost_std', 'cost_min', 'cost_max', 
+                'stop_mean', 'stop_std', 'stop_min', 'stop_max',
+                't_mean', 't_std', 't_min', 't_max'
+            ]
 
             plt.clf()
             plt.title(f'convergence comparison for {algo} on {instance} (early_stop={early_stop})')

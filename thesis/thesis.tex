@@ -345,7 +345,8 @@ Other libraries like \textit{crossbeam} or \gls{gls:ppl} \cite{bib:ppl} would ha
 Regarding the \gls{gls:aco} algorithms, if finding the best solutions is of main interest, the \textit{island} model should be chosen.
 It is furthermore scalable and very flexible with regard to the communication topology.
 The smallest memory requirement has \textit{coarse-grain Master-Slave} and the convergence speed is high, too.
-If memory is no problem, the \textit{cellular} model might be the model with lowest execution times, because no matter the thread count, only one colony is used and split up, different to the others, where as many colonies as threads are being utilized.\\
+If memory is no problem, the \textit{cellular} model might be the model with lowest execution times, because no matter the thread count, only one colony is used and split up, different to the others, where as many colonies as threads are being utilized.
+But, in realistic scenarios where early stopping is used, \textit{coarse-grain Master-Slave} has almost equal because of the faster convergence, annihilating the one advantage of the cellular model.\\
 Other parallel \gls{gls:aco} algorithms like \textit{medium-grain Master-Slave} would have been interesting to implement as well, since this model can split the problem in parts, enabling very large ones to be processed.
 
 
@@ -2500,6 +2501,19 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 	\label{fig:convergence}
 \end{figure}
 
+Apart from the stop-iteration, which is the maximum out of all utilized colonies per algorithm, the actual measured total wall-clock time is of interest, too, since the \textit{cellular} model is always using one colony no matter the thread count, while the others are utilizing as many colonies as threads, $n$, and perform therefore effectively $n$-times more iterations as shown.
+The most realistic scenario is probably the use of early stopping.
+Therefore, with the data from the previous two plots, the measured execution time is shown against the thread count next in figure \ref{fig:convergence_exec_time}.
+It can clearly be seen, that the \textit{cellular} model is the fastest model to execute, because of the aforementioned splitting of the grid instead of using more colonies.
+But, because of the way faster convergence and less memory requirements, and therefore less time spent on loading data, the \gls{gls:cgms} model is almost as fast, if not faster especially for smaller instances.
+
+\begin{figure}[h]
+	\centering
+	\includesvg[width=0.6\textwidth]{convergence_and_quality/convergence-exec-time-summary-plot_lin318.svg}
+	\caption{Measured wall-clock time with early stopping enabled with a rising number of threads on TSPLIB instance lin318}
+	\label{fig:convergence_exec_time}
+\end{figure}
+
 In conclusion, \gls{gls:pir} can find surprisingly good solutions and is really easy to implement, as no communication is used.
 But if solution quality is really important, and if execution time as well as thread count pose no problem to you, the \textit{island} model is probably the best choice.
 It can consistently find really good solutions across all \gls{gls:tsp} instances.
@@ -2516,8 +2530,12 @@ So even when utilizing more ants to find better solutions with this model, a hug
 In contrast, \gls{gls:cgms} is using only one pheromone matrix.
 \gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
 One has to keep in mind, that $m \gg n$.
-Therefore, the \textit{cellular} model has huge memory requirements, and using it might only be advisable, if a problem is so large, that splitting it becomes necessary.
-But in this case, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
+Therefore, the \textit{cellular} model has the highest memory requirements.
+Moreover, this model is not splitting a problem in parts, but rather distributes its ants onto many processors.
+Therefore, no further benefit is yielded by the \textit{cellular} model.
+In this case of needing to split a problem in parts, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
+
+\newpage
 
 \section{Memory Scalability}
 \label{sec:eval_mem_scalability}
@@ -2929,7 +2947,8 @@ In conclusion, if time and space are no problem, and if the solution quality is 
 It furthermore scales well, is easily distributable across many nodes, and offers several possibilities for communication topologies.
 If the objective is reversed, \gls{gls:cgms} is probably the best choice, since it converges the fastest while utilizing the least amount of memory.
 The \textit{cellular} model requires a lot of memory.
-But if this is no problem and only execution time is of interest, it might be best suited, because only one colony is used no matter the thread count, while the others utilize as many colonies as threads, not reducing the real execution time with rising number of threads.\\
+But if this is no problem and only execution time is of interest, it might deliver the smallest wall-clock times, because only one colony is used no matter the thread count.
+Contrary, the others utilize as many colonies as threads, whereby the wall-clock time is not reduced with a rising number of threads.\\
 Apart from the presented four, there are way more algorithms to choose from. 
 If, for example, a problem is so big, that it does not fit in memory, \textit{medium-grained Master-Slave} models might be suited, as they split the problem into multiple parts.
 Therefore, the results of this thesis give, depending on specific requirements, a starting point for quite easily implementable, but still powerful \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
