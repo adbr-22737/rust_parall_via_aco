@@ -253,17 +253,23 @@
 %Abstract
 \chapter*{Abstract}
 
-- parallel programming is becoming more and more urgent -> introducing parallelism easily and safe (without memory errors, race conditions) would be great
-
-- Rust comes into play -> new language focusing on performance, memory safety, thread safety -> increasingly more used
-
-- this thesis evaluates Tokio, Rayon, rust-ssp and standard library regarding usability and performance -> to give comprehensive starting point for any programmer
-
-- benchmark problem is solving TSP with SOTA parallel ACO algorithms on shared memory machine -> make comparison between them too, since not done yet this extensively
-
-- with that: found that Rayon, but also the standard library are really performant and nice to use, Tokio is the choice in asynchronous contexts (web programming)
-
-- regarding ACO: island model for best solutions and flexibility, cgms for minimal memory and fast convergence, cellular when only time is of interest (because always one colony, only split up)
+With the increasing amount of multi-core architectures, parallel programming is becoming ever more urgent, to utilize the full computational potential of a machine.
+Introducing parallelism easily, at best without memory errors or race conditions, would be great.
+For that, the Rust programming language comes into play, since its focus lies on performance, memory and thread-safety.
+For those properties, Rust is becoming increasingly more popular and more often used.
+For the sake of parallel programming, the \textit{standard library} offers several features to spawn threads and for the communication between them.
+But, there are several libraries, too, out of which \textit{Tokio}, \textit{Rayon}, and \textit{rust-ssp} were chosen for comparison regarding performance and usability, such that a basic starting point can be given, for what which library may be best suited.\\
+As a benchmark, four parallel Ant Colony Optimization algorithms solving the Traveling Salesman Problem on a shared memory machine were chosen.
+They offer different patterns, enabling a deeper investigation of the parallelization libraries.
+Simultaneously, the algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, were analyzed regarding produced solution quality, their scaling behavior, as well as memory consumption.
+A comprehensive comparison between them performed on the same architecture is given, which was not done in previous works.\\
+With that, it was found, that \textit{Rayon} is most usable by introducing parallelism with its parallel iterators, leading to concise code.
+The \textit{standard library} is also nice to use, since plain references instead of atomic reference counters can be utilized.
+\textit{Tokio} is the go-to library for asynchronous programming.
+It could not shine in this work, since experiments were performed on a shared memory system and Ant Colony Optimization is very CPU-intensive, resulting in barely any I/O, where \textit{Tokio} would show its potential.
+But, its API is similar to the standard library, making it easy to adapt code.
+Regarding the algorithms, the \textit{Island} model should be chosen, if finding the best solutions is of interest, while \textit{Coarse-grain Master-Slave} has the smallest memory footprint and converges the fastest.
+If memory is not the limiting factor, the \textit{Cellular} model can be the one with the fastest execution time.
 
 %\cleardoublepage
 
