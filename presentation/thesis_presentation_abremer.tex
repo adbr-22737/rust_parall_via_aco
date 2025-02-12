@@ -26,6 +26,8 @@
 \usepackage{upquote}
 \usepackage{xcolor}
 
+\usepackage[justification=centering]{caption}
+
 \usepackage[capitalise,noabbrev]{cleveref}
 
 \usepackage[color=ovgu-orange]{todonotes}
@@ -38,10 +40,10 @@
 \renewcommand{\newblock}{}
 
 \lstset{
-	basicstyle=\ttfamily\small,
+	basicstyle=\small\ttfamily,
 	commentstyle=\color{ovgu-darkgray},
 	keywordstyle=\color{ovgu-blue},
-	numberstyle=\ttfamily\small\color{ovgu-darkgray},
+	numberstyle=\ttfamily\color{ovgu-darkgray},
 	stringstyle=\color{ovgu-purple},
 	rulecolor=\color{ovgu-lightgray},
 	frame=single,
@@ -54,10 +56,61 @@
 	showstringspaces=false,
 	upquote=true,
 	tabsize=4,
-	gobble=4,
+	gobble=0,
 	captionpos=b,
 	abovecaptionskip=\medskipamount,
 }
+
+\usepackage[acronyms,nonumberlist]{glossaries}
+%% for showing it in two columns
+%\usepackage{glossary-mcols}
+
+% ========== Abbreviations ===========
+
+\makenoidxglossaries
+
+\newacronym{gls:sota}{SOTA}{\emph{State-Of-The-Art}}
+
+\newacronym{gls:aco}{ACO}{\emph{Ant Colony Optimization}}
+\newacronym{gls:mmas}{MMAS}{\emph{Max-Min Ant System}}
+\newacronym{gls:pts}{PTS}{\emph{Pheromone Trail Smoothing}}
+\newacronym{gls:acs}{ACS}{\emph{Ant Colony System}}
+\newacronym{gls:as}{AS}{\emph{Ant System}}
+\newacronym{gls:eas}{eAS}{\emph{elitist Ant System}}
+\newacronym{gls:rbas}{rbAS}{\emph{rank-based Ant System}}
+\newacronym{gls:hcf}{HCF}{\emph{Hyper-Cube Framework}}
+
+\newacronym{gls:pir}{PIR}{\emph{Parallel Independent Runs}}
+\newacronym{gls:cgms}{CGMS}{\emph{Coarse-Grain Master-Slave}}
+
+\newacronym{gls:papi}{PAPI}{\emph{Partially Asynchronous Parallel Implementation}}
+
+\newacronym{gls:spp}{SPP}{\emph{Structured Parallel Programming}}
+\newacronym{gls:psp}{PSP}{\emph{Parallel Stream Processing}}
+\newacronym{gls:ssp}{SSP}{\emph{Structured Stream Parallelism}}
+\newacronym{gls:ilp}{ILP}{\emph{instruction-Level Parallelism}}
+\newacronym{gls:tbb}{TBB}{\emph{Thread Building Block}}
+\newacronym{gls:ppl}{PPL}{\emph{Parallelo Parallel Library}}
+\newacronym{gls:dp}{DP}{\emph{Data Parallelism}}
+
+\newacronym{gls:loc}{LOC}{\emph{Lines Of Code}}
+
+\newacronym{gls:tsp}{TSP}{\emph{Travelling Salesman Problem}}
+
+\newacronym{gls:gcd}{GCD}{\emph{Greatest Common Divisor}}
+
+\newacronym{gls:hpc}{HPC}{\emph{High Performance Computing}}
+\newacronym{gls:cpu}{CPU}{\emph{Central Processing Unit}}
+\newacronym{gls:gpu}{GPU}{\emph{Graphics Processing Unit}}
+\newacronym{gls:tpu}{TPU}{\emph{Tensor Processing Unit}}
+\newacronym{gls:io}{I/O}{\emph{Input/Output}}
+\newacronym{gls:api}{API}{\emph{Application Programming Interface}}
+\newacronym{gls:rss}{RSS}{\emph{Resident Set Size}}
+
+\newacronym{gls:raii}{RAII}{\emph{Resource Acquisition Is Initialization}}
+\newacronym{gls:ast}{AST}{\emph{Abstract Syntax Tree}}
+\newacronym{gls:simd}{SIMD}{\emph{Single-Instruction, Multiple-Data}}
+
 
 \newcommand{\navframetitle}[1]{\frametitle{#1\hfill{\footnotesize\lastsection{}}}}
 
@@ -101,8 +154,8 @@ Otto von Guericke Universität Magdeburg
 	\begin{figure}[h]
 		\centering
 		\includegraphics[height=0.7\textheight]{Moore's_Law_Transistor_Count_1970-2020.png}
-		\captionsetup{justification=centering}
-		\caption{Transistor count on chips supporting Moore's law \tiny{(By Max Roser, Hannah Ritchie - https://ourworldindata.org/uploads/2020/11/Transistor-Count-over-time.png, CC BY 4.0, https://commons.wikimedia.org/w/index.php?curid=98219918)}}
+%		\captionsetup{justification=centering}
+		\caption{Transistoranzahl auf Prozessoren unterstützen \textit{Moore's law} \tiny{(By Max Roser, Hannah Ritchie - https://ourworldindata.org/uploads/2020/11/Transistor-Count-over-time.png, CC BY 4.0, https://commons.wikimedia.org/w/index.php?curid=98219918)}}
 		\label{fig:moores_law}
 	\end{figure}
 \end{frame}
@@ -111,8 +164,8 @@ Otto von Guericke Universität Magdeburg
 	\begin{figure}[h]
 		\centering
 		\includegraphics[height=0.7\textheight]{NAND_scaling_timeline.png}
-		\captionsetup{justification=centering}
-		\caption{NAND-Scaling timeline \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
+%		\captionsetup{justification=centering}
+		\caption{Entwicklung des ``half pitch'' \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
 		\label{fig:nand_scaling}
 	\end{figure}
 \end{frame}
@@ -131,7 +184,7 @@ Otto von Guericke Universität Magdeburg
 			\begin{itemize}
 				\item Training Machine Learning Modelle
 				\item Wettermodelle
-				\item ...
+				\item etc.
 			\end{itemize}
 		\end{itemize}
 	\end{center}
@@ -143,11 +196,11 @@ Otto von Guericke Universität Magdeburg
 	\end{center}
 	\pause
 	\noindent\rule[0.5ex]{\linewidth}{1pt}
-	Problem:
+	Probleme:
 	\begin{itemize}
 		\item Programmiersprachen nicht dafür entworfen
-		\item[und:] in performanten Sprachen wie C \& C++, Programmierer muss sich um Speicher kümmern
-		\item[$\rightarrow$] Sicherheitslücken, selbst von Erfahrenen
+		\item manuelle Speicher(de)allokation in performanten Sprachen wie C \& C++
+		\item[$\rightarrow$] Sicherheitslücken, selbst durch erfahrene Programmierer
 	\end{itemize}
 	\begin{center}
 		\textit{19.07.2024: CrowdStrike (in C) - Länge eines Arrays wurde nicht überprüft}
@@ -175,74 +228,117 @@ Otto von Guericke Universität Magdeburg
 	\navframetitle{Motivation}
 	\begin{itemize}
 		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
-		\item erwiesen memory- und thread-safe \cite{bib:rust_belt}
-		
+		\item erwiesen memory- und thread-safe \cite{bib:rust_belt} durch \textit{Ownership}-Konzept
+		\item wachsende Popularität
+		\begin{itemize}
+			\item Amazon AWS
+			\item Discord, Facebook
+			\item ~ 21 \% des Android-Codes
+			\item Mozillas Servo browser \& Teile von Firefox
+		\end{itemize}
+		\item performant da kein Garbage-Collector
 	\end{itemize}
+	\pause
+	\begin{center}
+		$\rightarrow$ motiviert Analyse von Parallelisierungsbibliotheken
+	\end{center}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Serielles Rust}
+	\begin{itemize}
+		\item Konzept ähnlich zu \gls{gls:raii}
+	\end{itemize}
+	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielles Rust}
+	\lstinputlisting[caption={Beispiel, um zu zeigen, dass mehrere \textit{mutable borrows} nicht simultan möglich sind \\$\rightarrow$ verhindert \textit{race conditions}}, label=lst:ex_rust_mult_mut]{ex\_rust\_mult\_mut.rs}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
 \end{frame}
 
-%\begin{frame}[fragile]
-%	\navframetitle{{\textit{Ausblick}: Power Query M}}
-%
-%	\textit{Übung macht den Meister.}\\
-%	\textrightarrow\space bald verstanden, wie M funktioniert \& selbst Quelltext geschrieben
-%	\linebreak
-%
-%	\begin{lstlisting}[caption={Eine rekursive Funktion geschrieben in M}, label={lst:rec_M_example}, gobble=8, language=ML]
-%		replace_whitespaces_with_one = (t as text) as text => 
-%		if Text.Contains(t, "  ") then @replace_whitespaces_with_one(Text.Replace(t, "  ", " ")) 
-%		else t
-%	\end{lstlisting}
-%\end{frame}
+
+\section{Traveling Salesman Problem \& Ant Colony Optimization}
+\label{sec:tsp_aco}
+
+\begin{frame}
+	\navframetitle{TSP}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielle ACO}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierungstechniken}
+	
+	hier auch ``Analyzing Algorithms and Libraries''
+\end{frame}
+
+
+\section{Metriken \& Profiling}
+\label{sec:metrics_profiling}
+
+\begin{frame}
+	\navframetitle{Metriken}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Tools für Profiling}
+\end{frame}
+
+
+\section{Methodik}
+\label{sec:methodology}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung}
+	
+	einige Beispiele wie gut es bspw mit Rayon geht und damit man Gefühl bekommt, wie Code mit jeder Library aussieht
+	
+	nicht so detailliert wie in Arbeit
+\end{frame}
+
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Lösungsqualität}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Speicherverbrauch}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
+\end{frame}
+
 
 \section{Zusammenfassung \& Ausblick}
 \label{sec:conclusion_outlook}
 
-%\begin{frame}[plain,noframenumbering]
-%    \frametitle{\textit{\textbf{Gliederung}}}
-%    \begin{center}
-%        \large
-%        \textbf{Zusammenfassung}
-%    \end{center}
-%\end{frame}
-
 \begin{frame}
 	\navframetitle{Zusammenfassung}
-    \begin{itemize}
-        \item Abläufe \& Tätigkeiten im Controlling \& der IT kennengelernt
-        \item \textit{\glqq Programmieren\grqq{}}: Angular (Typescript, HTML, CSS), C\#, M, VBS, Excel
-        \pause 
-        \item vor allem organisiertes Arbeiten
-        \begin{itemize}
-            \item[Website] Pläne machen für Optik, API, Routing, ...
-            \item[Controlling] Tabellen (\textit{\textbf{dynamisch} richtige Daten finden, verarbeiten, darstellen}
-            \item viel Zeit aufwenden, um Daten zu analysieren
-        \end{itemize}
-        \pause 
-        \item[\textrightarrow] weites Spektrum an Wissen \& Fertigkeiten erlernt
-        \pause 
-        \item Wissen weitergegeben \textrightarrow\space Vorträge halten, mein Wissen vertiefen
-        %\glqq If you can’t explain it to a six year old, you don’t understand it yourself.\grqq{} (\textit{\small mit Einstein in Zusammenhang gebracht, taucht aber in keinem Interview oder Texten auf}
-    \end{itemize}
-    
-    \begin{center}
-        \glqq If you can’t explain it to a six year old, you don’t understand it yourself.\grqq{}
-        \\
-        {\tiny (mit Einstein in Zusammenhang gebracht, taucht aber in keinem Interview oder Text auf)}    
-    \end{center}
-    
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Ausblick}
 \end{frame}
+
 
 \section*{Literatur}
 \label{sec:literature}
@@ -251,6 +347,21 @@ Otto von Guericke Universität Magdeburg
 	\bibliographystyle{abbrvnat}
 	\bibliography{thesis_presentation_abremer}
 \end{frame}
+
+
+\section*{Bonusfolien}
+\label{sec:bonus_slides}
+
+\begin{frame}{\textit{Gliederung}}
+	\begin{center}
+		\textbf{Bonusfolien}
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{...Beschreibung zu was das Diagram etc gehört...}
+\end{frame}
+
 
 
 % \appendix
