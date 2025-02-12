@@ -1,0 +1,270 @@
+\documentclass[
+	aspectratio=169,
+	compress,
+]{beamer}
+
+\usetheme{Magdeburg}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+
+\usepackage{libertinus}
+\usepackage[varqu,scaled=0.95]{inconsolata}
+\usepackage{newtxmath}
+
+\usepackage[ngerman]{babel}
+
+\usepackage{appendixnumberbeamer}
+\usepackage{graphicx}
+\usepackage[htt]{hyphenat}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{subcaption}
+% Required for listings's upquote
+\usepackage{textcomp}
+\usepackage{upquote}
+\usepackage{xcolor}
+
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\usepackage[color=ovgu-orange]{todonotes}
+
+\usepackage{lipsum}
+
+\graphicspath{{./figures/}}
+
+\usepackage[numbers]{natbib}
+\renewcommand{\newblock}{}
+
+\lstset{
+	basicstyle=\ttfamily\small,
+	commentstyle=\color{ovgu-darkgray},
+	keywordstyle=\color{ovgu-blue},
+	numberstyle=\ttfamily\small\color{ovgu-darkgray},
+	stringstyle=\color{ovgu-purple},
+	rulecolor=\color{ovgu-lightgray},
+	frame=single,
+	numbers=left,
+	language=C,
+	breaklines=true,
+	breakatwhitespace=true,
+	postbreak=\hbox{$\hookrightarrow$ },
+	showlines=true,
+	showstringspaces=false,
+	upquote=true,
+	tabsize=4,
+	gobble=4,
+	captionpos=b,
+	abovecaptionskip=\medskipamount,
+}
+
+\newcommand{\navframetitle}[1]{\frametitle{#1\hfill{\footnotesize\lastsection{}}}}
+
+\title[Evaluating Rust parallelization libraries]{Evaluating Rust parallelization libraries via implementation \\of parallel Ant Colony Optimization algorithms}
+\subtitle{\small{Bachelorarbeit}}
+
+\author[Adrian Bremer]{
+Adrian Bremer\\
+{\footnotesize\href{mailto:adrian.bremer@st.ovgu.de}{\nolinkurl{adrian.bremer@st.ovgu.de}}}
+}
+
+\date{\today}
+
+\institute{
+Fakultät für Informatik\\
+Otto von Guericke Universität Magdeburg
+}
+
+\titlegraphic{\vspace{5.6cm}\hfill\includegraphics[width=0.35\textwidth]{OVGU-INF}}
+
+\AtBeginSection[]{
+	\begin{frame}[plain,noframenumbering]
+		\frametitle{\textit{\textbf{Gliederung}}}
+
+		\tableofcontents[currentsection]
+	\end{frame}
+}
+
+\AtBeginSubsection[]{}
+
+\begin{document}
+
+\maketitle
+
+
+% * bedeutet, dass diese section nicht in der Gliederung auftaucht
+\section*{Einführung}
+\label{sec:introduction}
+
+\begin{frame}{Einführung}
+	\begin{figure}[h]
+		\centering
+		\includegraphics[height=0.7\textheight]{Moore's_Law_Transistor_Count_1970-2020.png}
+		\captionsetup{justification=centering}
+		\caption{Transistor count on chips supporting Moore's law \tiny{(By Max Roser, Hannah Ritchie - https://ourworldindata.org/uploads/2020/11/Transistor-Count-over-time.png, CC BY 4.0, https://commons.wikimedia.org/w/index.php?curid=98219918)}}
+		\label{fig:moores_law}
+	\end{figure}
+\end{frame}
+
+\begin{frame}{Einführung}
+	\begin{figure}[h]
+		\centering
+		\includegraphics[height=0.7\textheight]{NAND_scaling_timeline.png}
+		\captionsetup{justification=centering}
+		\caption{NAND-Scaling timeline \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
+		\label{fig:nand_scaling}
+	\end{figure}
+\end{frame}
+
+\begin{frame}{Einführung}
+	\begin{itemize}
+		\item Prozessoren können bald nicht weiter skalieren (\textit{physikalisches Limit})
+		\item[$\rightarrow$] mehrere Kerne nutzen, anstatt einen schneller zu machen
+	\end{itemize}
+	\pause
+	\begin{center}
+		Parallelisierung
+		\begin{itemize}
+			\item[...] von Laptops
+			\item[...] bis Data-Center
+			\begin{itemize}
+				\item Training Machine Learning Modelle
+				\item Wettermodelle
+				\item ...
+			\end{itemize}
+		\end{itemize}
+	\end{center}
+\end{frame}
+
+\begin{frame}{Einführung}
+	\begin{center}
+		Parallelisierung einfach ermöglichen
+	\end{center}
+	\pause
+	\noindent\rule[0.5ex]{\linewidth}{1pt}
+	Problem:
+	\begin{itemize}
+		\item Programmiersprachen nicht dafür entworfen
+		\item[und:] in performanten Sprachen wie C \& C++, Programmierer muss sich um Speicher kümmern
+		\item[$\rightarrow$] Sicherheitslücken, selbst von Erfahrenen
+	\end{itemize}
+	\begin{center}
+		\textit{19.07.2024: CrowdStrike (in C) - Länge eines Arrays wurde nicht überprüft}
+	\end{center}
+\end{frame}
+
+\begin{frame}{Einführung}
+	\begin{center}
+		Parallelisierung einfach ermöglichen
+	\end{center}
+	\noindent\rule[0.5ex]{\linewidth}{1pt}
+	\begin{center}
+		typische Fehler vermeiden
+	\end{center}
+	\pause
+	\noindent\rule[0.5ex]{\linewidth}{1pt}
+	\begin{center}
+		aber immer noch performant
+	\end{center}
+\end{frame}
+
+\section{Rust}\label{sec:rust}
+
+\begin{frame}
+	\navframetitle{Motivation}
+	\begin{itemize}
+		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
+		\item erwiesen memory- und thread-safe \cite{bib:rust_belt}
+		
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielles Rust}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierung mit Rust}
+\end{frame}
+
+%\begin{frame}[fragile]
+%	\navframetitle{{\textit{Ausblick}: Power Query M}}
+%
+%	\textit{Übung macht den Meister.}\\
+%	\textrightarrow\space bald verstanden, wie M funktioniert \& selbst Quelltext geschrieben
+%	\linebreak
+%
+%	\begin{lstlisting}[caption={Eine rekursive Funktion geschrieben in M}, label={lst:rec_M_example}, gobble=8, language=ML]
+%		replace_whitespaces_with_one = (t as text) as text => 
+%		if Text.Contains(t, "  ") then @replace_whitespaces_with_one(Text.Replace(t, "  ", " ")) 
+%		else t
+%	\end{lstlisting}
+%\end{frame}
+
+\section{Zusammenfassung \& Ausblick}
+\label{sec:conclusion_outlook}
+
+%\begin{frame}[plain,noframenumbering]
+%    \frametitle{\textit{\textbf{Gliederung}}}
+%    \begin{center}
+%        \large
+%        \textbf{Zusammenfassung}
+%    \end{center}
+%\end{frame}
+
+\begin{frame}
+	\navframetitle{Zusammenfassung}
+    \begin{itemize}
+        \item Abläufe \& Tätigkeiten im Controlling \& der IT kennengelernt
+        \item \textit{\glqq Programmieren\grqq{}}: Angular (Typescript, HTML, CSS), C\#, M, VBS, Excel
+        \pause 
+        \item vor allem organisiertes Arbeiten
+        \begin{itemize}
+            \item[Website] Pläne machen für Optik, API, Routing, ...
+            \item[Controlling] Tabellen (\textit{\textbf{dynamisch} richtige Daten finden, verarbeiten, darstellen}
+            \item viel Zeit aufwenden, um Daten zu analysieren
+        \end{itemize}
+        \pause 
+        \item[\textrightarrow] weites Spektrum an Wissen \& Fertigkeiten erlernt
+        \pause 
+        \item Wissen weitergegeben \textrightarrow\space Vorträge halten, mein Wissen vertiefen
+        %\glqq If you can’t explain it to a six year old, you don’t understand it yourself.\grqq{} (\textit{\small mit Einstein in Zusammenhang gebracht, taucht aber in keinem Interview oder Texten auf}
+    \end{itemize}
+    
+    \begin{center}
+        \glqq If you can’t explain it to a six year old, you don’t understand it yourself.\grqq{}
+        \\
+        {\tiny (mit Einstein in Zusammenhang gebracht, taucht aber in keinem Interview oder Text auf)}    
+    \end{center}
+    
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Ausblick}
+\end{frame}
+
+\section*{Literatur}
+\label{sec:literature}
+
+\begin{frame}{Literatur}
+	\bibliographystyle{abbrvnat}
+	\bibliography{thesis_presentation_abremer}
+\end{frame}
+
+
+% \appendix
+
+% \AtBeginSection[]{}
+% \AtBeginSubsection[]{}
+
+% \section{References}
+
+% \begin{frame}[allowframebreaks]
+% 	\frametitle{References}
+
+% 	\bibliographystyle{apalike}
+% 	\bibliography{presentation}
+% \end{frame}
+
+\end{document}
