@@ -28,7 +28,11 @@
 
 % added stuff from me
 \usepackage[justification=centering]{caption}
+
 \usepackage{enumitem}
+\setlist[itemize]{label=--}
+
+\usepackage[inkscapeformat=png]{svg}
 
 % unnecessary packages
 %\usepackage[capitalise,noabbrev]{cleveref}
@@ -172,17 +176,17 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}{Einführung}
-	\begin{itemize}[label=--]
+	\begin{itemize}
 		\item Prozessoren können bald nicht weiter skalieren (\textit{physikalisches Limit})
 		\item[$\rightarrow$] mehrere Kerne nutzen, anstatt einen schneller zu machen
 	\end{itemize}
 	\pause
 	\begin{center}
 		Parallelisierung
-		\begin{itemize}[label=--]
+		\begin{itemize}
 			\item[...] von Laptops
 			\item[...] bis Data-Center
-			\begin{itemize}[label=--]
+			\begin{itemize}
 				\item Training Machine Learning Modelle
 				\item Wettermodelle
 				\item etc.
@@ -198,7 +202,7 @@ Otto von Guericke Universität Magdeburg
 	\pause
 	\noindent\rule[0.5ex]{\linewidth}{1pt}
 	Probleme:
-	\begin{itemize}[label=--]
+	\begin{itemize}
 		\item Programmiersprachen nicht dafür entworfen
 		\item manuelle Speicher(de)allokation in performanten Sprachen wie C \& C++
 		\item[$\rightarrow$] Sicherheitslücken, selbst durch erfahrene Programmierer
@@ -227,11 +231,11 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Motivation}
-	\begin{itemize}[label=--]
+	\begin{itemize}
 		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
 		\item erwiesen memory- und thread-safe \cite{bib:rust_belt} durch \textit{Ownership}-Konzept
 		\item wachsende Popularität
-		\begin{itemize}[label=--]
+		\begin{itemize}
 			\item Amazon AWS
 			\item Discord, Facebook
 			\item ~ 21 \% des Android-Codes
@@ -247,7 +251,7 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Serielles Rust}
-	\begin{itemize}[label=--]
+	\begin{itemize}
 		\item Konzept ähnlich zu \gls{gls:raii}
 	\end{itemize}
 	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
@@ -321,9 +325,9 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{TSP}
-	\begin{itemize}[label=--]
+	\begin{itemize}
 		\item find minimal Hamiltonian cycle in static graph
-		\item $G = (N,E)\vspace{2em}E \subseteq N \times N$
+		\item $G = (N,E)\hspace{0.5em}\text{,}\hspace{1.5em}E \subseteq N \times N$
 		\item $(i,j) \in E \rightarrow$ nodes $i$ and $j$ are connected with distance $d_{i,j}$
 		\item a tour is a sequence of connected nodes, a cycle ends where it started
 		\item \textit{Hamiltonian cycle}: all nodes visited exactly once
@@ -353,12 +357,179 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Serielle ACO}
+	
+	\begin{columns}
+		\begin{column}{0.58\textwidth}
+			\textbf{\textit{Inspiration}}: reale Ameisenkolonien
+			\begin{itemize}
+				\item nutzen Pheromone zur indirekten Kommunikation
+				\item Futter gefunden $\rightarrow$ spezielle Pheromone auf Weg zurück zum Bau
+				\item andere Ameisen folgen Pheromonen mit zufälligen Variation
+				\item Pheromone evaporieren
+				\item[$\rightarrow$] kürzeste Route wird irgendwann die meisten Pheromone haben $\rightarrow$ mehr Ameisen folgen dieser
+			\end{itemize}
+		\end{column}
+		\pause
+		\begin{column}{0.38\textwidth}
+			\textbf{\textit{Anwendung}}: \gls{gls:aco}
+			\begin{itemize}
+				\item Umgebung diskretisieren in mehrere Nodes, bestimmte Distanz entfernt 
+				\item[$\rightarrow$] statischer Graph
+				\item Pheromone auf Kanten setzen
+				\item[$\rightarrow$] \textit{global} / \textit{stigmergisch} ($\tau_{ij}$)
+				\item kürzere Verbindungen sollten an sich bevorzugt werden
+				\item[$\rightarrow$] \textit{lokal} / \textit{heuristisch} ($\mu_{ij}$)
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielle ACO}
+	\lstinputlisting[caption={Pseudocode für den Basis-\gls{gls:aco}-Algorithmus}, label=lst:pseudo_aco]{pseudo_aco.py}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielle ACO}
+	
+	\textbf{\textit{Lösungen konstruieren}} (Wahrscheinlichkeit $p_{ij}$ für nächste Node $j$ von aktueller Node $i$):
+	\begin{equation}\label{eq:prob_next_node}
+		p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}
+	\end{equation}
+
+	\textbf{\textit{Pheromone aktualisieren}}:
+	\begin{equation}\label{eq:pheromone_update}
+		\tau_{ij} := \rho \times \tau_{ij} + \sum_{k=1}^{m} \Delta \tau_{ij}^k
+		\hspace{0.5em}\text{,}\hspace{1.5em}
+		\Delta \tau_{ij}^k = \begin{cases}
+			1/L^{best} & \text{if } (i,j) \in E \text{ was used}\\
+			0 & \text{otherwise}  
+		\end{cases}
+	\end{equation}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\gls{gls:mmas}}
+	
+	\textbf{\textit{Ziel}}: Balancieren von \textit{Exploration} und \textit{Exploitation}
+	
+	\textbf{\textit{Änderungen}} zu \gls{gls:as}:
+	\begin{itemize}
+		\item[(1)] nur eine Ameise für Update (\textit{iteration}- oder \textit{global-best})
+		\begin{itemize}
+			\item gierigere Suche
+			\item \textit{iteration-best}: zufällige Variationen zu bisherigem Wissen
+			\item \textit{global-best}: Verstärken der bisher besten Lösung
+		\end{itemize}
+		\item[(2)] Pheromongrenzen $\tau_{min}$ und $\tau_{max}$
+		\begin{itemize}
+			\item verhindert extreme Pheromonwerte
+		\end{itemize} 
+		\item[(3)] Initialisierung zu $\tau_{max}$
+		\begin{itemize}
+			\item geringere relative Differenzen
+			\item mehr Iterationen, bis schlechte Lösungen zu $\tau_{min}$ evaporiert sind
+		\end{itemize} 
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\gls{gls:mmas}}
+	
+	\begin{equation}\label{eq:mmas_update_bounds}
+		\tau_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}
+		\hspace{0.5em}\text{,}\hspace{1.5em}
+		\tau_{min} = \tau_{max} \frac{1 - \sqrt[n]{p_{best}}}{(\frac{n}{2} - 1) \sqrt[n]{p_{best}}}
+	\end{equation}
+
+	n: Anzahl Nodes ($|N|$)\\
+	$p_{best}$: Parameter für \textit{exploration} (gegen 0 für größere Instanzen)\\
+	$f(s^{gb})$: Kosten der aktuell besten Lösung
+	
+	\pause
+	\textbf{\textit{Weiteres}}: \textit{candidate lists} (nur die nächsten $l$ Nachbarn betrachten)
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierungstechniken}
 	
-	hier auch ``Analyzing Algorithms and Libraries''
+	\begin{columns}
+		\begin{column}{0.48\textwidth}
+			\begin{figure}
+				\centering
+				\includegraphics[width=\textwidth]{Parallelization_scheme_PIR.png}
+				\caption{\gls{gls:pir}}
+				\label{fig:scheme_pir}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{figure}
+				\centering
+				\includegraphics[width=\textwidth]{Parallelization_scheme_island.png}
+				\caption{\textit{Island} Model mit unidirektionaler Ring-Topologie}
+				\label{fig:scheme_island}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierungstechniken}
+	
+	\begin{columns}
+		\begin{column}{0.48\textwidth}
+			\begin{figure}
+				\centering
+				\includegraphics[width=\textwidth]{Parallelization_scheme_cellular.png}
+				\caption{\textit{Cellular} Model}
+				\label{fig:scheme_cellular}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{figure}
+				\centering
+				\includegraphics[width=\textwidth]{Parallelization_scheme_cgms.png}
+				\caption{\gls{gls:cgms}}
+				\label{fig:scheme_cgms}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\textit{Exkurs}: Cellular Model}
+	
+	nutzt \gls{gls:hcf}:
+	\begin{itemize}
+		\item feste Pheromongrenzen von 0 und 1
+		\item initial Pheromonwert von 0,5
+	\end{itemize}
+	
+	\begin{equation}\label{eq:pheromone_update_cellular}
+		\tau_{ij} := \rho \tau_{ij} + (1 - \rho) \Delta \tau_{ij}^{best}
+		\hspace{0.5em}\text{,}\hspace{1.5em}
+		\Delta \tau_{ij}^{best} = \begin{cases}
+			1 & \text{if } c_{ij} \in s^{best}\\
+			0 & \text{otherwise}  
+		\end{cases}
+	\end{equation}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\textit{Exkurs}: Cellular Model}
+	
+	\begin{itemize}
+		\item Kolonie in torodialem Gitter angeordnet
+		\item eine Ameise pro Zelle, jede mit eigener Pheromonmatrix
+		\item Austausch der besten Lösungen mit Nachbarzellen
+	\end{itemize}
+
+	\begin{figure}
+		\centering
+		\includesvg[height=0.4\textheight]{Neighborhood_in_Toroidal_grid.svg}
+		\caption{Beispielnachbarschaften in einem torodialen Gitter}
+		\label{fig:toroidal_grid}
+	\end{figure}
 \end{frame}
 
 
