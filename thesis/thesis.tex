@@ -268,6 +268,7 @@ The \textit{standard library} is also nice to use, since plain references instea
 \textit{Tokio} is the go-to library for asynchronous programming.
 It could not shine in this work, since experiments were performed on a shared memory system and Ant Colony Optimization is very CPU-intensive, resulting in barely any I/O, where \textit{Tokio} would show its potential.
 But, its API is similar to the standard library, making it easy to adapt code.
+\textit{Rust-ssp} can be quite annoying to use, and its performance is similar to the others.\\
 Regarding the algorithms, the \textit{Island} model should be chosen, if finding the best solutions is of interest, while \textit{Coarse-grain Master-Slave} has the smallest memory footprint and converges the fastest.
 If memory is not the limiting factor, the \textit{Cellular} model can be the one with the fastest execution time.
 
@@ -308,7 +309,7 @@ The moral of these facts is, that it is becoming urgent to be able to introduce 
 Otherwise, the capabilities of modern computer systems cannot be fully utilized.
 But this is often hard to accomplish, since many languages are not designed for parallel applications.
 Moreover, widely used ones like C and C++, require the programmer to take care of acquiring and freeing memory, making them unsafe, such that security vulnerabilities can be introduced by even the most experienced programmers.
-Regarding parallelism, race conditions may occur, for example because two threads accessed a shared variable at the same time.\\
+Regarding parallelism, race conditions may occur, for example because two threads write to a shared variable at the same time.\\
 The 2012 by Mozilla Research introduced programming language Rust \cite{bib:rust_lang} may come to the rescue, as it is memory and thread-safe \cite{bib:rust_belt} by introducing \textit{ownership}.
 Thereby, the compiler can make sure, that only one process at a time can change the value of a variable.
 Furthermore, memory is automatically freed.
@@ -346,7 +347,7 @@ Regarding the \gls{gls:aco} algorithms, if finding the best solutions is of main
 It is furthermore scalable and very flexible with regard to the communication topology.
 The smallest memory requirement has \textit{coarse-grain Master-Slave} and the convergence speed is high, too.
 If memory is no problem, the \textit{cellular} model might be the model with lowest execution times, because no matter the thread count, only one colony is used and split up, different to the others, where as many colonies as threads are being utilized.
-But, in realistic scenarios where early stopping is used, \textit{coarse-grain Master-Slave} has almost equal because of the faster convergence, annihilating the one advantage of the cellular model.\\
+But, in realistic scenarios where early stopping is used, \textit{coarse-grain Master-Slave} shows almost equal execution times because of the faster convergence, annihilating the one advantage of the cellular model.\\
 Other parallel \gls{gls:aco} algorithms like \textit{medium-grain Master-Slave} would have been interesting to implement as well, since this model can split the problem in parts, enabling very large ones to be processed.
 
 
@@ -392,7 +393,7 @@ But in this thesis, unsafe Rust will not be of use, and moreover, should general
 
 Coming to the aforementioned core element of Rusts compiler: the borrow checker.
 One might ask oneself, how does it work.
-How does the compiler knows, when something has gone out of scope.
+How does the compiler know, when something has gone out of scope.
 And when is code valid.\\
 First, \textit{ownership} has to be introduced, which is greatly explained by \cite{bib:rust_lang_book}.
 But in short, each variable has exactly one owner, for example the function it is used in.
@@ -448,7 +449,7 @@ println!("{:?}", arr); // no problem (not moved, only borrowed)
 
 In general, Rust is a really powerful modern language with emphasis on memory and thread-safety.
 It might be hard to understand at first, but with a bit of practice, it may enhance productivity, and will push performance, reliability and safety.
-This is done through static checking, imposed by the presented ownership rules, which prevents the most common basic errors in other languages at compile time.
+This is done through static checking, imposed by the presented ownership rules, which prevent the most common basic errors in other languages at compile time.
 The possibility to use LLVM optimizations is also of great use, since more performance improvements can result from that.
 For all those reasons, Rust is among the highest ranking popular programming languages, and is becoming increasingly more utilized.
 For example, \url{https://spectrum.ieee.org/top-programming-languages-2024} combined many metrics and in the overall spectrum, Rust is among the top-10.
@@ -461,7 +462,7 @@ With its properties and promises, Rust is also highly relevant for \gls{gls:hpc}
 
 Apart from catching many typical errors at compile time, like use after free, the type system and borrow checker of Rust enables it to deal with concurrent problems as well.
 Being a low-level language, Rust offers many different functionalities for concurrent programming, to meet the specific performance criteria in any given situation.
-Those elements offered by Rusts standard library are presented briefly following the documentation provided by \cite{bib:rust_lang_book} in chapter \textit{16. Fearless Concurrency}, after which external crates come into play.
+Those elements offered by Rusts standard library are presented briefly following the documentation provided by \cite{bib:rust_lang_book} in chapter \textit{16. Fearless Concurrency}, after which external libraries, called \textit{crates} in Rust, come into play.
 Crates together with Rusts package manager cargo make it really easy to write your own code and to make it available to others.
 Vice versa, using external libraries, which are mostly quite well documented, is made really simple.
 For this reason, some of the most popular parallelization libraries will be presented, too.
@@ -496,7 +497,7 @@ On the other hand, moving the ownership to the spawned thread, prevents that oth
 Listing \ref{lst:ex_std_spawn} illustrates this.\\
 For that reason it is often a bit hard to deal with parallelization in Rust, since there is the need to bring smart pointers like atomic reference counters (\texttt{Arc$<$\_$>$}) into play.
 A simpler option offered by the standard library is using \texttt{std::thread::scope}.
-This function takes a closure in the form \texttt{|scope| {...}} in which threads can be spawned using \texttt{scope.spawn(...)}. A working example is shown in listing \ref{lst:ex_std_scope}.
+This function takes a closure in the form \texttt{|scope| \{...\}} in which threads can be spawned using \texttt{scope.spawn(...)}. A working example is shown in listing \ref{lst:ex_std_scope}.
 The benefit of using a scope is that it will automatically join all spawned threads, when it is dropped.
 Therefore, it is ensured, that all used references by the threads are valid, which eliminates the use of smart pointers.
 Plain references can be used in a scope, making code easier to write and to understand.
@@ -536,7 +537,7 @@ This smart pointer can be cloned, yielding multiple references to the mutex, all
 Therefore, using a mutex in multiple threads requires to use an \texttt{Arc$<$Mutex$<$T$>>$}.
 
 \begin{lstlisting}[caption={Examples on how to use a mutex and when deadlocks can be encountered.}, label=lst:ex_std_mutex]
-// WOKRING: using scopes or drop(...) to unlock the mutex
+// WORKING: using scopes or drop(...) to unlock the mutex
 let x = std::sync::Mutex::new(5);
 println!("{x:?}"); // x.data = 5
 {
@@ -558,7 +559,7 @@ let mut h = x.lock().unwrap(); // deadlock here
 \end{lstlisting}
 
 Other structures like read-write locks (\texttt{std::sync::RwLock}) will bring more functionalities compared to a mutex, like enabling multiple threads to read the data at the same time, but allowing only one thread to write to it.
-But wrapping it inside an \texttt{Arc$<$\_$>$} is still needed.\\
+But wrapping it inside an \texttt{Arc$<$\_$>$} is still needed, if working with \texttt{std::thread::spawn}.\\
 Since this can be tedious, simple arithmetic operations can be done by utilizing the \texttt{std::sync::atomic} module.
 
 If the features of the standard library are not enough or suitable, implementing own structs for concurrent programming is made possible in Rust with the \texttt{Send} and \texttt{Sync} traits.
@@ -593,7 +594,7 @@ Given a parallel iterator, functions such as \texttt{map, for\_each, filter, fol
 For parallelizing, \textit{Rayon} is using a work stealing thread pool containing threads from the standard library.
 Additionally, there are some more parallel functions like \texttt{par\_sort} for sorting \texttt{\&mut [T]} slices in parallel.
 Additionally to these high-level constructs, work can be divided into parallel tasks manually with \texttt{join}, which executes two closures in parallel that contain no input or output operations, and \texttt{scope}, which can execute an arbitrary amount of tasks in parallel.
-The problem with \texttt{scope} is, that the thread needs to be allocated on the heap rather on the stack like with \texttt{join}.
+The problem with \texttt{scope} is, that the thread needs to be allocated on the heap rather than on the stack like with \texttt{join}.
 Furthermore, note that variables created inside a scope should not be used by the threads spawned inside it because they may get dropped before the threads finish.
 Creating custom thread pools is also possible using \texttt{ThreadPoolBuilder}.
 To make \textit{Rayon} use only $n$ threads globally, \texttt{ThreadPoolBuilder::new().num\_threads(n).build\_global()} might be used.
@@ -609,7 +610,7 @@ As Rust and its crates had not to offer much or at least not easy support for th
 They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
 Like them, it should be possible to easily define the common patterns \textit{pipeline} and \textit{farm}, that where described in the previous section.
 Since threads should stay in their stages, a work-stealing thread pool was no option for their implementation.\\
-In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of the \gls{gls:api}.
+In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of its \gls{gls:api}.
 First we have the \texttt{pipeline!} macro for setting up a pipeline.
 In it stages are defined with \texttt{parallel!, sequential!}, or \texttt{sequential\_ordered!}, which are quite self-explanatory.
 \texttt{sequential\_ordered!} is a bit special, as it ensures that the transformed data is outputted in the same order as it was given.
@@ -878,7 +879,7 @@ As research continued, algorithmic variants emerged.
 Notably, those that performed better used a greedier search, such as allowing only certain ants to contribute to the pheromone update.
 Some of these variants and what they did differently are listed below:
 \begin{description}
-	\item[\gls{gls:eas}] The global best solution is reinforced by adding $\frac{e}{f(s^{gb})}$ along all other ants, even if $s^{gb}$ was not revisited. Here, $e$ is the number of elitist ants and $f(s^{gb})$ is the fitness value of the global best solution. For \gls{gls:tsp} this is the length of the shortest round trip found so far. 
+	\item[\gls{gls:eas}] The global best solution is reinforced by adding $\frac{e}{f(s^{gb})}$ along all other ants, even if $s^{gb}$ was not revisited. Here, $e$ is the number of elitist ants and $f(s^{gb})$ is the fitness value of the global best solution $s^{gb}$. For \gls{gls:tsp} this is the length of the shortest round trip found so far. 
 	\item[\gls{gls:acs}] allows only one ant to update the trails.
 	\item[\gls{gls:rbas}] allows a fixed number $k$ of ants to update the trails, but they are ordered by their fitness. This means that only the $k$-best ants (in the current iteration or the best since the start) update the pheromones.
 \end{description}
@@ -899,7 +900,7 @@ In this sense, the proposal from \cite{bib:mmas} to increase the frequency of us
 	\tau_{ij} := \rho \times \tau_{ij} + \Delta \tau_{ij}^{best}, 
 	\hspace{10mm}
 	\Delta \tau_{ij}^{best} = \begin{cases}
-		1/L^{best} & \text{if } c_{ij} \in s_{best}\\
+		1/L^{best} & \text{if } c_{ij} \in s^{best}\\
 		0 & \text{otherwise}  
 	\end{cases}
 \end{equation}
@@ -927,7 +928,7 @@ $p_{best}$ is another parameter that influences the final solution quality of th
 If $p_{best} = 1$ then $\tau_{min}=0$ and for smaller $p_{best}$, $\tau_{min}$ becomes larger, but is limited by $\tau_{max}$.
 In this case, where $\tau_{min} = \tau_{max}$, only heuristic information is used, since the pheromones can't change.
 In general, $\tau_{min}$ needs to be higher for larger instances because more exploration is needed, which means that $p_{best}$ needs to approach 0 for larger instances.\\
-Additionally, at least in case of the \gls{gls:tsp} where better solutions have lower costs, the inverse relationship of $\tau_{max}$ and $f(s_{gb})$ leads to the pheromone bounds rising every time a new global best solution is found, forcing more exploration that avoids search stagnation.\\
+Additionally, at least in case of the \gls{gls:tsp} where better solutions have lower costs, the inverse relationship of $\tau_{max}$ and $f(s^{gb})$ leads to the pheromone bounds rising every time a new global best solution is found, forcing more exploration that avoids search stagnation.\\
 To avoid this constant recalculation of pheromone limits, later variants such as the \gls{gls:hcf} for \gls{gls:aco} developed by \cite{bib:hcf} used fixed pheromone limits of 0 and 1 when applied to \gls{gls:mmas}.
 
 The final addition to \gls{gls:mmas} are \textit{candidate lists}.
@@ -980,7 +981,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
 	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work, like it is shown in figure \ref{fig:master_slave}. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
 	\begin{description}
-		\item[Coarse-grained] There is one ant per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
+		\item[Coarse-grained] There is one ant or colony per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
 		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
 		\item[Fine-grained] The idea here is, like for \gls{gls:cgms}, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
 	\end{description} 
@@ -992,6 +993,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 \end{description}
 
 The taxonomy from \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
+These are also explained in section \ref{sec:metrics}, but for the sake of less skipping around, a short explanation is given based on the definitions made in the taxonomy.
 The term speedup is used to quantify the relative performance improvement of a parallel algorithm in comparison to a sequential one.
 This is achieved by dividing the execution time of the sequential algorithm ($T_1$) by the execution time of the parallel algorithm running on m processors ($T_m$).
 In the case of non-deterministic algorithms, such as the \gls{gls:aco} algorithm, it is preferable to compare the mean values of the execution times, which can be expressed by the following equation for speedup: $S_m = \frac{E[ T_1 ]}{E[ T_m ]}$.
@@ -1083,11 +1085,11 @@ In contrast, the pheromone update (Eq. \ref{eq:pheromone_update_cellular}) is mo
 \end{equation}
 \begin{equation}\label{eq:tau_best_cellular}
 	\Delta \tau_{ij}^{best} = \begin{cases}
-		1 & \text{if } c_{ij} \in s_{best}\\
+		1 & \text{if } c_{ij} \in s^{best}\\
 		0 & \text{otherwise}  
 	\end{cases}
 \end{equation}
-The variable $c_{ij}$ refers to the component that is part of the optimal solution, denoted by $s_{best}$.
+The variable $c_{ij}$ refers to the component that is part of the optimal solution, denoted by $s^{best}$.
 In the case of the \gls{gls:tsp}, this is equivalent to the edge between the cities i and j.
 Moreover, it is evident that the evaporation factor $\rho$ is complementary to the one defined in \gls{gls:mmas}, since in equation \ref{eq:pheromone_update_mmas} $\rho \tau_{ij}$ was used, whereas in \ref{eq:pheromone_update_cellular} $(1 - \rho) \tau_{ij}$ defines the evaporation.
 This must be taken into account when implementing the algorithms.
@@ -1172,7 +1174,7 @@ Apart from the performance, the usability of a library is at minimum as importan
 Therefore, metrics for evaluating this are needed.\\
 For one, especially a parallelization library is nice to use, if turning sequential code into parallel one is possible with the least amount of lines changed.
 Since in this thesis, the parallel algorithms are written more or less from scratch and because many functions are reused by the different implementations, this metric is not very well suited.
-Instead, the simple metric, \textit{\gls{gls:loc}}, will be utilized.
+Instead, the simpler metric, \textit{\gls{gls:loc}}, will be utilized.
 Here, every not empty line containing some information will be counted.
 Since all the variants are written by the author of this thesis, code structure is held similar, leading to less varying results.
 Further information on how exactly this metric is computed, is given in section \ref{sec:eval_usability}.\\
