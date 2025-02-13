@@ -26,13 +26,14 @@
 \usepackage{upquote}
 \usepackage{xcolor}
 
+% added stuff from me
 \usepackage[justification=centering]{caption}
+\usepackage{enumitem}
 
-\usepackage[capitalise,noabbrev]{cleveref}
-
-\usepackage[color=ovgu-orange]{todonotes}
-
-\usepackage{lipsum}
+% unnecessary packages
+%\usepackage[capitalise,noabbrev]{cleveref}
+%\usepackage[color=ovgu-orange]{todonotes}
+%\usepackage{lipsum}
 
 \graphicspath{{./figures/}}
 
@@ -171,17 +172,17 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}{Einführung}
-	\begin{itemize}
+	\begin{itemize}[label=--]
 		\item Prozessoren können bald nicht weiter skalieren (\textit{physikalisches Limit})
 		\item[$\rightarrow$] mehrere Kerne nutzen, anstatt einen schneller zu machen
 	\end{itemize}
 	\pause
 	\begin{center}
 		Parallelisierung
-		\begin{itemize}
+		\begin{itemize}[label=--]
 			\item[...] von Laptops
 			\item[...] bis Data-Center
-			\begin{itemize}
+			\begin{itemize}[label=--]
 				\item Training Machine Learning Modelle
 				\item Wettermodelle
 				\item etc.
@@ -197,7 +198,7 @@ Otto von Guericke Universität Magdeburg
 	\pause
 	\noindent\rule[0.5ex]{\linewidth}{1pt}
 	Probleme:
-	\begin{itemize}
+	\begin{itemize}[label=--]
 		\item Programmiersprachen nicht dafür entworfen
 		\item manuelle Speicher(de)allokation in performanten Sprachen wie C \& C++
 		\item[$\rightarrow$] Sicherheitslücken, selbst durch erfahrene Programmierer
@@ -226,11 +227,11 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Motivation}
-	\begin{itemize}
+	\begin{itemize}[label=--]
 		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
 		\item erwiesen memory- und thread-safe \cite{bib:rust_belt} durch \textit{Ownership}-Konzept
 		\item wachsende Popularität
-		\begin{itemize}
+		\begin{itemize}[label=--]
 			\item Amazon AWS
 			\item Discord, Facebook
 			\item ~ 21 \% des Android-Codes
@@ -246,7 +247,7 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Serielles Rust}
-	\begin{itemize}
+	\begin{itemize}[label=--]
 		\item Konzept ähnlich zu \gls{gls:raii}
 	\end{itemize}
 	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
@@ -259,6 +260,59 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
+	Rusts ``Standardbibliothek''
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Atomare Operationen}]
+		\item[Spawning] \texttt{std::thread::spawn} und \texttt{std::thread::scope}
+		\item[Smart Pointer] \texttt{std::sync::Arc} (\textit{falls Referenzen nicht nutzbar})
+		\item[Channel] \texttt{std::sync::mpsc}
+		\item[Shared Memory] \texttt{std::sync::Mutex} oder \texttt{std::sync::RwLock}
+		\item[Atomare Operationen] \texttt{std::sync::atomic::*}
+		\item[Traits] \texttt{Send} und \texttt{Sync} (\textit{mit \texttt{unsafe} oder automatisch, wenn alle Teile eines \texttt{struct}s dies sind})
+	\end{description}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Exkurs}
+	high-level \gls{gls:spp}
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Parallel Stream Processing (PSP)}]
+		\item[\gls{gls:psp}] kontinuierlicher Datenfluss, \textit{Pipeline}- (Verarbeitung in \textit{stages}) und \textit{Farm}-Pattern (\textit{emitter} gibt Arbeitspakete an \textit{worker} (parallel), \textit{collector})
+		\item[\gls{gls:dp}] Problem wird in Teile aufgeteilt, diese unabhängig lösen, \textit{Map}- und \textit{Reduce}-Pattern
+	\end{description}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierung mit Rust}
+	Rayon (\gls{gls:dp})
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Threadpool}]
+		\item[Vorteile] nutzt vorhandene Iteratorsyntax $\rightarrow$ \texttt{.iter()} mit \texttt{.par\_iter()} ersetzen, nutzt Threadpool
+		\item[Spawning] indirekt über parallele Iteratoren, auch \texttt{rayon::spawn} und \texttt{rayon::scope}
+		\item[Threadpool] z.B. \texttt{ThreadPoolBuilder::new().num\_threads(n).build\_global()}
+		\item[Traits] z.B. \texttt{ParallelIterator}
+	\end{description}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierung mit Rust}
+	rust-ssp (\gls{gls:psp}) - \gls{gls:ssp}
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Spawning}]
+		\item[Vorteile] oft einfach in Streams und Channels zu denken, Makros um Code einfacher zu gestalten, niedrige Anzahl \gls{gls:loc}
+		\item[Spawning] indirekt über \texttt{parallel!}, \texttt{sequential!}, \texttt{sequential\_ordered!} stages in a \texttt{pipeline!}
+		\item[Traits] \texttt{In$<$I$>$} und \texttt{InOut$<$I,O$>$} $\rightarrow$ wie Funktionen, die Input transformieren
+		\item[Nachteile] Threads gehören zur Stage $\rightarrow$ hoher Threadcount
+	\end{description}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Parallelisierung mit Rust}
+	Tokio (\textit{asynchrone Runtime})
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Shared Memory}]
+		\item[Vorteile] ähnliche API wie \texttt{std}, für I/O-bound (z.B. Kommunikation über latentes Netzwerk)
+		\item[Spawning] \texttt{tokio::spawn} (asynchrone Workerthreads) und \texttt{tokio::spawn\_blocking}
+		\item[Threadpool] über Runtime: z.B. \texttt{tokio::runtime::Builder::new\_multi\_thread().worker\_threads(\textit{nthreads}).build().unwrap()}
+		\item[Channel] \texttt{tokio::sync::mpsc}, auch \texttt{broadcast}, \texttt{watch}, \texttt{oneshot}
+		\item[Shared Memory] \texttt{tokio::sync::Mutex} oder \texttt{tokio::sync::RwLock}
+		\item[Nachteile] kein Scope, um Referenzen nutzen zu können
+	\end{description}
 \end{frame}
 
 
@@ -267,6 +321,34 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{TSP}
+	\begin{itemize}[label=--]
+		\item find minimal Hamiltonian cycle in static graph
+		\item $G = (N,E)\vspace{2em}E \subseteq N \times N$
+		\item $(i,j) \in E \rightarrow$ nodes $i$ and $j$ are connected with distance $d_{i,j}$
+		\item a tour is a sequence of connected nodes, a cycle ends where it started
+		\item \textit{Hamiltonian cycle}: all nodes visited exactly once
+		\item optimal if $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ is minimal
+		\item \textit{symmetric \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
+	\end{itemize}
+
+	\textbf{\textit{Beispiel}}: Planen einer Rundreise für minimale Kosten
+	
+	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchamrk library \cite{bib:tsplib}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{TSP}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.45\textwidth}
+			\includegraphics[width=\textwidth]{Bad_tsp_example.png}
+		\end{subfigure}
+		\begin{subfigure}{0.45\textwidth}
+			\includegraphics[width=\textwidth]{Optimal_tsp_example.png}
+		\end{subfigure}
+		\caption{Some solutions for symmetric \gls{gls:tsp} with 5 cities (optimal on the right)}
+		\label{fig:ex_tsp}
+	\end{figure}
 \end{frame}
 
 \begin{frame}
