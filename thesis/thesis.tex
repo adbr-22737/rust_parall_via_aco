@@ -1275,7 +1275,7 @@ Moreover, the majority of subsequent research has been based on \gls{gls:mmas}, 
 
 After presenting how to load \gls{gls:tsp} instances from TSPLIB (\cite{bib:tsplib}) and making them efficiently available for algorithms, regarding the above considerations, the initial step is to implement sequential \gls{gls:mmas} and perform a parameter variation to test the viability of the proposed parameters.
 Subsequently, an analysis will be conducted on each parallel algorithm in combination with the parallelization libraries. 
-It will aim to identify the optimal libraries for each algorithm and to choose from all the possibilities regarding algorithm and library.
+%It will aim to identify the optimal libraries for each algorithm and to choose from all the possibilities regarding algorithm and library.
 Finally, the implementation is presented briefly.
  
  
@@ -1292,9 +1292,9 @@ Since this is the most common case, using a sparse matrix format would not make 
 But since symmetric \gls{gls:tsp} is used, storing all distances is redundant as well.
 Therefore, it is optimal to store the distances as an upper or lower triangular matrix, omitting the diagonal since the nodes are not connected to themselves.\\
 On the one hand, there exists already a crate \texttt{matrix} with the format \texttt{Packed}, but because parallelization often requires additional functionality, an \texttt{UpperRowMatrix$<$T$>$} was implemented from scratch, making it easier to add potential functions later on.
-The values are stored row by row inside a \texttt{Vec$<$T$>$}, where each row has one element less than the previous one, resulting from storing only the upper triangle.
+The values are stored row-wise inside a \texttt{Vec$<$T$>$}, where each row has one element less than the previous one, resulting from storing only the upper triangle.
 Furthermore, the traits \texttt{Index$<$[usize;2]$>$} and \texttt{IndexMut$<$[usize;2]$>$} have been implemented for \texttt{UpperRowMatrix$<$T$>$}.
-If the equality $i=j$ is true for the index $[i,j]$, the function panics.
+If the equality $i=j$ is true for the index $[i,j]$, the function panics, because there are no values stored on the diagonal, and therefore no reference can be returned.
 But for the \gls{gls:aco} algorithm on the \gls{gls:tsp} this is not a problem, because no city is visited twice, giving no possibility to go from $i$ to $i$ again.
 If $i>j$, a value in the lower triangle matrix would be referenced. 
 Since this is a symmetric problem, i.e. a symmetric matrix, $[j,i]$ can be referenced instead of $[i,j]$.
@@ -1319,7 +1319,7 @@ It is based on the work from \cite{bib:mmas} and the related ACOTSP code (\cite{
 The function \texttt{seq\_mmas} expects the \gls{gls:tsp} instance as an \texttt{UpperRowMatrix$<$usize$>$}, the maximum number of iterations as well as the number of ants, alpha and beta, the evaporation factor, and the length of the candidate lists, meaning how much nearest neighbors will be considered for choosing the next node.
 Furthermore, a schedule for using the global best solution instead of the iteration best solution needs to be given as a function, that takes the current iteration count and returns true if the global best should be used.
 Optionally, early stopping can be specified with \texttt{Some(k)}. 
-The search is stopped if there was no improvement in the global best solution for \texttt{k} iterations.
+In this case, the search is stopped if there was no improvement in the global best solution for \texttt{k} iterations.
 And finally, variables like the global best cost, iteration best cost, and the pheromone bounds can optionally be stored in a vector for each iteration, giving an insight on how the algorithm has evolved.\\
 It then starts by computing the pheromone bounds via a nearest neighbor tour, as described in \ref{subsec:mmas}, and initializes the pheromone matrix to $\tau_{max}$.
 Next, the nearest neighbors of each city are determined to later use them in the solution construction.
@@ -1377,7 +1377,7 @@ The proposed value for it, is $m=n$.
 This is consistent with the results found by me.
 Figures \ref{fig:seqmmas_cb_gb_kroA100_nants} and \ref{fig:seqmmas_st_co_kroA100_nants} clearly show, that superior solutions are obtained, when using more ants.
 This results from keeping exploration up, by letting more ants explore before updating the pheromone matrix.
-The only drawback is, that the execution times intuitively rise linearly, as seen in \ref{fig:seqmmas_st_sm_lin318_nants}, because $m$ ants need to be processed each iteration, leading to double the work for the double amount of ants.
+The only drawback is, that the execution time intuitively rises linearly, as seen in \ref{fig:seqmmas_st_sm_lin318_nants}, because $m$ ants need to be processed each iteration, leading to double the work for the double amount of ants.
 If execution times might be too high, I would propose using $m=n/2$, but for now, $m=n$ is indeed a good choice.
 
 \begin{figure}[h]
@@ -1539,7 +1539,7 @@ Every $f$ iterations each colony sends its best solution to its successor and al
 After comparing the received to its own solution, the better one will be kept.
 This scheme is also shown in figure \ref{fig:scheme_island}.
 So for this model, there are several synchronization points between the threads every time the best solutions get exchanged.
-Realizing this exchange is most intuitive to realize with channels.
+Implementing this exchange is most intuitive to realize with channels.
 They are directly offered by the \textit{standard library} and \textit{Tokio}, whereas Tokios are asynchronous.
 So, every exchange the runtime is given the chance to reassign the asynchronous worker threads.
 But since this happens only every $f$ iterations, this is not beneficial, because in-between heavy computation is performed.
@@ -1590,13 +1590,13 @@ And since its structures are asynchronous and therefore give the runtime a chanc
 \section{Implementing parallel Ant Colony Optimization algorithms}
 \label{sec:implementing_parallel}
 
-Having presented the \gls{gls:tsp}, all kinds of \gls{gls:aco} algorithms, and Rust along with its parallelization libraries, it is finally time, to implement the different parallelization techniques for \gls{gls:aco}, to evaluate later, what parallelization library of Rust is best suited for easy usage and performance.
+Having presented the \gls{gls:tsp}, all kinds of \gls{gls:aco} algorithms, and Rust along with its parallelization libraries, it is finally time, to implement the different parallelization techniques for \gls{gls:aco}, in order evaluate later, what parallelization library of Rust is best suited for easy usage and performance.
 
 \subsection{Parallel Independent Runs}
 \label{subsec:implement_pir}
 
 As aforementioned, \gls{gls:pir} is the easiest parallel variant of \gls{gls:aco} to implement.
-When executing with $n$ threads, $n$ colonies using the sequential \gls{gls:mmas} algorithm will be executed in parallel.
+When executed with $n$ threads, $n$ colonies using the sequential \gls{gls:mmas} algorithm will be executed in parallel.
 After all have completed the given amount of iterations, the solution with the lowest cost will be selected, since \gls{gls:tsp} is the problem of finding the shortest round trip.
 To ensure comparable results, no early stopping is used, as this would alter the number of iterations done significantly, leading to unusable results.
 Furthermore, the parameters given in section \ref{sec:param_var_seq_mmas} are used.
@@ -1629,7 +1629,7 @@ fn pir_std_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), St
 }
 \end{lstlisting}
 
-While it would be possible to simply spawn $n$ additional threads and not use the master, which would make the code more concise, having the flexibility of not using a framework or something similar, I intentionally implemented it this way, to make the most out of the allocated resources.\\
+While it would be possible to simply spawn $n$ additional threads and not to use the master, which would make the code more concise, having the flexibility of not using a framework or something similar, I intentionally implemented it this way, to make the most out of the allocated resources.\\
 However, this changes when spawning the threads inside a \texttt{std::thread::scope} (see \ref{lst:pir_scoped}).
 A scope ensures that all threads are joined, when it gets dropped. 
 This also ensures, that no thread can outlive any references used by them.
@@ -1734,14 +1734,15 @@ As discussed in section \ref{subsec:parall_tech_aco} regarding the analysis of \
 Therefore, I chose this topology as well.
 
 The first implementation was made using Rusts \textbf{standard library}, and the threads were spawned with \texttt{std::thread::scope} to make the implementation easier against the borrow checker.
-For the communication between the colonies via a unidirectional ring-topology each colony needs one sender to the next colony and one receiver from the previous colony.
+For the communication between the colonies via an unidirectional ring-topology each colony needs one sender to the next colony and one receiver from the previous colony.
 Therefore, a one-to-one channel would be sufficient.
 But since the standard library only offers \texttt{std::sync::mpsc} for message passing, this many-to-one channel was utilized.
 Distributing this across the threads was quite straight forward, since the sender and receiver returned by \texttt{mpsc::channel()} could be passed directly to the corresponding threads.
 But because of borrowing rules, this needed to be done separately for the first and last thread.\\
 The colonies send their global-best solution to their successor, which will replace its own global-best solution with the received one, if it has a lower cost.
 The code for this exchange is shown in listing \ref{lst:island_exchange}.\\
-Even if it is not necessary for the experiments that are conducted in this thesis, I wanted to implement synchronized early stopping, too, to further examine how easy the different libraries make it for a developer.
+In order to perform convergence experiments later on in section \ref{sec:eval_sol_quality}, synchronized early stopping was implemented, too.
+Furthermore, it could be examined how easy the different libraries make it for a developer.
 I settled on using shared memory, more concrete \texttt{std::sync::atomic::AtomicBool} that is initialized to true, together with a \texttt{std::sync::Barrier}.
 The resulting code is shown in listing \ref{lst:island_earlystop}.
 First, all threads write to the shared state using the \texttt{.fetch\_and} method.
@@ -1799,7 +1800,7 @@ Unfortunately, but not really surprising, this was not possible.
 But, since \textit{Rayon} is specialized for using iterators, structured thinking is required, to make using iterators possible.
 Because of that, a way could be found, to pack all variables needed for the communication in one element of a vector.
 This idea is shown in listing \ref{lst:rayon_setup}, and theoretically, it could then be put back in the variant using the standard library, to make spawning the threads way easier.
-\textit{Rayon} forced me to bring a really nice structure into the code, but not being to hard to realize this.
+\textit{Rayon} forced me to bring a really nice structure into the code, by not imposing to harsh conditions, making it still easy to realize.
 After implementing the \textit{island model} with \textit{Rayon} it was more or less again about how to spawn the threads.
 
 \begin{lstlisting}[caption={code snippet from implementation using \textit{Rayon} for setting up the data to iterate over it}, label=lst:rayon_setup]
@@ -1837,7 +1838,7 @@ For the first one, asynchronous worker threads were spawned and executed the syn
 Since this function uses features of the standard library for communication, this implementation is called \textit{tokio-std}.
 More interesting is to only use \textit{Tokio}.
 Because it does not offer any features for shared memory, but more features for message passing, the idea to coordinate early stopping has changed.
-Here, one thread acts as a master, that collects the stop requests of the others via a \texttt{tokio::sync::mpsc}.
+Here, one thread acts as the master, that collects the stop requests of the others via a \texttt{tokio::sync::mpsc}.
 Next, the combined result, if it should be stopped, is send from the master to all other threads via a \texttt{tokio::sync::broadcast}, which would not be possible using the standard library, as it does not offer such many-to-many channels.
 The implementation is shown in listing \ref{lst:tokio_earlystop} below.
 The exchange between the colonies was implemented structurally the same way, but now with mpsc-channels from \textit{Tokio}.
@@ -1960,7 +1961,7 @@ The solution is to iterate over all potentially mutable structures, since elemen
 Therefore, it is ensured that only one thread is using a specific mutable reference at a time.
 For instance, the vector storing the best solutions and the pheromone matrices are affected by this.\\
 Coming to the aforementioned access patterns.
-The base structure of the cellular algorithm in each iteration is to (1) check for early stopping, (2) let all ants construct solutions, which they can do independently, and to (3) gather the best solutions within each neighborhood and update the pheromone matrices.
+The base structure of the cellular algorithm in each iteration is to (1) check for early stopping, (2) let all ants construct solutions, what they can do independently, and to (3) gather the best solutions within each neighborhood and update the pheromone matrices.
 The code for this is shown below in listing \ref{lst:cellular_aco_base}.\\
 In the case of \textit{Rayon} the parallelization is happening inside the functions for constructing and exchanging solutions.
 This is possible since \textit{Rayon} is using a thread pool, which means that no threads need to be spawned.
@@ -1968,16 +1969,16 @@ Instead, they can just execute some computational workload when they have to, wi
 Therefore, a program can have only some parallel sections.
 And even entering those sections each iteration again, should not create a significant slow down.
 \begin{lstlisting}[label=lst:cellular_aco_base, caption={Base structure for the cellular \gls{gls:aco} algorithm}]
-	for iteration in 0..num_iterations {
-		if let Some(k) = use_early_stopping {
-			if best_solutions_improvement.iter()
-				.all(|(_,_,m)| *m >= k) {break;}
-		}
-		// construct solutions
-		cellular_rayon_iterate(&pheromones, &mut best_solutions_improvement, problem, &candidate_lists, alpha, beta)?;
-		// gather best in neighborhood & update pheromones
-		cellular_rayon_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
+for iteration in 0..num_iterations {
+	if let Some(k) = use_early_stopping {
+		if best_solutions_improvement.iter()
+			.all(|(_,_,m)| *m >= k) {break;}
 	}
+	// construct solutions
+	cellular_rayon_iterate(&pheromones, &mut best_solutions_improvement, problem, &candidate_lists, alpha, beta)?;
+	// gather best in neighborhood & update pheromones
+	cellular_rayon_finish_iteration(&mut pheromones, ant_grid_layout, &best_solutions_improvement, evaporation);
+}
 \end{lstlisting}
 With this in mind, step (1) can be done sequentially making any communication for early stopping obsolete.
 For step (2), constructing the solutions, everything is static except for the best solutions together with their costs, that need to be updated if a better solution is found. 
@@ -2006,7 +2007,7 @@ In the second step the following code is executed to find $n$ equal partitions o
 \begin{lstlisting}
 let col_split = num_integer::gcd(cols, n);
 let row_split = num_integer::gcd(rows, n / col_split);
-if shorter_split*longer_split == n {Some((row_split, col_split))} else {None}
+if row_split*col_split == n {Some((row_split, col_split))} else {None}
 \end{lstlisting}
 The idea is to split the grid horizontally and vertically, such that $row\_split \times col\_split = n$.
 For this to work $cols$ as well as $rows$ need to have common divisors with $n$, and because of this the \gls{gls:gcd} is utilized.
@@ -2186,7 +2187,7 @@ In accordance to previous research on \gls{gls:pir}, almost linear speedup could
 The efficiency settles at around 90 \%, while tending to lower values for bigger instances.
 This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.\\
 Furthermore, no significant differences between the libraries could be observed.
-The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary.
+The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary, even if the differences are really minor.
 This can be observed best in figure \ref{fig:efficiency_pir} for the TSPLIB instance kroA100.
 This similarity probably comes from the fact, that with \textit{Tokio} $n$ normal, blocking threads are spawned just like with the standard library (comparing to listings \ref{lst:pir_std} and \ref{lst:pir_tokio}).
 
