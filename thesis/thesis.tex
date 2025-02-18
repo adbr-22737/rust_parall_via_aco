@@ -253,24 +253,26 @@
 %Abstract
 \chapter*{Abstract}
 
-With the increasing amount of multi-core architectures, parallel programming is becoming ever more urgent, to utilize the full computational potential of a machine.
+With the increasing amount of multi-core architectures, parallel programming is becoming urgent, to utilize the full computational potential of a machine.
 Introducing parallelism easily, at best without memory errors or race conditions, would be great.
 For that, the Rust programming language comes into play, since its focus lies on performance, memory and thread-safety.
-For those properties, Rust is becoming increasingly more popular and more often used.
-For the sake of parallel programming, the \textit{standard library} offers several features to spawn threads and for the communication between them.
-But, there are several libraries, too, out of which \textit{Tokio}, \textit{Rayon}, and \textit{rust-ssp} were chosen for comparison regarding performance and usability, such that a basic starting point can be given, for what which library may be best suited.\\
-As a benchmark, four parallel Ant Colony Optimization algorithms solving the Traveling Salesman Problem on a shared memory machine were chosen.
-They offer different patterns, enabling a deeper investigation of the parallelization libraries.
-Simultaneously, the algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, were analyzed regarding produced solution quality, their scaling behavior, as well as memory consumption.
-A comprehensive comparison between them performed on the same architecture is given, which was not done in previous works.\\
-With that, it was found, that \textit{Rayon} is most usable by introducing parallelism with its parallel iterators, leading to concise code.
-The \textit{standard library} is also nice to use, since plain references instead of atomic reference counters can be utilized.
-\textit{Tokio} is the go-to library for asynchronous programming.
-It could not shine in this work, since experiments were performed on a shared memory system and Ant Colony Optimization is very CPU-intensive, resulting in barely any I/O, where \textit{Tokio} would show its potential.
-But, its API is similar to the standard library, making it easy to adapt code.
-\textit{Rust-ssp} can be quite annoying to use, and its performance is similar to the others.\\
+For those properties, Rust is becoming increasingly more popular.
+With its capabilities to spawn threads and to enable communication between them, Rusts \textit{standard library} is suited for introducing parallelism.
+Out of several external parallelization libraries \textit{Tokio} \cite{bib:tokio}, \textit{Rayon} \cite{bib:rayon}, and \textit{rust-ssp} \cite{bib:rust_ssp} were chosen for comparison regarding scalability, memory consumption and usability.
+The results of this thesis give a basic starting point for choosing the best suited library depending on the specific use-case.\\
+As a benchmark, based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco} four parallel Ant Colony Optimization algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, solving the Traveling Salesman Problem on a shared memory machine were implemented.
+They offer different parallelization patterns, enabling a deeper investigation of the libraries.
+Simultaneously, the algorithms were analyzed regarding their produced solution quality, scaling behavior, as well as memory consumption.
+As a result, a comprehensive comparison between them performed on the same multi-core machine is given, which was not done in previous works.\\
+It was found, that \textit{Rayon} is most usable as parallelism is introduced with its parallel iterators, leading to concise code.
+The \textit{standard library} turned out to deliver the most performant implementations.
+And since plain references instead of atomic reference counters could be utilized, usability is also kept up.
+\textit{Rust-ssp} could not stand to its promises of being easy to use, as it is poorly documented, not maintained and since it frequently gave unclear error messages during compilation.
+Its performance is similar to the other libraries before.
+Being specialized on asynchronous programming, \textit{Tokio} turned out to be not suited for this benchmark, as the performance results were poor.\\
 Regarding the algorithms, the \textit{Island} model should be chosen, if finding the best solutions is of interest, while \textit{Coarse-grain Master-Slave} has the smallest memory footprint and converges the fastest.
 If memory is not the limiting factor, the \textit{Cellular} model can be the one with the fastest execution time.
+Utilizing \textit{Parallel Independent Runs} is advisable if enabling communication between several compute nodes is hard.
 
 %\cleardoublepage
 
@@ -298,57 +300,67 @@ If memory is not the limiting factor, the \textit{Cellular} model can be the one
 \label{cha:introduction}
 
 Moore's law states that the number of transistors in an integrated circuit doubles about every two years.
-This experience-curve law held roughly true to this day.
-But, a physical limit is in reach as advances are made in the nanometers.
+This experience-curve law held roughly true until now.
+A physical limit is in reach, as advances in chip technology are made in the nanometers.
 Therefore, instead of developing increasingly denser chips, using more processors and parallelizing applications is way more economical.
 This is also the reason, why \glspl{gls:gpu} and \glspl{gls:tpu} are on the rise.
 Those purposely built architectures for extreme \gls{gls:simd} parallel processing are very useful for speeding up execution.
 One prominent example is the training of Large Language Models and other sophisticated artificial intelligence models, where whole data centers are needed \cite{bib:dell_llm_training}.
 
-The moral of these facts is, that it is becoming urgent to be able to introduce parallelism easily in applications.
+These facts show, that it is becoming urgent to be able to introduce parallelism easily in applications.
 Otherwise, the capabilities of modern computer systems cannot be fully utilized.
 But this is often hard to accomplish, since many languages are not designed for parallel applications.
 Moreover, widely used ones like C and C++, require the programmer to take care of acquiring and freeing memory, making them unsafe, such that security vulnerabilities can be introduced by even the most experienced programmers.
 Regarding parallelism, race conditions may occur, for example because two threads write to a shared variable at the same time.\\
-The 2012 by Mozilla Research introduced programming language Rust \cite{bib:rust_lang} may come to the rescue, as it is memory and thread-safe \cite{bib:rust_belt} by introducing \textit{ownership}.
-Thereby, the compiler can make sure, that only one process at a time can change the value of a variable.
+The Rust programming language \cite{bib:rust_lang}, introduced by Mozilla Research in 2012, may come to the rescue, as it is memory and thread-safe \cite{bib:rust_belt} by introducing the concept of \textit{ownership}.
+Thereby, the compiler can assure, that only one process at a time can change the value of a variable.
 Furthermore, memory is automatically freed.
 Those properties make it a very popular language despite it being relatively new.
 To name just a few, Amazons AWS cloud platform is using Rust, Discord and Facebook are utilizing it, Google has written about 21\% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself is using it inside the Servo browser as well as parts of firefox \cite{bib:rust_companies}. 
 And the list goes on.
-Despite the safety properties, performance is kept up, among others, due to the ownership concept, which makes the use of a garbage collector unnecessary.
+The introduced safety properties by the ownership concept do not hurt Rusts performance.
+Rather, it is kept up, as the use of a garbage collector is rendered unnecessary.
+Furthermore, ownership and the type system make static checking as well as excessive optimizations at compile time possible.
 This makes the Rust language a prominent candidate for future \gls{gls:hpc} applications, too, where C, C++, and Fortran are still used extensively.\\
 All of this motivates the analysis of parallelization libraries written in Rust, regarding the usability, performance, and how easy it is to introduce parallelism.
-\textit{Tokio} \cite{bib:tokio}, \textit{Rayon} \cite{bib:rayon}, and \textit{rust-ssp} \cite{bib:rust_ssp} were identified, which all present different approaches to parallelization.
+\textit{Tokio} \cite{bib:tokio}, \textit{Rayon} \cite{bib:rayon}, and \textit{rust-ssp} \cite{bib:rust_ssp} were identified which all present different approaches to parallelization.
 For comparison Rusts \textit{standard library} was utilized as well.
 
-Nowadays, the aforementioned Large Language Models are most prominent for machine learning.
-But they seem to only get ever bigger and more expensive.
-And since they seem to can do anything, it is tried to use them everywhere, what is not always sensible.
-This thesis tries to look back to more simple, yet powerful optimization algorithms.
-One of them out of the family of intelligent systems is \gls{gls:aco}.
+Nowadays, the aforementioned Large Language Models are most prominent for machine learning, which only get ever bigger and more expensive to train.
+They are increasingly more integrated in all kinds of applications because of their capabilities, what can be sometimes overkill.
+This thesis looks back to more simple, yet powerful optimization algorithms.
+One of them, out of the family of intelligent systems, is \gls{gls:aco}.
 This meta-heuristic is utilizing the foraging behavior of ant colonies as an exemplary, to find optimal solutions.
-The most prominent benchmark problem for it is the \gls{gls:tsp}, which will be utilized here, too.\\
-For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified, that use different schemata based on the taxonomy by \cite{bib:survey_parallel_aco}, namely the \textit{Parallel Independent Runs}, \textit{island}, \textit{cellular}, and \textit{coarse-grain Master-Slave} models.
-They were compared against the sequential \textit{Max-Min Ant System} \cite{bib:mmas} algorithm.
-The implementations are performed with the four Rust parallelization libraries, giving therefore insight to their usability and performance.
-Alongside, an extensive comparison of the \gls{gls:aco} algorithms, performed on the same shared memory system, can be given.
-This is of great scientific interest, since most works focused on only one or two models, or surveys like \cite{bib:survey_parallel_aco} did literature reviews, comparing performance results gathered on different computer systems.
+The most prominent benchmark problem for the use of \gls{gls:aco} is the \gls{gls:tsp}, which will be utilized here, too.\\
+For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified, that use different parallelization schemata based on the taxonomy proposed by Pedemonte et al. \cite{bib:survey_parallel_aco}, namely the \textit{Parallel Independent Runs}, \textit{island}, \textit{cellular}, and \textit{coarse-grain Master-Slave} models.
+All were compared against the sequential \textit{Max-Min Ant System} algorithm \cite{bib:mmas}.
+The implementations are performed using the aforementioned four Rust parallelization libraries.
+Therefore, an insight to their usability and performance is given.
+Alongside, the experiments enable an extensive comparison of the \gls{gls:aco} algorithms, performed on the same shared memory system.
+As previous work was mainly focused on analyzing only one or two models or performed literature reviews, were results stem from multiple different machines, the results of this thesis are of great  scientific interest.
 
-It was found, that the library \textit{Rayon} can introduce parallelism really easily with its concept of parallel iterators.
-It is easily understandable and nice to use.
-Rusts \textit{standard library} was often most performant and turned out to be nice to handle, since, similarly to Rayon, plain references could be passed to the threads, resulting in more concise code.
-The used benchmark problem was not very well suited to \textit{Tokio}, as it is the go-to library for \gls{gls:io}-intensive asynchronous programming in Rust.
-But when web programming is attended, Tokio should be your choice.
-\textit{Rust-ssp} turned out to be disappointing, because of unclear error messages and resulting larger, unclear code.
-It could not hold up to its promises of being simple to learn and use.\\
-Other libraries like \textit{crossbeam} or \gls{gls:ppl} \cite{bib:ppl} would have also been interesting to analyze.\\
-Regarding the \gls{gls:aco} algorithms, if finding the best solutions is of main interest, the \textit{island} model should be chosen.
-It is furthermore scalable and very flexible with regard to the communication topology.
-The smallest memory requirement has \textit{coarse-grain Master-Slave} and the convergence speed is high, too.
-If memory is no problem, the \textit{cellular} model might be the model with lowest execution times, because no matter the thread count, only one colony is used and split up, different to the others, where as many colonies as threads are being utilized.
-But, in realistic scenarios where early stopping is used, \textit{coarse-grain Master-Slave} shows almost equal execution times because of the faster convergence, annihilating the one advantage of the cellular model.\\
-Other parallel \gls{gls:aco} algorithms like \textit{medium-grain Master-Slave} would have been interesting to implement as well, since this model can split the problem in parts, enabling very large ones to be processed.
+As a result of this work, parallelism is introduced with a few lines of concise code with the library \textit{Rayon}.
+Its concept of parallel iterators is understandable and enforces structure, by not hindering the programmer with unclear error messages.
+Rusts \textit{standard library} was often most performant and turned out to have a high usability too, since, similarly to \textit{Rayon}, plain references could be passed to the threads, resulting in more concise code.
+The used \gls{gls:cpu}-intensive benchmark problem, performed on a shared memory machine, was not suited to \textit{Tokio}, as it is the go-to library for \gls{gls:io}-intensive asynchronous programming in Rust.
+Therefore, when web programming is attended, Tokio is a solid choice with an \gls{gls:api} similar to Rusts \textit{standard library}.
+\textit{Rust-ssp} could not stand up to its promises of being easy to use, as it was intended for application programmers \cite{bib:rust_ssp}.
+Poor documentation and maintenance, as well as unclear error messages, a larger, not as concise code base, and the forced use of atomic reference counters in many cases are the reasons for this result.\\
+Regarding the \gls{gls:aco} algorithms, if finding the best solutions to a problem, e.g. the \gls{gls:tsp}, is of main interest, the \textit{island} model should be chosen.
+Additionally, it is scalable and very flexible with regard to the communication topology.
+\textit{Coarse-grain Master-Slave} has the smallest memory requirements and the convergence speed is high, too.
+If memory is not the limiting factor, the \textit{cellular} model might be the model with lowest execution times in some cases.
+In realistic scenarios where the search is stopped if no further improvements can be attained, \textit{coarse-grain Master-Slave} shows almost equal execution times as the \textit{cellular} model, because of its faster convergence.
+
+Since research of many different fields is included in this thesis, a basic background is given in chapter \ref{cha:background}.
+It starts by introducing Rust alongside the utilized parallelization libraries in section \ref{sec:rust}.
+The \gls{gls:tsp} and serial as well as parallel \gls{gls:aco} algorithms are presented in sections \ref{sec:tsp} and \ref{sec:aco}.
+Finally in sections \ref{sec:metrics} and \ref{sec:profiling}, the used metrics and profiling tools are described.
+Chapter \ref{cha:methodology} is about the concepts of the algorithms as well as their implementation with the four libraries.
+An evaluation regarding the presented metrics is given next.
+Starting with computational performance in section \ref{sec:eval_performance}, the produced solution quality and convergence speed (section \ref{sec:eval_sol_quality}), the memory requirements (section \ref{sec:eval_mem_scalability}), and finally the usability of the employed libraries in section \ref{sec:eval_usability}.
+After that, the here already shortly outlined results of this thesis are presented in more detail.
+Additionally in chapter \ref{cha:conclusion_outlook}, an outlook into further research is given.
 
 
 \chapter{Background}
@@ -2180,16 +2192,14 @@ Some for the \textit{cellular model} were also conducted on my local machine hav
 
 As described in section \ref{subsec:implement_pir}, all libraries were used to implement the most basic form of parallelizing \gls{gls:aco}, \textbf{Parallel Independent Runs}.
 Of central interest are execution time per colony, speedup, and efficiency, which were described in section \ref{sec:metrics}.
-The experiments revealed similar results.
+The experiments revealed similar results to each other.
 More concrete, all libraries showed almost equal scaling behavior across all tested instances.
 For that reason, only the results for kroA100 and lin318 are shown in figure \ref{fig:efficiency_pir}. %\ref{fig:scaling_pir}.
 In accordance to previous research on \gls{gls:pir}, almost linear speedup could be achieved.
 The efficiency settles at around 90 \%, while tending to lower values for bigger instances.
-This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.\\
-Furthermore, no significant differences between the libraries could be observed.
-The most interesting observation is, that \textit{Tokio} and the standard library using \texttt{std::thread::spawn}, show almost equal progressions even when others vary, even if the differences are really minor.
-This can be observed best in figure \ref{fig:efficiency_pir} for the TSPLIB instance kroA100.
-This similarity probably comes from the fact, that with \textit{Tokio} $n$ normal, blocking threads are spawned just like with the standard library (comparing to listings \ref{lst:pir_std} and \ref{lst:pir_tokio}).
+This comes from needing to load more memory for bigger instances, which results in more branches with more branch-misses, and more page-faults.
+Since those metrics are indistinguishable across the tested libraries, no plots are shown for them.
+In conclusion, no significant differences between the libraries could be observed.
 
 %\begin{figure}[h]
 %	\centering
@@ -2230,17 +2240,17 @@ This similarity probably comes from the fact, that with \textit{Tokio} $n$ norma
 The next implemented parallelization variant for \gls{gls:aco} is the \textbf{island model}.
 Referring back to section \ref{subsec:implement_island}, it is not too different from \gls{gls:pir}, since each thread executes one colony, with an occasional exchange of the best solutions found by each colony yet.
 Therefore, not much difference regarding the employed metrics should be observed because communication between threads is still rare.\\
-This is exactly what can be observed in figure \ref{fig:speedup_efficiency_island}. 
+This is precisely what the results show in figure \ref{fig:speedup_efficiency_island}. 
 The efficiency stays at around 90 \% just like with \gls{gls:pir}.
 The only exception is \textit{tokio}, which uses asynchronous worker threads and Tokios asynchronous channels.\\
 The reason for this implementation being so much worse, comes from the fact, that the \textit{island model} is still \gls{gls:cpu}-bound, since, as already stated, there is not much communication happening.
-Therefore, an asynchronous runtime is disadvantageous as it is made for \gls{gls:io}-bound tasks. 
+Therefore, an asynchronous runtime is disadvantageous here, as it is made for \gls{gls:io}-bound tasks. 
 The reason for that lies in how tasks are distributed in Tokios runtime.
 Everytime \texttt{.await} is called, tasks can be reassigned to threads.
 This is nice for moving pending tasks, that for instance wait for data to arrive over a network, out of the way, but bad for the island model as this only has $n$ colonies that should stay distributed across $n$ threads.
 The runtime does not know that and may move two tasks on one thread and leave another one pending.
-This can be seen in the fact, that when using $n$ threads, only about $n/2$ \glspl{gls:cpu} are utilized.
-This does not happen for other reasons like for example cache misses, because the profiling shows no significant differences for \textit{tokio} compared to the other variants.\\
+This can be seen in the fact, that when using $n$ threads, only slightly more than $n/2$ \glspl{gls:cpu} are utilized.
+Other specific reasons like e.g. cache misses were not found, because the profiling shows no significant differences for \textit{tokio} compared to the other variants.\\
 The reason that this is not happening with the implementation \textit{tokio-std} is, that each worker thread executes synchronous functions, leaving no option for the runtime to reassign two tasks to one thread.
 
 %\begin{figure}[h]
@@ -2292,14 +2302,14 @@ But even \textit{ssp-unchecked-simple}, which is the same algorithm but without 
 Contrary, \textit{ssp-unchecked} is scaling quite good for high thread counts.
 In this variant the solution exchange is done in the pipeline, too.
 But for eil51 and more than 12 threads, deadlocks were often encountered.
-Disappointing results could also be observed for \textit{Tokio}.
+Disappointing results could also be observed for \textit{tokio}.
 One might assume, that an implementation with this library may do better when more communication is happening.
 The problem is, that despite needing to communicate, because this is run on a shared memory system, there are still no pending tasks, why it is no \gls{gls:io}-bound task.
 Therefore, this is not the right benchmark problem to evaluate a library offering asynchronous features.
 Rather, implementing a server and measuring latencies would be more suited.
-Because of this, \textit{Tokio} will not be implemented for the following master-slave model.
-At last, the \textit{Rayon} variant was really easy to implement, while still achieving acceptable results.
-Another interesting fact, especially visible in figure \ref{fig:efficiency_cellular}, is that the variants that do not split the grid, namely \textit{Rayon}, \textit{ssp-checked}, \textit{ssp-unchecked}, and \textit{ssp-unchecked-simple}, stop to scale well above $6$ threads, indicated by a dropping efficiency.
+Because of this, \textit{tokio} will not be implemented for the following master-slave model.
+At last, the \textit{rayon} variant was really easy to implement, while still achieving acceptable results.
+Another interesting fact, especially visible in figure \ref{fig:efficiency_cellular}, is that the variants that do not split the grid, namely \textit{rayon}, \textit{ssp-checked}, \textit{ssp-unchecked}, and \textit{ssp-unchecked-simple}, stop to scale well above $6$ threads, indicated by a dropping efficiency.
 This drop can also be seen in the number of executed cycles in figure \ref{fig:cellular_cycles}, which stay constant for the splitting variants, but not for the other ones.
 Furthermore, especially the stalled frontend cycles deviate a lot for more than 6 threads, meaning misses in the instruction cache are more common when not splitting the grid.
 Lastly, cache misses play a large role as well, as can be seen in figure \ref{fig:cellular_cache}.
@@ -2334,18 +2344,18 @@ Lastly, cache misses play a large role as well, as can be seen in figure \ref{fi
 	\label{fig:cellular_cache}
 \end{figure}
 
-When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{Tokio} are a lot closer in performance, why they are shown, too, in figure %\ref{fig:speedup_cellular_local} and 
-\ref{fig:efficiency_cellular_local}.
+When checking on my local machine if everything is working as intended, the observation could be made that all implementations except for \textit{tokio} are a lot closer in performance than on the computational node.
+Because of that, the measurements taken on this local machine are shown, too, in figure \ref{fig:efficiency_cellular_local}.
 Here, only 6 threads could be utilized at maximum, as this is the number of cores, this machine has to offer.
-When comparing the results, it is most notable, that especially the variants using \textit{rust-ssp} do a lot better, making \textit{Tokio} the worst variant.
-In figure \ref{fig:efficiency_cellular_local}, \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} are even the best performing variants on average over 10 trials for lin318 with more than 3 threads.
-Furthermore, all implementations are way closer matched for bigger instances like lin318.
-This is contrary to the observations made before (figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
-When analyzing the profiling results, the main differences between the computational node and my local machine lie in cache-misses as is shown in figures \ref{fig:cellular_cache} and \ref{fig:cellular_cache_local}.
+When comparing the results, it is most notable, that especially the variants using \textit{rust-ssp} do a lot better, making \textit{tokio} the worst variant.
+On the TSPLIB instance lin318 \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} are even the best performing variants on average over 10 trials for lin318 with more than 3 threads (see figure \ref{fig:efficiency_cellular_local}).
+Furthermore, all implementations are closer matched for bigger instances.
+This is contrary to the observations made before (see figure \ref{fig:efficiency_cellular}), where the performance deviated more for bigger instances.
+When analyzing the profiling results, the main differences between the computational node and my local machine lie in cache-misses as can be deduced by comparing the results in figures \ref{fig:cellular_cache} and \ref{fig:cellular_cache_local}.
 On the computational node the cache is about 10-times larger, letting the splitting variants benefit from their structured access patterns.
 While this tendency can also be seen on the local machine, it is not nearly as extreme.
 The smaller cache makes them more closely matched.
-Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show significantly lower cache-misses on the local machine compared to the other implementations, explaining why they are performing better here than on the computational node.
+Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relatively to the other implementations lower cache-misses on the local machine, explaining why they are performing better here than on the computational node.
 
 %\begin{figure}[h]
 %	\centering
@@ -2390,7 +2400,7 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show signifi
 \end{figure}
 
 The experiments conducted for the \textbf{coarse-grain master-slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
-Only \textit{ssp} achieves lower efficiency than the other variants, as can be seen left in figure \ref{fig:cgms_efficiency_pagefaults}.
+Only \textit{ssp} achieves lower efficiency values than the other variants, as can be seen left in figure \ref{fig:cgms_efficiency_pagefaults}.
 This is especially true for higher numbers of threads.
 This difference comes from the fact, that this variant experienced significantly more page faults, shown on the right.
 \textit{rayon-flattened} and \textit{rayon-simple} show no significant differences at any point, indicating that Rayon does not profit from less nesting of loops, which I wanted to test out. 
@@ -2421,7 +2431,8 @@ To establish further research on the \gls{gls:aco} parallelization variants, a c
 \end{figure}
 
 Since for each parallelization technique no implemented variant produced significantly different solution qualities, the mean of them all could be taken for comparison.
-The only exception is \textit{ssp-unchecked-simple} for the \textit{cellular} model, which was a huge outlier with one thread, producing solutions that were 10 \% worse than all the others.
+The only exception is \textit{ssp-unchecked-simple} for the \textit{cellular} model, which was a huge outlier when utilizing one thread.
+The produced solutions were 10 \% worse than all the others.
 Therefore, \textit{ssp-unchecked-simple} was excluded from calculating the mean.\\
 The results of this data aggregation are visualized in figure \ref{fig:sol_qualities}.
 It can clearly be seen that the \textit{island} model benefits the most from using more threads, since it consistently finds the solutions with the lowest costs.
@@ -2439,7 +2450,7 @@ At last, the \gls{gls:cgms} model is showing an interesting behavior.
 It performs way better on larger instances as on smaller ones.
 It is the worst variant on eil51 and the second best on lin318.
 On lin318 it is even the best with less than 5 threads.
-This might come from the fact, that the implementation is based on \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
+This might come from the fact, that the implementation is based on the work of \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
 Moreover, the progression slope is much more gentle for the \gls{gls:cgms} model, indicating, that it does not profit from more colonies as much as the other ones. 
 
 The main idea of the shared pheromone matrix in \gls{gls:cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
@@ -2447,9 +2458,9 @@ Therefore, it was proposed, that the convergence speed should be roughly $n$ tim
 To test this suggestion, convergence experiments were performed.
 For this, the implemented early stopping capabilities come in handy.
 If no new best solution is found for 50 iterations, all threads are stopped.
-The means across all implementations of a parallelization variant are plotted in figure \ref{fig:convergence}.
+The means of the metrics across all implementations of a parallelization variant are plotted in figure \ref{fig:convergence}.
 For the \textit{cellular} model, the variants \textit{ssp-unchecked} and \textit{ssp-unchecked-simple} were excluded, as they posed significant outliers, which would otherwise disturb the plot.
-The numbers on each data point indicate the number of threads, that were used.
+The numbers on each data point indicate the number of threads that were used.
 With this information, the trajectory for stop-iteration and solution cost can be observed for rising numbers of threads.\\
 For \gls{gls:pir} no matter the thread count, early stopping was performed after roughly 250 iterations.
 But as before in figure \ref{fig:sol_qualities}, better solutions could be found with more threads.
@@ -2504,9 +2515,9 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 	\label{fig:convergence}
 \end{figure}
 
-Apart from the stop-iteration, which is the maximum out of all utilized colonies per algorithm, the actual measured total wall-clock time is of interest, too, since the \textit{cellular} model is always using one colony no matter the thread count, while the others are utilizing as many colonies as threads, $n$, and perform therefore effectively $n$-times more iterations as shown.
+Apart from the stop-iteration, which is the maximum out of all utilized colonies per algorithm, the actual measured total wall-clock time is of interest, too, since the \textit{cellular} model is always using one colony no matter the thread count, while the others are utilizing as many colonies as threads, $n$, and perform therefore effectively $n$-times more iterations.
 The most realistic scenario is probably the use of early stopping.
-Therefore, with the data from the previous two plots, the measured execution time is shown against the thread count next in figure \ref{fig:convergence_exec_time}.
+Therefore, with the data from the previous two plots, the measured execution time is shown against the thread count in figure \ref{fig:convergence_exec_time}.
 It can clearly be seen, that the \textit{cellular} model is the fastest model to execute, because of the aforementioned splitting of the grid instead of using more colonies.
 But, because of the way faster convergence and less memory requirements, and therefore less time spent on loading data, the \gls{gls:cgms} model is almost as fast, if not faster especially for smaller instances.
 
@@ -2527,16 +2538,13 @@ The \textit{cellular} model performs well compared to sequential algorithms.
 But because the parallelization scheme does not introduce new search patterns, no better solutions can be found.
 Sure, the execution time drops, but finding good solutions is often the bigger concern and the other algorithms do not take that much longer to execute, if at all.
 And even when using not just 60 ants, but a lot more, like 318 for lin318 for example, the \textit{island} model will eventually find better solutions with enough threads.\\
-And with that in mind, another consideration is the required memory.
-The \textit{cellular} model needs $m$ pheromone matrices when using $m$ ants.
-So even when utilizing more ants to find better solutions with this model, a huge amount of memory would be required.
-In contrast, \gls{gls:cgms} is using only one pheromone matrix.
-\gls{gls:pir} and the \textit{island} model are using $n$ matrices, where $n$ is the number of threads.
-One has to keep in mind, that $m \gg n$.
-Therefore, the \textit{cellular} model has the highest memory requirements.
-Moreover, this model is not splitting a problem in parts, but rather distributes its ants onto many processors.
-Therefore, no further benefit is yielded by the \textit{cellular} model.
-In this case of needing to split a problem in parts, another parallelization technique like the here not deeper investigated \textit{medium-grain master-slave} model might be more helpful.
+And with that in mind, another consideration is the required memory, since each algorithm employs different schemes, resulting in differing memory scalability.
+A deeper investigation for that was performed.
+The results are listed in the next section \ref{sec:eval_mem_scalability}.\\
+At last, the \textit{cellular} model is not splitting a problem in parts, but rather distributes its ants onto many processors.
+Therefore, regarding the processing of very large problems, no further benefit is yielded by this model.
+In this case of needing to split a problem in parts in order to fit it in memory, another parallelization technique like the here not deeper investigated \textit{medium-grain Master-Slave} model might be more helpful.
+
 
 \newpage
 
@@ -2545,7 +2553,7 @@ In this case of needing to split a problem in parts, another parallelization tec
 
 Apart from metrics like the efficiency to determine the scalability of a system or algorithm, memory needs to be considered as well, as this can often pose a limit to computing very large problems.
 For that reason, memory scalability experiments were conducted with all implemented variants across all four here used \gls{gls:tsp} instances eil51, kroA100, d198, and lin318.\\
-Since profiling the memory is not necessarily straightforward to do, unlike for example timing the execution, tools are needed.
+Since profiling the memory is not necessarily straightforward to do, unlike for example timing the execution, special tools are needed.
 In this thesis \textit{massif} was utilized, which was previously explained in section \ref{sec:profiling}. 
 It comes as a heap-profiling tool with \textit{valgrind}.
 Here, the system, on which the program is running, is actually emulated, such that for instance memory allocations can be observed more easily.
@@ -2570,8 +2578,8 @@ The first question was, whether the utilized libraries need differing amounts of
 On larger instances a lot less variation could be observed.
 This may be due to higher execution times and bigger memory requirements, therefore giving \textit{massif} time to really find the peak memory usage, and not to let it slip past the measured snapshots.
 For this reason, figure \ref{fig:mem_cellular_cgms} shows results for the biggest instance, lin318.
-Here, for \gls{gls:pir} and the \textit{island} model no significant difference could be observed.
-Different to that, \textit{ssp-unchecked} used up about 6 MB more than the other implementations of the \textit{cellular} model.
+Here, for \gls{gls:pir} and the \textit{island} model no significant difference could be observed between the implementations.
+Different to that, the variant \textit{ssp-unchecked} used about 6 MB more memory than the other implementations of the \textit{cellular} model.
 And the memory requirements for \textit{ssp} on \gls{gls:cgms} rise significantly more than the other variants.
 This rise is also not expected, as \gls{gls:cgms} is only using one pheromone matrix no matter the thread count.
 In general, it is not clear, what is causing these deviations, because no different amount of cloning et cetera is performed in these implementations.
@@ -2632,10 +2640,10 @@ So, when memory is the limiting factor, \gls{gls:cgms} is best suited out of the
 \label{sec:eval_usability}
 
 In this section the usability of the utilized parallelization libraries is analyzed.
-The basis for this is mostly my experience during the implementation of all the described variants.
+The basis for this lies in most parts in my experience during the implementation of all the described variants.
 As mentioned in section \ref{sec:metrics}, from this, the metrics \gls{gls:loc} and time spent until everything worked were derived.
 %Additionally, my personal experience is given.
-Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, to hopefully find a common average.
+Since the feeling for working with a specific library is quite subjective, my personal thoughts are compared to online rankings of the given libraries regarding simple download counts at \url{crates.io} as well as popularity rankings, in order to find a common average.
 
 The first implemented \gls{gls:aco} parallelization technique was \gls{gls:pir}.
 Since $n$ colonies are executed concurrently without any communication, it was all about spawning $n$ threads and to let each one execute the sequential \gls{gls:mmas} algorithm.
@@ -2656,8 +2664,8 @@ Together with the experience gained before, implementing this second variant too
 Next, \textbf{rust-ssp} was utilized.
 From the work of \cite{bib:rust_ssp}, I thought that this should work out smoothly, as they tried to design this specifically for application programmers, who should not need to worry about implementation details.
 Because of this, the use of references would be great, but is not possible (see listing \ref{lst:pir_ssp}).
-The main problem is, that the error messages are a mess.
-Understanding them is really hard and the whole \texttt{pipeline!} macro is marked red, making it difficult to find the actual line that is causing the error.
+The main problem is, that the error messages are unclear.
+Understanding them is really hard and most often the whole \texttt{pipeline!} macro is marked red, making it difficult to find the actual line that is causing the error.
 One example of this is when I forgot to specify the number of threads in a \texttt{parallel!} stage.
 It was not at all clear where the error was coming from.
 Furthermore, the actual code of \textbf{rust-ssp} is different from the paper.
@@ -2669,13 +2677,13 @@ For example the \texttt{collect!} stage needs one separate thread, which is pend
 Therefore, when specifying $n$ threads, $n+2$ threads are actually used.
 But the performance is not hurt much from that.
 Another odd observation could be made during the experiments because one segmentation fault was observed, despite using the memory-safe language Rust.
-Since the error could not be reproduced, it is not clear how this has happened.\\
+Since the error could not be reproduced, it is not clear how this has happened, but it may be due to compiling the program not directly on the computational node at first.\\
 \textbf{Rayon} was the fourth implementation for \gls{gls:pir}, shown in listing \ref{lst:pir_rayon}.
 It turned out to be really nice to use.
 Since parallelization is most easy to achieve, when turning for-loops into a parallel iterator, structure is enforced.
 Additionally, references can be used inside the iterator, making it possible to only swap a for-loop for a \texttt{par\_iter} and having gained a lot of speedup.
 This is more or less, what could be done here, resulting in an implementation with concise code, that took only 15 minutes, with no encountered error messages.\\
-For \textbf{Tokio} I needed to read through a lot of documentation, also during the implementation.
+For \textbf{Tokio} reading through a lot of documentation was necessary.
 For that reason, about 2 hours were taken until everything worked out.
 But in total, the implementation (see listing \ref{lst:pir_tokio}) is almost identical to the first one with the \textbf{standard library}, which is exactly what \textbf{Tokio} tries to achieve with its \gls{gls:api}.
 So, it was quite doable, but an asynchronous runtime was a bit pointless in the case of \gls{gls:pir}, since there is no communication at all.
@@ -2706,8 +2714,8 @@ A summary can be seen in table \ref{tab:usability_pir}.\\
 Counting the \gls{gls:loc} seems trivial. 
 But normally, getting useful data out of this metric is hard, because it can vary a lot depending on how you write the code.
 In this case, this is not a huge problem, since all the code is written by myself.
-Furthermore, I kept an eye on the code structure, such that it should be quite similar across all implementations.
-One example of this is, whether I wrote nested code in one line or spread it out to multiple lines.
+Furthermore, an eye was kept on the code structure, such that it should be quite similar across all implementations.
+One example of this is, whether nested code was written in one line or spread out to multiple lines.
 For the means of visibility, the latter was chosen.
 Additionally, since all implementations across one parallelization variant, like \gls{gls:pir} for instance, are performing the same algorithm, the structure is always equal.
 Therefore, \gls{gls:loc} is measuring, as directly as it is possible, the overhead, that is introduced by every parallelization library.\\
@@ -2732,7 +2740,7 @@ Therefore, the time spent gives a hint to the initial learning curve for each li
 		\hline
 		rayon & 55 & 2,5 h & - forced more structured approach -> used for others \& could lower \gls{gls:loc}, most time spent on fixing early stopping error (also used by other implementations) \\
 		\hline
-		rust-ssp & \textbf{53} & (30 - 45 min) & - unclear errors despite everything being ready, got instruction and segmentation fault \\
+		rust-ssp & \textbf{53} & (30 - 45 min) & - unclear errors despite everything being ready \\
 		\hline
 		tokio-std & 63 & (15 min) & - used already in-place code \\
 		tokio & 66 & 3 h & - re-implemented early stopping with channels from \texttt{tokio::sync}, this took most time to get working, some unclear error messages \\
@@ -2759,14 +2767,14 @@ But this only happened during the implementation using \textbf{Rayon}.
 Therefore, comparing with table \ref{tab:usability_island}, the time spent is both quite high for \textit{std} as well as for \textit{rayon}.
 Coming to \textbf{Rayon}, it was again really nice to use.
 It furthermore forced to think structured.
-In the case of the \textit{island} model, this meant that before being able to use Rayons parallel iterator, the senders and receivers of the communication channels needed to be packed into tuples over which one could iterate (see listing \ref{lst:rayon_setup}).
-While this took some time to wrap the head around, it eventually lead to more concise code, lowering the \gls{gls:loc}.
+In the case of the \textit{island} model, this meant that before being able to use Rayons parallel iterators, the senders and receivers of the communication channels needed to be packed into tuples over which one could iterate (see listing \ref{lst:rayon_setup}).
+While this took some time to wrap the head around, it eventually lead to more concise code, lowering the \gls{gls:loc} count.
 This was then also utilized in following implementations, leaving only \textit{std} with the need for spawning first and last thread separately.\\
 With \textbf{rust-ssp} it was again a bit painful.
 The main reason for this were the unclear error messages, again.
-This lead to an implementation duration of 30 to 45 minutes, despite being able to copy the basic code from the implementation with Rayon.
-Furthermore, yet again, during execution of the experiments, one instruction and one segmentation fault was observed, which is quite interesting as Rust is such a memory safe language.
-Sadly, the errors could not be reproduced in this case either.\\
+This lead to an implementation duration of 30 to 45 minutes, despite being able to copy the basic code from the implementation with Rayon.\\
+%Furthermore, yet again, during execution of the experiments, one instruction and one segmentation fault was observed, which is quite interesting as Rust is such a memory safe language.
+%Sadly, the errors could not be reproduced in this case either.\\
 For \textbf{Tokio} the code from Rayon was again taken as a basis, which lead to the variant \textit{tokio-std}.
 Here, features of the standard library were utilized like the \texttt{std::sync::mpsc} channel.
 Therefore, an implementation with only using what Tokio has to offer was desired.
@@ -2787,7 +2795,7 @@ The other reason is that the error messages were not really clear, for example w
 		\hline
 		std & 47 & 4 h & - thinking about splitting the grid took time, some deadlocks because barriers not used at first \\
 		\hline
-		tokio & 50 & (30 min) & - took code from \textit{std}, exchanged stuff used from \texttt{std::sync} with \texttt{tokio::sync} \\
+		tokio & 50 & (30 min) & - took code from \textit{std}, exchanged features from \texttt{std::sync} with \texttt{tokio::sync} \\
 		\hline
 		ssp-checked/-unchecked-simple & 49 & 3 h & - new idea: post to pipeline every iteration instead of just using it to spawn the threads, error messages but knew what they approximately meant \\
 		ssp-split & (88) & (1 h) & - took code from \textit{std}, still some errors and a lot of rewriting because no references can be used \\
@@ -2813,7 +2821,7 @@ Together with encountered deadlocks because of missing barriers, the time spent 
 With \textbf{Tokio} the code from \textit{std} only needed to be adapted for Tokios asynchronous runtime and the use of structures from \texttt{tokio::sync} instead of \texttt{std::sync}, which took about 30 minutes and increased the \gls{gls:loc} a little bit.\\
 Coming to the variants implemented with \textbf{rust-ssp}, \textit{ssp-checked} and \textit{ssp-unchecked-simple}, which are the same except for one changed parameter, were the first to be implemented, and are also shown in listing \ref{lst:cellular_ssp}.
 Since yet a different parallelization tactic was employed, a lot of code had to be re-written, leading to about 3 hours for implementing it.
-Again, the error messages were unclear, but through my gained experience with \textbf{rust-ssp} fixing them, was easier than before.
+Again, the error messages were unclear, but through my gained experience with \textbf{rust-ssp}, fixing them was easier than before.
 Next, \textit{ssp-split} utilized the code from \textit{std}.
 Therefore, only 1 hour was needed to get this variant working.
 But because the exchange step of the cellular model was not written as a separate function that is called, the \gls{gls:loc} is considerably higher and should therefore be handled with caution.
@@ -2848,9 +2856,9 @@ About 30 to 45 minutes were spent on this, for re-writing code and because the n
 \textit{rayon-flattened} is the result of this.\\
 This flattened scheme was also utilized to tackle the last implementation with \textbf{rust-ssp}.
 The flattened scheme was perfect for using it in a pipeline.
-But since references cannot be used, a lot of extra code needed to be written to use atomic reference counters instead.
+But since references cannot be utilized with rust-ssp, a lot of extra code had to be written in order to use atomic reference counters instead.
 Especially the need to clone them, is tedious and hurts the conciseness of the code.
-\textbf{Rust-ssp} made a quite simple and straightforward implementation comparably time consuming.
+\textbf{Rust-ssp} made a quite simple and straightforward implementation, again, comparably time consuming.
 
 Looking back to the presented results in this section, especially in the tables \ref{tab:usability_pir} to \ref{tab:usability_cgms}, it is obvious, that \textit{Rayon} out-competed the other libraries.
 Apart from lower \gls{gls:loc} and mostly shorter implementation times, it is also easy to introduce parallelism with it.
@@ -2868,8 +2876,8 @@ But, Tokio is a library made for \gls{gls:io}-intensive tasks.
 Therefore, performing a task on a shared-memory machine was not ideal to test Tokios capabilities.
 As was already stated before, implementing a web server is a more suited task for Tokio.
 The only tiny downside of this library is the absence of a scope, which enforces the use of smart pointers.\\
-Similarly, plain references cannot be used in the pipelines stages of \textit{rust-ssp}.
-Moreover, the smart pointers need to be cloned and passed to the pipeline in a not as neat way as it seemed in \cite{bib:rust_ssp}.
+Similarly, plain references cannot be used in the pipeline stages of \textit{rust-ssp}.
+Moreover, the smart pointers need to be cloned and passed to the pipeline in a not as neat way as it seemed in the work presenting this library (\cite{bib:rust_ssp}).
 This library appeared really promising, but turned out to be quite tiring to use.
 Its true, that the presented \gls{gls:aco} algorithms may not be perfectly suited for a pipeline pattern.
 But even when referring back to the results regarding \gls{gls:pir}, where the parallel stage effectively serves to spawn threads, getting it to work was hard to accomplish, despite the simplicity of this algorithm.
@@ -2882,7 +2890,7 @@ Furthermore, there are no community rankings that even include this library.\\
 This is different for \textit{Rayon} and \textit{Tokio}.
 For one, \url{https://crates.io/crates} shows all crates sorted by different criteria.
 One of them is recent downloads.
-This metric indicates how popular the crate currently is.
+This metric indicates how popular a crate currently is.
 And since it can be assumed that nice to use libraries are utilized more often, this gives a first hint.
 Here, \textit{Tokio} lands on place 79 and \textit{Rayon} on 195 out of all over 169.000 crates.\\
 The one problem here is the following: If a crate has a dependency to other crates, the download number of those crates is also increased.
@@ -2896,9 +2904,9 @@ This shows, that both are really impactful libraries.
 So every time web development is done in Rust, \textit{Tokio} is probably involved.
 
 Another high ranked crate is \textit{crossbeam}.
-It offers basic support for implementing thread pools and establishing communication between threads.
+It offers basic support for implementing thread pools and for establishing communication between threads.
 It was not used in this thesis, because it rarely pops up in other works.
-Rather, it is often compared against \textit{Rayon} and \textit{Tokio}.
+Rather, they often compare against \textit{Rayon} and \textit{Tokio}.
 Moreover, \textit{crossbeam} is more hardware-related, whereas the others offer more high-level features, with which parallelism is often easier to achieve.
 But since it is also an important parallelization library, I wanted to mention it.
 
@@ -2907,14 +2915,17 @@ But since it is also an important parallelization library, I wanted to mention i
 \label{cha:conclusion_outlook}
 
 The objective of this thesis was to evaluate the performance and usability of parallelization libraries written in Rust on a shared memory system. 
-To this aim, after an extensive literature review, alongside the sequential \gls{gls:mmas}, four different \gls{gls:sota} algorithms for parallelizing \gls{gls:aco} were implemented using these libraries, but without additional features for improving the solution quality like local search or restarting, as the primary focus lied on evaluating the libraries, and it can be assumed that all algorithms benefit equally well from those additions. 
-The symmetric \gls{gls:tsp} was selected as the problem to be solved by the \gls{gls:aco} algorithms, as it is a classical benchmark.
+To this aim, after an extensive literature review, alongside the sequential \gls{gls:mmas}, four different \gls{gls:sota} algorithms for parallelizing \gls{gls:aco} were implemented using these libraries.
+Since the primary focus lied on evaluating the libraries, additional features for improving the solution quality like local search or restarting were left out.
+%Furthermore, it can be assumed that all algorithms benefit equally well from those additions. 
+%Therefore, a comparison of the \gls{gls:aco} parallelization algorithms is still sensible.
+The symmetric \gls{gls:tsp} was selected as the problem to be solved by the \gls{gls:aco} algorithms, as it is a classical benchmark used extensively in other works.
 This approach enabled not only the evaluation of the libraries, but of the algorithms as well.
 This is of scientific interest because, to the best of my knowledge, no other work has carried out such an extensive comparison with implementations and experiments performed on the same system.
 Rather, publications such as \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and presented the individual results of each cited paper.
-Or works like \cite{bib:parallel_aco_for_tsp} compared only some models, like \gls{gls:pir} and \textit{island} in this case.\\
-In addition to the aforementioned inquiry regarding \gls{gls:aco}, the present Rust parallelization libraries were also examined.
-This research revealed that \textit{Rayon} and \textit{Tokio} are frequently utilized for benchmarking other libraries and have gained considerable popularity.
+Or works like \cite{bib:parallel_aco_for_tsp} compared only some models, like \gls{gls:pir} and \textit{island} in this case.
+Despite leaving out the aforementioned additional features for improving the solution quality, the performed comparison of the \gls{gls:aco} parallelization algorithms in this thesis is still sensible, as it can be assumed that all algorithms benefit equally well from those additions.\\
+Regarding the Rust parallelization libraries, the research for this thesis revealed that \textit{Rayon} and \textit{Tokio} are frequently utilized for benchmarking other libraries and have gained considerable popularity.
 The work of \cite{bib:rust_ssp} also appeared to hold potential, as it involved the development of a parallelization library based on the \gls{gls:psp} scheme, named \textit{rust-ssp}, intended for application programmers.
 The supposedly straightforward interface, and its status as a product of scientific research, made the exploration of its capabilities worthwhile.
 A comparative analysis was then conducted among these three libraries and the Rust standard library, which offers basic support for spawning threads and communication among them.
@@ -2936,7 +2947,7 @@ The results confirmed this suspection, demonstrating that the \gls{gls:cgms} mod
 Conversely, the \textit{island} model showed an inverse trend, as an ever increasing amount of iterations is performed with a rising number of threads, before convergence is attained.
 \gls{gls:pir} and the \textit{cellular} model, as expected, converged after a constant number of iterations no matter the thread count.\\
 The results of these experiments indicate that the \textit{island} model is the preferred algorithm, if finding the best solutions is of interest.
-In time restricted environments, \gls{gls:cgms} or \gls{gls:pir} are the algorithms to choose.
+In time restricted environments, \gls{gls:cgms} or the \textit{cellular} model are the algorithms to choose.
 
 Apart from scalability, solution quality, and convergence speed, memory needs to be of consideration, too.
 All employed libraries resulted in roughly the same memory requirements.
@@ -2951,41 +2962,44 @@ It furthermore scales well, is easily distributable across many nodes, and offer
 If the objective is reversed, \gls{gls:cgms} is probably the best choice, since it converges the fastest while utilizing the least amount of memory.
 The \textit{cellular} model requires a lot of memory.
 But if this is no problem and only execution time is of interest, it might deliver the smallest wall-clock times, because only one colony is used no matter the thread count.
-Contrary, the others utilize as many colonies as threads, whereby the wall-clock time is not reduced with a rising number of threads.\\
+Contrary, the others utilize as many colonies as threads, whereby the wall-clock time is not reduced with a rising number of threads, if no early-stopping is employed.
+\Gls{gls:pir} is the best choice, if it is hard to establish communication between several compute nodes.\\
 Apart from the presented four, there are way more algorithms to choose from. 
 If, for example, a problem is so big, that it does not fit in memory, \textit{medium-grained Master-Slave} models might be suited, as they split the problem into multiple parts.
 Therefore, the results of this thesis give, depending on specific requirements, a starting point for quite easily implementable, but still powerful \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
 
 Finally, based on the implementations done, the utilized parallelization libraries could be assessed.
-Hereby, the \gls{gls:loc} and time spent during the implementation were directly taken as a metric for the conciseness and elegancy of them.
-It revealed, that \textit{Rayon} needed the least amount code.
+Hereby, the \gls{gls:loc} and time spent during the implementation were directly taken as a metric for the conciseness and elegance of them.
+It revealed, that \textit{Rayon} needed the least amount of code.
 Furthermore, structure is enforced, because everything needs to be made ready for the use of iterators, which leads to really nice solutions.
-Moreover, for-loops are parallelizable with minimal effort, almost similar to openMP pragmas.
+Moreover, for-loops are parallelizable with minimal effort, almost as easy as utilizing openMP pragmas.
 All of this led to often spending the least time on the implementations with \textit{Rayon}.\\
 Contrary, \textit{rust-ssp} was annoying to use, because of unclear error messages and the need to employ atomic reference counters instead of plain references.
-Different to the goal of its developers \cite{bib:rust_ssp}, I do not think that this library is suited for application programmers.\\
-Especially the \texttt{std::thread::scope} of the \textit{standard library} enabled really nice solutions, since references could be used and a concise code structure is attained.
-Since several structures for communication among threads are available, too, it brings everything to write simple parallel applications, without using a third party.\\
+Different to the goal of its developers \cite{bib:rust_ssp}, the results of this thesis indicate that this library is not well suited for application programmers.\\
+Especially the \texttt{std::thread::scope} of the \textit{standard library} enabled really nice solutions, because references could be used and a concise code structure is attained.
+Since several structures for communication among threads are available, too, it brings everything to write simple parallel applications, without using a third party.
+The most performant implementations were often the ones written with the \textit{standard library}.\\
 As aforementioned, \textit{Tokio} is one of the most popular and impactful libraries according to download numbers and community rankings.
 This thesis seems to not support this because of poor scalability and not the best usability.
 But, \textit{Tokio} is designed for \gls{gls:io}-intensive tasks, meaning it had no chance to shine with its capabilities.
-It also has a steeper learning curve than other libraries like \textit{Rayon}, but offers a rich feature set based on the \gls{gls:api} of the standard library.
+It has a steeper learning curve than other libraries like \textit{Rayon}.
+But a rich feature set based on the \gls{gls:api} of the standard library is offered, making code adaptations easy.
 
 To conclude, it is no wonder that \textit{Rayon} is so popular and used by many programmers as well as websites, that explain parallelism in Rust.
 Based on the presented results, it is recommendable to use \textit{Rayon}, to easily parallelize existing sequential code, and to write structured parallel code fast.
 Another viable option is the \textit{standard library} itself, which is nice to use - at least when using a scope to spawn threads - and turned out to be the most performant library out of the tested ones.
 If using pipeline patterns seems sensible, maybe use a library like \gls{gls:ppl} \cite{bib:ppl} instead of \textit{rust-ssp}, since it follows almost the same structure, but is maintained and better documented.
-It furthermore seems to support multiple computational nodes, which is interesting for \gls{gls:hpc}.
+It furthermore seems to support multiple computational nodes, which is interesting for the use in \gls{gls:hpc}.
 For web programming, or any other application with intensive \gls{gls:io}, \textit{Tokio} is the go-to library.
 And if those libraries are not enough, there are many more libraries available at \url{https://crates.io}, like \textit{crossbeam} for example, that offers basic tools for building thread pools or to enable communication among threads.
 
 The findings of this thesis are of great interest for many programmers, since Rust is becoming ever more popular for its memory safety.
-It was also voted many times to one of the most beloved programming languages.
+It was also voted many times to one of the most beloved and impactful programming languages (see for example \url{https://spectrum.ieee.org/top-programming-languages-2024}).
 By enabling performant low-level programming without the problems of others like C, Rust is becoming increasingly more utilized.
 And since exploiting the multi-core architectures of modern machines is becoming ever more necessary to achieve fast execution, safe and easy parallelization is necessary.
 The evaluation of the presented libraries can therefore help by finding the most fitting and efficient to use one for the specific use case.\\
 In future works, analyzing even more libraries, like for instance the mentioned \gls{gls:ppl} or \textit{crossbeam}, would be advisable.
-Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analysis of \textit{medium-grain Master-Slave} would have been interesting, as it is one of the few models, that split the problem in parts, enabling the computation of solutions for really large problems.
+Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analysis of \textit{medium-grain Master-Slave} would have been interesting, as it is one of the few models, that split the problem in parts, enabling the computation of solutions for really large problems that would otherwise not fit inside memory.
 
 % \section{Todos}
 
