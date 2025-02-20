@@ -262,11 +262,12 @@ Given its increasing popularity, which can be attributed to these characteristic
 With its capabilities to spawn threads and to enable communication between them, Rust's \textit{standard library} is suited for introducing parallelism.
 Additionally, among several external parallelization libraries \textit{Tokio}, \textit{Rayon}, and \textit{rust-ssp} were selected for comparison regarding scalability, memory consumption and usability.
 The results of this thesis give a starting point for choosing the best suited library depending on the specific use-case.\\
-As a benchmark, based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco} four parallel Ant Colony Optimization algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, solving the Traveling Salesman Problem on a shared memory machine were implemented.
+As a benchmark, %based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco} 
+four parallel Ant Colony Optimization algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, solving the Traveling Salesman Problem on a shared memory machine were implemented.
 They offer different parallelization patterns, enabling a deeper investigation of the four chosen libraries.
 Simultaneously, the algorithms were analyzed regarding their produced solution quality, scaling behavior, as well as memory consumption.
 As a result, a comprehensive comparison between them performed on the same multi-core machine is given, which was not done in previous works.\\
-It was found, that \textit{Rayon} is most usable as parallelism is introduced with its so-called parallel iterators, leading to concise code.
+This thesis found, that \textit{Rayon} is most usable as parallelism is introduced with its so-called parallel iterators, leading to concise code.
 The \textit{standard library} delivered the most performant implementations while enabling the writing of concise code.
 %And since plain references instead of atomic reference counters could be utilized, usability is also kept up.
 In contrast to offering similar performance, \textit{rust-ssp} could not stand to its promises of being straightforward to use, as it is poorly documented, not maintained and since it frequently gave unclear error messages during compilation.
@@ -318,7 +319,7 @@ The Rust programming language \cite{bib:rust_lang}, introduced by Mozilla Resear
 Thereby, the compiler can assure, that only one process at a time can change the value of a variable.
 Furthermore, memory is automatically freed.
 Those properties make it a very popular language despite it being relatively new.
-To name just a few, Amazons AWS cloud platform is using Rust, Discord and Facebook are utilizing it, Google has written about 21\% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself is using it inside the Servo browser as well as parts of firefox \cite{bib:rust_companies}. 
+To name just a few, Amazon's AWS cloud platform is using Rust, Discord and Facebook are utilizing it, Google has written about 21\% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself is using it inside the Servo browser as well as parts of firefox \cite{bib:rust_companies}. 
 And the list goes on.
 The introduced safety properties by the ownership concept do not hurt Rust's performance.
 Rather, it is kept up, as the use of a garbage collector is rendered unnecessary.
@@ -338,7 +339,7 @@ For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified,
 Each of these algorithms was compared against the sequential \textit{Max-Min Ant System} algorithm \cite{bib:mmas}.
 The implementations are performed using the aforementioned four Rust parallelization libraries.
 An insight to their usability and performance is provided.
-Alongside, the comprehensive set of experiments performed on the same shared memory system enables an extensive comparison of the \gls{gls:aco} algorithms, too.
+Alongside, the comprehensive set of experiments performed on the same shared memory system enables an extensive comparison of the \gls{gls:aco} algorithms.
 As previous studies primarily concentrated on the analysis of a single or two models, or were limited to literature reviews, where results originate from multiple different machines, the findings of this thesis are of significant scientific interest.
 
 As a result of this work, parallelism is introduced with a few lines of concise code with the library \textit{Rayon}.
@@ -391,7 +392,7 @@ This is done without a typical garbage collector.
 Instead, a similar concept as \gls{gls:raii} in modern C++ was chosen, where each variable has a lifetime inside a scope.
 This begins upon creation of the variable and a variable is automatically dropped when it goes out of scope, leaving no option for classical unsafe situations like dangling pointers et cetera.
 This idea is enforced by the compiler, that includes the so called \textit{borrow checker}, that makes sure, that no two scopes have both mutable access to a variable, and that no variable can be used, after it has been dropped.
-This makes Rust data-race free, too, as was also formally proven by \cite{bib:rust_belt}, making it a fitting option for the use in \gls{gls:hpc}, where parallelization is urgent.
+This makes Rust data-race free, too, as was also formally proven by Jung et al. \cite{bib:rust_belt}, making it a fitting option for the use in \gls{gls:hpc}, where parallelization is urgent.
 
 As many other languages, Rust \cite{bib:rust_lang_book} offers similar features like \texttt{struct}s for defining more complex structures, \texttt{trait}s for defining common behavior, \texttt{mod}ules to organize code, or lambda functions, called \textit{closures}.
 Macros are a powerful tool, too, because they are processed after the \gls{gls:ast} has been built during the process of code generation using LLVM.
@@ -411,7 +412,7 @@ Coming to the aforementioned core element of Rust's compiler: the borrow checker
 One might ask oneself, how does it work.
 How does the compiler know, when something has gone out of scope.
 And when is code valid.\\
-First, \textit{ownership} has to be introduced, which is greatly explained by \cite{bib:rust_lang_book}.
+First, \textit{ownership} has to be introduced, which is greatly explained in the ``Rust Book'' \cite{bib:rust_lang_book}.
 But in short, each variable has exactly one owner, for example the function it is used in.
 Ownership can be passed to others, but then the variable is no more valid for the previous owner.
 And, when an owner goes out of scope, the variable gets dropped.
@@ -478,7 +479,8 @@ With its properties and promises, Rust is also highly relevant for \gls{gls:hpc}
 
 Apart from catching many typical errors at compile time, like use after free, the type system and borrow checker of Rust enables it to deal with concurrent problems as well.
 Being a low-level language, Rust offers many different functionalities for concurrent programming, to meet the specific performance criteria in any given situation.
-Those elements offered by Rust's standard library are presented briefly following the documentation provided by \cite{bib:rust_lang_book} in chapter \textit{16. Fearless Concurrency}, after which external libraries, called \textit{crates} in Rust, come into play.
+Those elements offered by Rust's standard library are presented briefly.
+The documentation provided by the ``Rust Book'' in chapter \textit{16. Fearless Concurrency} \cite{bib:rust_lang_book} is followed, after which external libraries, called \textit{crates} in Rust, come into play.
 Crates together with Rust's package manager cargo make it comparably simple to write own code and to make it available to others.
 Vice versa, using external libraries, which are mostly well documented, is made simple.
 For this reason, some of the most popular parallelization libraries will be presented, too.
@@ -595,7 +597,7 @@ This way, \texttt{Send} and \texttt{Sync} are implemented automatically.
 \subsubsection{Rayon}
 \label{subsubsec:rayon}
 
-While Rust's standard library offers basic support for message passing and sharing states, more high-level parallelism schemata, also referred to as \gls{gls:spp}, are split up between \gls{gls:psp} and \gls{gls:dp}, which will be explained shortly, based on \cite{bib:rust_ssp}.\\
+While Rust's standard library offers basic support for message passing and sharing states, more high-level parallelism schemata, also referred to as \gls{gls:spp}, are split up between \gls{gls:psp} and \gls{gls:dp}, which will be explained shortly, based on the work of Pieper et al. \cite{bib:rust_ssp}.\\
 With \gls{gls:dp} a problem is subdivided into multiple subproblems which can then be solved independently in parallel.
 It is most known for the patterns \textit{Map}, where a function is applied to each element of a collection, and \textit{Reduce}, where all items of a collection are combined into a single item using an associative function.\\
 \gls{gls:psp} exploits parallelism over a continuous flow of data.
@@ -624,8 +626,8 @@ Contrary to \textit{Rayon}, libraries for only \gls{gls:psp} have been developed
 One of them is \textit{rust-ssp} that follows the principle of \gls{gls:ssp}.
 As presented in \ref{subsubsec:std}, message passing with channels was intuitive and worrying about, who is accessing which memory region simultaneously, was not necessary.
 That is why following the \gls{gls:psp} principle is done often in high-level languages.
-As Rust and its crates had not to offer much support for this paradigm, \cite{bib:rust_ssp} developed \textit{rust-ssp}, that is utilizing Rust's macros a lot, to make the library straightforward and intuitive to use even for application programmers.
-They mostly orientate on \gls{gls:tbb} (\cite{bib:tbb}), FastFlow (\cite{bib:fastflow}) and SPar (\cite{bib:SPar}), which instantiate the \gls{gls:psp} schema.
+As Rust and its crates had not to offer much support for this paradigm, Pieper et al. \cite{bib:rust_ssp} developed \textit{rust-ssp}, that is utilizing Rust's macros a lot, to make the library straightforward and intuitive to use even for application programmers.
+They mostly orientate on \gls{gls:tbb} \cite{bib:tbb}, FastFlow \cite{bib:fastflow} and SPar \cite{bib:SPar}, which instantiate the \gls{gls:psp} schema.
 Like them, it should be possible to easily define the common patterns \textit{pipeline} and \textit{farm}, that where described in the previous section.
 Since threads should stay in their stages, a work-stealing thread pool was no option for their implementation.\\
 In order to explain how to use \textit{rust-ssp}, we first need to introduce the main building blocks of its \gls{gls:api}.
@@ -674,7 +676,7 @@ But since the code is available at \url{https://github.com/GMAP/rust-ssp}, using
 \subsubsection{Tokio}
 \label{subsubsec:tokio}
 
-Contrary to the previously presented crates, that focused on one specific parallelization scheme, \textit{Tokio} (\cite{bib:tokio}) tries to have a similar \gls{gls:api} as the standard library, and therefore does not instantiate any \gls{gls:spp} patterns.
+Contrary to the previously presented crates, that focused on one specific parallelization scheme, \textit{Tokio} \cite{bib:tokio} tries to have a similar \gls{gls:api} as the standard library, and therefore does not instantiate any \gls{gls:spp} patterns.
 The main aspect of \textit{Tokio} is its asynchronous runtime, which makes Rust's \texttt{async/await} syntax usable, since no asynchronous runtime is given by the standard library.
 Furthermore, it is one of the most widely used parallelization libraries.
 Based on \url{https://crates.io/crates}, \textit{Tokio} is the 79th most downloaded crate of all available crates, and according to a community ranking (\url{https://lib.rs/std}) it is the 7th most important crate.
@@ -683,7 +685,7 @@ Additionally, it has a big community backing the project.
 For that reason, \textit{Tokio} is always up-to-date and does not date back to over a year ago, like \textit{rust-ssp} for example.
 Additionally, thanks to an established \gls{gls:api} and well documented code, using \textit{Tokio} is preferable over other crates.\\
 One example for another library, that I was thinking about to use, is \gls{gls:ppl}, which supports many features of \gls{gls:spp}.
-It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' (\cite{bib:ppl}).
+It is still under development, done by only a few people, and is designed for ``computationally intensive tasks'' \cite{bib:ppl}.
 The interesting thing here is, that the results of a lot of benchmarks are plotted, comparing two different variants of \gls{gls:ppl} to implementations using \textit{rust-ssp}, \textit{Rayon}, and threads from the standard library.
 The results show similar performance to \textit{Rayon} and indicate the possibility to run code on multiple nodes using \gls{gls:ppl}.
 Furthermore, looking at the source code, it becomes obvious that inspiration was taken from \textit{rust-ssp} for the \gls{gls:psp} scheme and from \textit{Rayon} for \gls{gls:dp}.
@@ -700,7 +702,7 @@ Asynchronous programming offers \textit{concurrency}, which means to alternate b
 For that reason, \textit{Tokio} does not seem to be suited for \gls{gls:cpu}-bound tasks, in which the \gls{gls:cpu} is the limiting factor for performance, and not the \gls{gls:io} operations.
 Such tasks should be executed using \texttt{tokio::spawn\_blocking}, that spawns classical, synchronous threads, making it similar to spawning threads using the standard library.
 But, \textit{Tokio} is often a reference in all kinds of benchmarks.
-For example \cite{bib:rust_ssp} used it to load pictures from memory and to apply six filters to them in a pipeline pattern, which are exactly the kind of things \textit{Tokio} is not made for, as it states itself (\cite{bib:tokio}).
+For example Pieper et al. \cite{bib:rust_ssp} used it to load pictures from memory and to apply six filters to them in a pipeline pattern, which are exactly the kind of things \textit{Tokio} is not made for, as it states itself \cite{bib:tokio}.
 Nevertheless, the results show, that it can keep up with especially designed libraries for pipeline patterns like \textit{rust-ssp}.\\
 Working with \texttt{async} and \texttt{await} requires to use \texttt{Futures} a lot.
 It resembles a task, that is lazy, meaning it will only be executed when \texttt{await} is called on it.
@@ -786,7 +788,7 @@ And since the cities do not move, the distances between them are not altered, ma
 Figure \ref{fig:tsp_examples} is illustrating two different possible round trips for 5 cities.
 Here, the optimal solution looks less cluttered for us, indicating the intuitiveness of the \gls{gls:tsp}.
 
-In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library (\cite{bib:tsplib}), so it is easy to compare with other studies that also use TSPLIB instances.
+In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchmark library \cite{bib:tsplib}, so it is easy to compare with other studies that also use TSPLIB instances.
 
 \newpage
 
@@ -794,7 +796,7 @@ In this work, all \gls{gls:tsp} instances used, are taken from the TSPLIB benchm
 \label{sec:aco}
 
 \textit{Ant Colony Optimization} is a population-based approach for solving NP-hard static combinatorial problems, like the \gls{gls:tsp} presented in section \ref{sec:tsp}.
-It was proposed by \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
+It was proposed by Dorigo and Di Caro \cite{bib:original_aco} based on the PhD thesis from Dorigo \cite{bib:dorigo_phd}.
 As the name suggests, \gls{gls:aco} was inspired by real ant colonies, more concrete by their foraging behavior.
 
 Most ants are almost blind and therefore unable to rely on their eyesight to locate food sources.
@@ -807,7 +809,7 @@ Because pheromones evaporate and ants cannot place new ones fast enough on longe
 And since ants prefer to follow traces with high amounts of pheromone, this process reinforces ever shorter routes.
 After some time, there will be no pheromone left on long, suboptimal routes, and all ants eventually follow the shorter, optimal route.
 
-The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic, which was presented by \cite{bib:original_aco_ant_system}.
+The following section describes how to turn this inspiration from nature into a powerful optimization meta-heuristic, which was presented by Dorigo et al. \cite{bib:original_aco_ant_system}.
 After that, we will dive deeper into parallelization techniques in section \ref{subsec:parall_tech_aco} based on a taxonomy developed by Pedemonte et al. \cite{bib:survey_parallel_aco}.
 
 \subsection{Serial Ant Colony Optimization}
@@ -856,7 +858,7 @@ $N_i$ specifies the feasible neighborhood of node $i$, i.e. the non-visited citi
 The ant proceeds to the city chosen by weighted random sampling according to the computed probabilities.
 Here it follows the same process as before, calculating probabilities with equation \ref{eq:choosing_next_node} and keeping track of visited nodes.\\
 The next step, to apply local search, is optional and will not be covered in this thesis, since the \gls{gls:aco} algorithm is only used as a benchmark to evaluate the performance of Rust parallelization libraries, for which the computational load without local search is sufficient.
-For a detailed explanation of local search, I would recommend \cite{bib:mmas}.
+For a detailed explanation of local search, I would recommend the work of Stützle and Hoos \cite{bib:mmas}.
 They use different local search algorithms like \textit{3-opt local search} to further improve the solution quality.\\
 Finally, the pheromone trails are updated.
 There are two processes involved. 
@@ -892,7 +894,7 @@ This leads to a globally good solution based on local decisions made by weighted
 
 Now that the basic \gls{gls:aco} algorithm has been presented in the previous section, one of the best performing variants of \gls{gls:aco} developed by St{\"u}tzle and Hoos \cite{bib:mmas} is introduced: \gls{gls:mmas}.
 
-They found that the original \gls{gls:aco} algorithm, \gls{gls:as}, developed by \cite{bib:original_aco_ant_system} was promising, but performed poorly on larger instances.
+They found that the original \gls{gls:aco} algorithm, \gls{gls:as}, developed by Dorigo et al. \cite{bib:original_aco_ant_system} was promising, but performed poorly on larger instances.
 As research continued, algorithmic variants emerged.
 Notably, those that performed better used a greedier search, such as allowing only certain ants to contribute to the pheromone update.
 Some of these variants and what they did differently are listed below:
@@ -913,7 +915,7 @@ The iteration-best ant takes the knowledge from all previous iterations and adds
 It increases the exploration around already good solutions.
 The global-best ant, on the other hand, takes the best solution found so far, leading to high exploitation.
 Balancing the two is essential.
-In this sense, the proposal from \cite{bib:mmas} to increase the frequency of using the global-best solution makes a lot of sense, as it leads to more exploitation and less exploration over time.
+In this sense, the proposal from Stützle et al. \cite{bib:mmas} to increase the frequency of using the global-best solution makes a lot of sense, as it leads to more exploitation and less exploration over time.
 \begin{equation}\label{eq:pheromone_update_mmas}
 	\tau_{ij} := \rho \times \tau_{ij} + \Delta \tau_{ij}^{best}, 
 	\hspace{10mm}
@@ -947,7 +949,7 @@ If $p_{best} = 1$ then $\tau_{min}=0$ and for smaller $p_{best}$, $\tau_{min}$ b
 In this case, where $\tau_{min} = \tau_{max}$, only heuristic information is used, since the pheromones can't change.
 In general, $\tau_{min}$ needs to be higher for larger instances because more exploration is needed, which means that $p_{best}$ needs to approach 0 for larger instances.\\
 Additionally, at least in case of the \gls{gls:tsp} where better solutions have lower costs, the inverse relationship of $\tau_{max}$ and $f(s^{gb})$ leads to the pheromone bounds rising every time a new global best solution is found, forcing more exploration that avoids search stagnation.\\
-To avoid this constant recalculation of pheromone limits, later variants such as the \gls{gls:hcf} for \gls{gls:aco} developed by \cite{bib:hcf} used fixed pheromone limits of 0 and 1 when applied to \gls{gls:mmas}.
+To avoid this constant recalculation of pheromone limits, later variants such as the \gls{gls:hcf} for \gls{gls:aco} developed by Blum and Dorigo \cite{bib:hcf} used fixed pheromone limits of 0 and 1 when applied to \gls{gls:mmas}.
 
 The final addition to \gls{gls:mmas} are \textit{candidate lists}.
 Most \gls{gls:tsp} instances are fully connected, meaning that it is possible to go from any city to any other city in one step.
@@ -959,7 +961,7 @@ Additionally, this reduces the complexity of choosing the next city to $O(n)$ wi
 The question now is what happens if all cities in a city's candidate list have already been visited.
 In this case, we deterministically choose the one where $p_{ij}$ is maximal according to equation \ref{eq:choosing_next_node}.
 
-When using local search methods, \cite{bib:mmas} will only let the pheromone evaporate on the candidate lists. 
+When using local search methods, Stützle et al. \cite{bib:mmas} will only let the pheromones evaporate on the candidate lists. 
 Without local search, evaporation is still done on all edges.
 This leads to the need to split evaporation and adding new pheromone in implementations, different from the formula shown in equation \ref{eq:pheromone_update_mmas}.
 
@@ -967,14 +969,14 @@ Local search, \gls{gls:pts} and \textit{restarting} are even more additions to \
 But since they are the icing on the cake, and the algorithm still works well without them, I will not go into detail for them in this work.
 The goal of my thesis is to use \gls{gls:aco} on \gls{gls:tsp} instances as a benchmark for implementations with different parallelization libraries written in Rust, not to develop the \gls{gls:aco} algorithm that finds the best solutions.
 
-The parameters used by \cite{bib:mmas} for the \gls{gls:mmas} algorithm without local search, no \gls{gls:pts} and no restarts are $\beta = 2, \alpha = 1, m = n, \rho = 0. 98$
+The parameters used by Stützle et al. \cite{bib:mmas} for the \gls{gls:mmas} algorithm without local search, no \gls{gls:pts} and no restarts are $\beta = 2, \alpha = 1, m = n, \rho = 0. 98$
 % ($\rho = 0.9$ converges faster and the final solution quality is almost the same)
 , $p_{best} = 0.05, l = 20$ and using the iteration-best ant for the pheromone update.
 Another proposed schedule for the pheromone update describes the frequency of using the global best solution $s^{gb}$ instead of the iteration best solution $s^{ib}$.
 For the first 25 iterations $s^{gb}$ is never used.
 After that it is utilized every 5 iterations for $25 < i \leq 75$, every 3 for $75 < i \leq 125$, every 2 for $125 < i \leq 250$, and every iteration for over 250 iterations.\\
 Later in section \ref{sec:param_var_seq_mmas} the results of a parameter variation are shown.
-They indicate that the parameters given in \cite{bib:mmas} are indeed a good choice.
+They indicate that the parameters given in the work presenting \gls{gls:mmas} \cite{bib:mmas} are indeed a good choice.
 
 
 \subsection{Parallelization Techniques for Ant Colony Optimization}
@@ -985,14 +987,14 @@ Since there is a lot of work on this topic with many small variations, a taxonom
 The taxonomy followed in this thesis comes from Pedemonte et al. \cite{bib:survey_parallel_aco}.
 They analyzed \gls{gls:sota} software-based parallel \gls{gls:aco} algorithms and previous taxonomies to find common features.
 
-The first idea for parallelizing \gls{gls:aco} comes from Dorigo in an unpublished manuscript cited by \cite{bib:original_aco}. 
+The first idea for parallelizing \gls{gls:aco} comes from Dorigo in an unpublished manuscript cited by Dorigo and Di Caro \cite{bib:original_aco}. 
 He proposed the simplest way to parallelize: execute n colonies in parallel on n nodes without any communication.
 %After completion, the best result of all colonies is chosen.
 This will later be called \gls{gls:pir}.\\
 Another simple and intuitive addition to the basic algorithm is to let the ants in a colony construct their solutions concurrently.
 This will not even change the behavior of the algorithm, because the pheromone update will only be performed when all ants are done constructing their solutions.
 
-Coming to the taxonomy, \cite{bib:survey_parallel_aco} differentiate software-based parallelization techniques into \gls{gls:pir}, Master-Slave, Cellular and Multi-Colony models which are shortly described below.
+Coming to the taxonomy, Pedemonte et al. \cite{bib:survey_parallel_aco} differentiate software-based parallelization techniques into \gls{gls:pir}, Master-Slave, Cellular and Multi-Colony models which are shortly described below.
 They explicitly state, that implicit techniques like implicit-parallel \gls{gls:aco}, distributed agent-based \gls{gls:aco}, ant based optimization and hardware-parallel \gls{gls:aco} are excluded from their taxonomy.
 
 \begin{description}
@@ -1010,7 +1012,7 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility whether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, schematically shown in figure \ref{fig:island_model}, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
 \end{description}
 
-The taxonomy from \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
+The taxonomy \cite{bib:survey_parallel_aco} proceeds by comparing the aforementioned variants, by mainly focusing on two metrics: \textit{speedup} and \textit{computational efficiency}.
 These are also explained in section \ref{sec:metrics}, but for the sake of less skipping around, a short explanation is given based on the definitions made in the taxonomy.
 The term speedup is used to quantify the relative performance improvement of a parallel algorithm in comparison to a sequential one.
 This is achieved by dividing the execution time of the sequential algorithm ($T_1$) by the execution time of the parallel algorithm running on m processors ($T_m$).
@@ -1024,7 +1026,7 @@ The aforementioned metrics indicate that \gls{gls:pir} exhibits the highest effi
 
 Therefore, variants with communication tend to produce greater solution quality.
 In particular, island models offer a multitude of possibilities for specifying different communication strategies.
-A number of previous studies, including the one referenced in \cite{bib:parallel_aco_for_tsp}, have compared different topologies for island models.
+A number of previous studies, including the one from Manfrin et al. \cite{bib:parallel_aco_for_tsp}, have compared different topologies for island models.
 As research demonstrated that the exchange of the best-so-far or elite solutions yielded superior outcomes compared to the exchange of the full pheromone matrix, they selected the former in their work.
 Upon receipt of a superior solution, the colony will replace its current optimal solution with the new one.
 The compared topologies are (1) \textit{fully-connected}, where one colony acts as a master that collects all best-so-far solutions and broadcasts the best of them to all colonies, (2) \textit{replace-worst}, where only the best-so-far of the worst colony is replaced by the one from the best performing colony, (3) \textit{hypercube}, where colonies are placed on a hypercube and communicate only with their neighbors, and (4) \textit{uni-directional ring}, where each colony sends its best-so-far solution to its successor.
@@ -1035,7 +1037,7 @@ Moreover, a reduction in the exchange frequency resulted in enhanced performance
 This result is backed by the observation that the fully-connected topology, which has the highest amount of communication, was the worst-performing topology.
 Intially, it might appear contradictory that high communication rates are suboptimal; however, this is a logical conclusion, given that premature convergence to a single solution is a consequence of excessive communication.
 
-Back to \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and \gls{gls:cgms} achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for \gls{gls:cgms}.
+Back to the taxonomy \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and \gls{gls:cgms} achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for \gls{gls:cgms}.
 Hybrid or hierarchical master-slave models represent a potential solution, but this thesis will not delve into the specifics of these more intricate architectures, as its focus is on Rust parallelization libraries.
 Medium-grained master-slave models work best on very large instances that exceed the capacity of main memory but can now be stored in this variant because the problem is split up.
 The cellular models demonstrated a slight decline in performance when scaled up, likely due to the necessity of storing a considerable number of pheromone matrices.
@@ -1071,7 +1073,7 @@ In the following sections, the cellular model as well as a special master-slave 
 \label{subsubsec:ms_shared_memory}
 
 Coarse-grained master-slave would normally use a separate task to execute the master, resulting in one less processor that can be used for actually finding new solutions.
-Since the main purpose of the master is to hold the pheromone matrix and the best-so-far solution, \cite{bib:parallel_aco_one_matrix} had the idea of using shared memory on multi-core machines as an implicit master, which is ideal for this thesis since parallelization with Rust will only be done on a multi-core machine.\\
+Since the main purpose of the master is to hold the pheromone matrix and the best-so-far solution, Lv et al. \cite{bib:parallel_aco_one_matrix} had the idea of using shared memory on multi-core machines as an implicit master, which is ideal for this thesis since parallelization with Rust will only be done on a multi-core machine.\\
 Their proposal is to run $p$ colonies on $p$ processors that share the same pheromone matrix.
 The actual \gls{gls:aco} instance used was mainly \gls{gls:mmas}.
 Here, the matrices are initialized by a thread.
@@ -1079,7 +1081,7 @@ After obtaining a feasible solution, each colony updates the shared pheromone ma
 This means that, in the optimal case, the convergence speed of this algorithm will be $p$-times faster than the sequential \gls{gls:mmas}.
 The parameters, pheromone update schedule (using global-best instead of iteration-best), evaporation (on adjacency lists only), and the use of 3-opt local search are the same as proposed in \cite{bib:mmas}.
 Local search is not used in this work because the focus is on parallelization with Rust, not on finding the best performing \gls{gls:aco} algorithm.
-Contrary to \cite{bib:mmas}, \cite{bib:parallel_aco_one_matrix} uses $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
+Contrary to Stützle et al. \cite{bib:mmas}, Lv et al. \cite{bib:parallel_aco_one_matrix} use $\tau_{min} = \tau_{max} / 2n$ and $\tau_{max} = 1 / (\rho L_{best})$.
 Furthermore, reinitialization was used.\\
 In addition to the parallel \gls{gls:mmas} variant, they developed parallel \gls{gls:acs} and implemented a hybrid version.
 Regarding solution quality in fixed time, parallel \gls{gls:mmas} was the best variant on large instances, while sequential \gls{gls:mmas} performed best on smaller instances.
@@ -1092,8 +1094,8 @@ In light of these findings and given that, as previously stated, the sequential 
 
 As the cellular model is not a common research topic, it would be beneficial to attempt its implementation.
 To accomplish this, additional explanation is necessary, as the concept is not as intuitive as the other models.
-Regarding this, the work of \cite{bib:cellular_aco_for_gsp} will be presented, in which the cellular model was first introduced.
-The cellular model was developed on the basis of the \gls{gls:hcf} for \gls{gls:aco}, which was originally proposed by \cite{bib:hcf}.
+Regarding this, the work of Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp} will be presented, in which the cellular model was first introduced.
+The cellular model was developed on the basis of the \gls{gls:hcf} for \gls{gls:aco}, which was originally proposed by Blum and Dorigo \cite{bib:hcf}.
 It takes the idea of \gls{gls:mmas}, but instead of requiring the recalculation of lower and upper pheromone bounds, the range is set at 0 and 1.
 The pheromones are initialized to a value of 0.5.
 The equation used to determine the next component during solution construction is identical to that used in equation \ref{eq:choosing_next_node}.
@@ -1154,7 +1156,7 @@ However, the latter proposals are likely to be less effective, as numerous studi
 When assessing any algorithm or library, a measurement is required.
 In this thesis, the performance of parallel \gls{gls:aco} algorithms and of Rust's parallelization libraries should be evaluated.
 Measuring the performance can be done in several ways, depending on what performance means in each specific case.
-For example \cite{bib:survey_parallel_aco} used speedup and efficiency, because the scalability of each algorithm was of interest.
+For example Pedemonte et al. \cite{bib:survey_parallel_aco} used speedup and efficiency, because the scalability of each algorithm was of interest.
 If it is important to find the possibly best solutions to a given problem, the solution quality should be your performance measure.
 In many related works, it was chosen out of two possibilities, which is also stated in \cite{bib:parallel_aco_for_tsp}.
 These are, either, achieving lower execution times for an equal solution quality, or achieving a higher solution quality in the same time or number of iterations.\\
@@ -1291,7 +1293,7 @@ As previously stated, the objective of this thesis is to evaluate the paralleliz
 Since it is advisable to utilize a sequential baseline when comparing parallel implementations, \gls{gls:mmas}, described in section \ref{subsec:mmas}, will be utilized, as it is one of the most effective algorithms while remaining relatively straightforward to implement.
 Moreover, the majority of subsequent research has been based on \gls{gls:mmas}, and validated clearly documented parameters that are largely consistent across different publications.
 
-After presenting how to load \gls{gls:tsp} instances from TSPLIB (\cite{bib:tsplib}) and making them efficiently available for algorithms, regarding the above considerations, the initial step is to implement sequential \gls{gls:mmas} and perform a parameter variation to test the viability of the proposed parameters.
+After presenting how to load \gls{gls:tsp} instances from TSPLIB \cite{bib:tsplib} and making them efficiently available for algorithms, regarding the above considerations, the initial step is to implement sequential \gls{gls:mmas} and perform a parameter variation to test the viability of the proposed parameters.
 Subsequently, an analysis will be conducted on each parallel algorithm in combination with the parallelization libraries. 
 %It will aim to identify the optimal libraries for each algorithm and to choose from all the possibilities regarding algorithm and library.
 Finally, the implementation is presented briefly.
@@ -1300,7 +1302,7 @@ Finally, the implementation is presented briefly.
 \section{Loading and storing instances of the Traveling Salesman Problem}
 \label{sec:loading_tsp_instances}
 
-As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB (\cite{bib:tsplib}).
+As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB \cite{bib:tsplib}.
 It provides many instances of different problem sizes that do not change.
 This makes comparison with other works easier.\\
 Loading an instance of TSPLIB is straightforward in Rust using the \texttt{tsplib} crate by passing \texttt{tsplib:read} the path to a \texttt{.tsp} file.
@@ -1333,7 +1335,7 @@ fn index(&self, index: [usize;2]) -> &Self::Output {
 \label{sec:param_var_seq_mmas}
 
 Having established the manner in which instances can be loaded and stored, the details of the implementation of \gls{gls:mmas} are presented.
-It is based on the work from \cite{bib:mmas} and the related ACOTSP code (\cite{bib:acotsp_implementation}).\\
+It is based on the work of Stützle et al. \cite{bib:mmas} and the related ACOTSP code \cite{bib:acotsp_implementation}.\\
 The function \texttt{seq\_mmas} expects the \gls{gls:tsp} instance as an \texttt{UpperRowMatrix$<$usize$>$}, the maximum number of iterations as well as the number of ants, alpha and beta, the evaporation factor, and the length of the candidate lists, meaning how much nearest neighbors will be considered for choosing the next node.
 Furthermore, a schedule for using the global best solution instead of the iteration best solution needs to be given as a function, that takes the current iteration count and returns true if the global best should be used.
 Optionally, early stopping can be specified with \texttt{Some(k)}. 
@@ -1345,7 +1347,7 @@ Setup is now finished and the iterations are started.
 Each ant is placed in a random start city, and for constructing the solution equation \ref{eq:choosing_next_node} is followed, but only considering the candidate list.
 If all neighbors in it are already visited, the unvisited neighbor is chosen deterministically, where ${\tau_{ij}}^\alpha \times {\mu_{ij}}^\beta$ is maximal.
 After all ants have constructed their solution, evaporation is done on all edges.
-This follows \cite{bib:mmas} in the case of not using local search, which indeed is not utilized in this work.
+This is in line with the work of Stützle et al. \cite{bib:mmas} in the case of not using local search, which indeed is not utilized in this work.
 Regarding the given schedule, either the global or iteration best solution is used to update the pheromone trails, according to equation \ref{eq:pheromone_update_mmas}.
 At the end of each iteration, if a new global best solution was found, the pheromone bounds are updated based on equations \ref{eq:tau_max} and \ref{eq:tau_min} with a fixed $p_{best} = 0.05$.
 Upon completion, the function returns the global best tour together with its cost.
@@ -1354,26 +1356,12 @@ With the implementation in place, all numeric parameters are varied according to
 This means, to vary only one parameter at the time, such that the observed results must be the direct cause of this parameter having changed.
 For the update schedule the proposed one was utilized, where the frequency of using the global best solution increases over time.
 Additionally, no early stopping was used, to ensure comparable results.
-All parameters were varied around the proposed values by \cite{bib:mmas} (without local search) on different sized TSPLIB instances, namely eil51, kroA100, d198, and lin318.\\
+All parameters were varied around the proposed values by Stützle et al. \cite{bib:mmas} (without local search) on differently sized TSPLIB instances, namely eil51, kroA100, d198, and lin318.\\
 %For non-variable parameters in a run the proposed values are utilized, since it can be assumed that those are already fine tuned.\\
 Those variations are a test for my implementation, to check if everything works correctly.
 This was essential, as I first made the error to use $\mu_{ij} = d_{ij}$ for the heuristic information, where $d_{ij}$ is the distance between the nodes $i$ and $j$, instead of $\mu_{ij} = 1 / d_{ij}$.
 The inverse relationship is necessary, as travelling to the nearest node is preferable, but with the wrong, linear formula, travelling to the farthest node was preferable for the algorithm, leading to sub-optimal results and different parameter settings.\\
 In the following figures, only the most meaningful diagrams are shown.
-
-The first parameter analyzed was the length of the candidate lists $l$.
-In \cite{bib:mmas} $l=20$ was proposed.
-Varying this parameter in the range from 2 to n, where n is the number of cities in each specific instance, yielded the result, that even smaller $l$ like $l=8$ lead to better solutions.
-Comparing with figure \ref{fig:seqmmas_cb_gb_kroA100_ncandidates}, we can see that for all different values of $l$ the search has converged after around 1000 iterations.
-For this reason, the final found solutions after 2000 iterations, plotted in figure \ref{fig:seqmmas_st_co_kroA100_ncandidates}, are the best the algorithm was able to achieve with the parameters.
-But regarding not only the solution quality, but also the execution time plotted in figure \ref{fig:seqmmas_st_sm_lin318_ncandidates}, for short candidate lists, the execution time is higher.
-This probably comes from the fact, that all candidates can easily be already visited for shorter lists, leading to the need to find the next best neighbor out of all connected nodes.
-For this, way more nodes need to be processed as when using the candidate lists.
-With an analogous argument, it makes sense, that for longer candidate lists, the execution time rises linearly.
-With $l$ nodes in the candidate list, it is more unlikely that all have been already visited.
-For this reason $O(l)$ nodes need to be processed by calculating the probabilities, leading to $O(l)$ complexity.
-Because of the aforementioned reasons, the proposed $l=20$ was indeed a good choice, when regarding not only solution quality, but execution time as well.
-Nevertheless, I will use $l=10$ as the default, since it yields superior solution quality, while preserving equal execution times compared to $l=20$.
 
 \begin{figure}[h]
 	\centering
@@ -1389,6 +1377,20 @@ Nevertheless, I will use $l=10$ as the default, since it yields superior solutio
 	\end{subfigure}
 	\caption{Both figures for varying lengths of candidate lists and instance kroA100}
 \end{figure}
+
+The first parameter analyzed was the length of the candidate lists $l$.
+In \cite{bib:mmas} $l=20$ was proposed.
+Varying this parameter in the range from 2 to n, where n is the number of cities in each specific instance, yielded the result, that even smaller $l$ like $l=8$ lead to better solutions.
+Comparing with figure \ref{fig:seqmmas_cb_gb_kroA100_ncandidates}, we can see that for all different values of $l$ the search has converged after around 1000 iterations.
+For this reason, the final found solutions after 2000 iterations, plotted in figure \ref{fig:seqmmas_st_co_kroA100_ncandidates}, are the best the algorithm was able to achieve with the parameters.
+But regarding not only the solution quality, but also the execution time plotted in figure \ref{fig:seqmmas_st_sm_lin318_ncandidates}, for short candidate lists, the execution time is higher.
+This probably comes from the fact, that all candidates can easily be already visited for shorter lists, leading to the need to find the next best neighbor out of all connected nodes.
+For this, way more nodes need to be processed as when using the candidate lists.
+With an analogous argument, it makes sense, that for longer candidate lists, the execution time rises linearly.
+With $l$ nodes in the candidate list, it is more unlikely that all have been already visited.
+For this reason $O(l)$ nodes need to be processed by calculating the probabilities, leading to $O(l)$ complexity.
+Because of the aforementioned reasons, the proposed $l=20$ was indeed a good choice, when regarding not only solution quality, but execution time as well.
+Nevertheless, I will use $l=10$ as the default, since it yields superior solution quality, while preserving equal execution times compared to $l=20$.
 
 The next parameter analyzed is the number of ants $m$.
 The proposed value for it, is $m=n$.
@@ -1428,7 +1430,7 @@ If execution times might be too high, I would propose using $m=n/2$, but for now
 \end{figure}
 
 Unlike the previous two parameters, which have not influenced how fast the \gls{gls:mmas} algorithm converged (looking back to \ref{fig:seqmmas_cb_gb_kroA100_ncandidates} and \ref{fig:seqmmas_cb_gb_kroA100_nants}), the next one does, as shown in figure \ref{fig:seqmmas_cb_gb_kroA100_alpha}.\\
-$\alpha = 1.0$ is proposed by \cite{bib:mmas}.
+$\alpha = 1.0$ is proposed by Stützle et al. \cite{bib:mmas}.
 Looking at \ref{fig:seqmmas_st_co_kroA100_alpha}, this is roughly in line regarding the solution quality, but for even higher values the cost is not significantly different.
 But this is only true for bigger instances.
 For smaller ones, like eil51, I observed the cost rising for $\alpha > 1$.
@@ -1477,7 +1479,7 @@ This can be seen in figure \ref{fig:seqmmas_cb_gb_d198_evap}.
 Regarding the final solution quality in \ref{fig:seqmmas_st_co_d198_evap}, $\rho = 0.9$ seems to be the best choice, unlike the proposed $\rho = 0.98$.
 This is further reinforced by the observation, that the execution time rises for $\rho > 0.9$.
 This could be the cause of the algorithm having converged later or not fully after 2000 iterations, meaning it would need to run even longer.
-Looking back to \cite{bib:mmas} they made a similar analysis regarding the evaporation factor.
+Looking back to the work originally presenting \gls{gls:mmas} \cite{bib:mmas}, a similar analysis regarding the evaporation factor was conducted.
 In their plot (figure 4 in \cite{bib:mmas}) for $\rho = 0.9$ the final solution quality was almost as good as for $\rho = 0.98$, but convergence was achieved in about halve the number of iterations.
 This is consistent with my observations, resulting in the conclusion to use $\rho = 0.9$ as the default.
 
@@ -1592,7 +1594,7 @@ The synchronization points, i.e. pulling the solutions from all neighbors of the
 	\label{fig:scheme_cgms}
 \end{figure}
 
-Lastly, for the \textbf{master-slave model} the proposed algorithm by \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
+Lastly, for the \textbf{master-slave model} the proposed algorithm by Lv et al. \cite{bib:parallel_aco_one_matrix} and described in section \ref{subsubsec:ms_shared_memory} will be used.
 Here, contrary to the parallelization techniques before, sharing a state is essential, because the shared memory acts as an implicit master.
 This is shown in figure \ref{fig:scheme_cgms}.
 The synchronization happens, because every iteration each one of the $n$ colonies will update the shared pheromone matrix, during which each thread needs exclusive write access.
@@ -1748,7 +1750,7 @@ The outcome from all of those considerations is shown in listing \ref{lst:pir_to
 When thinking about how the \textit{island model} is working, one might come to the conclusion that it is essentially \gls{gls:pir} but with communication every so often.
 For that reason implementing it could be done similarly to \gls{gls:pir}, where each thread executed the sequential \gls{gls:mmas} algorithm independently.
 For the island model, the code of this algorithm was taken and extended by message passing to enable the required communication.
-As discussed in section \ref{subsec:parall_tech_aco} regarding the analysis of \cite{bib:parallel_aco_for_tsp}, the unidirectional ring-topology is one of the best performing communication topologies for the island model while being straightforward to implement.
+As discussed in section \ref{subsec:parall_tech_aco} regarding the analysis of Manfrin et al. \cite{bib:parallel_aco_for_tsp}, the unidirectional ring-topology is one of the best performing communication topologies for the island model while being straightforward to implement.
 Therefore, I chose this topology as well.
 
 The first implementation was made using Rust's \textbf{standard library}, and the threads were spawned with \texttt{std::thread::scope} to make the implementation easier against the borrow checker.
@@ -1770,7 +1772,7 @@ After waiting on the barrier, all threads can read the shared state and stop, in
 If not, after waiting on the barrier again to ensure that all have read the value, the thread with index 0 will reset the shared state to true for the next iteration.
 
 Using this implementation and before doing any scaling experiments, finding good parameters for the communication frequency was necessary.
-Referring back to \cite{bib:parallel_aco_for_tsp}, the colonies communicate every 25 iterations except for the first 100.
+Referring back to the work of Manfrin et al. \cite{bib:parallel_aco_for_tsp}, the colonies communicate every 25 iterations except for the first 100.
 They then found, that reducing the communication is advantageous, and proposed to exchange the best-solutions every n/4 iterations with n/2 initial iterations of solidarity.
 Hereby, n is the size of the \gls{gls:tsp} instance.
 As can be seen in figure \ref{fig:island-comm}, while not being significant, in my case there is a tendency that the best solutions can be found when communicating every 50 iterations.
@@ -1910,7 +1912,7 @@ The equation $rows \times cols = m$ must be fulfilled.
 This is done by taking the two most median factors out of all divisors of $m$.
 When $m$ is prime using this approach the grid dimensions will be $(1,m)$ since there are no other factors.
 When $k^2 = m$ the grid dimensions are $(k,k)$, and as an example, when $m=60$, $(6,10)$ will be used.
-Furthermore, the Von-Neumann neighborhood will be utilized, as it was successfully used by \cite{bib:cellular_aco_for_gsp}.
+Furthermore, the Von-Neumann neighborhood will be utilized, as it was successfully used by Pedemonte et al. \cite{bib:cellular_aco_for_gsp}.
 Therefore, each cell needs one neighbor on top, at the bottom, as well as left and right of it.
 This cannot be fulfilled, if any of the grid dimensions $(rows,cols)$ is smaller than 3.
 The cellular model will not be executed in this case.
@@ -1939,7 +1941,7 @@ for (ant, p) in pheromones.iter_mut().enumerate() {
 With the sequential implementation in place, experiments were conducted to determine the optimal number of ants required for the cellular model and to assess its performance against the sequential \gls{gls:mmas} algorithm.
 This is a topic worth looking into, as the cellular model employs one pheromone matrix per ant, which results in a significant memory requirement.
 Therefore, it would be advantageous if fewer ants were required to achieve an equivalent solution quality.
-Furthermore, the variant \textit{cellular} is using $\alpha = 1, \beta = 2$ while \textit{cellular-a-b-5} has the parameter setting $\alpha = \beta = 5$, which was proposed in \cite{bib:cellular_aco_for_gsp}.
+Furthermore, the variant \textit{cellular} is using $\alpha = 1, \beta = 2$ while \textit{cellular-a-b-5} has the parameter setting $\alpha = \beta = 5$, which are the proposed settings in the work originally presenting the cellular model \cite{bib:cellular_aco_for_gsp}.
 The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-vs-mmas_time}.
 
 \begin{figure}[h]
@@ -2132,7 +2134,7 @@ On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and
 \label{subsec:implement_ms}
 
 The last implemented \gls{gls:aco} parallelization variant is the \gls{gls:cgms} model.
-To be more concrete, the implementation of \cite{bib:parallel_aco_one_matrix} was followed, where the shared pheromone matrix acts as an implicit master.
+To be more concrete, the implementation of Lv et al.  \cite{bib:parallel_aco_one_matrix} was followed, where the shared pheromone matrix acts as an implicit master.
 The concept behind this was explained in section \ref{subsubsec:ms_shared_memory}.
 \begin{lstlisting}[caption={pseudo code to show how each one of the \gls{gls:cgms} variants works}, label=lst:cgms_pseudo]
 pub fn cgms(/* PARAMS */) -> Result<(usize, (Vec<usize>, usize)), String> {
@@ -2456,7 +2458,7 @@ At last, the \gls{gls:cgms} model is showing an interesting behavior.
 It performs way better on larger instances as on smaller ones.
 It is the worst variant on eil51 and the second best on lin318.
 On lin318 it is even the best with less than 5 threads.
-This might come from the fact, that the implementation is based on the work of \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
+This might come from the fact, that the implementation is based on the work of Lv et al. \cite{bib:parallel_aco_one_matrix}, who are using different update rules for the pheromone bounds than standard \gls{gls:mmas}, which is the basis for \gls{gls:pir} and the \textit{island} model.
 Moreover, the progression slope is much more gentle for the \gls{gls:cgms} model, indicating, that it does not profit from more colonies as much as the other ones. 
 
 The main idea of the shared pheromone matrix in \gls{gls:cgms} is to update it $n$ times every iteration when utilizing $n$ threads.
@@ -2668,7 +2670,7 @@ But as a trade-off, if $n$ is given as the thread count, in reality $n+1$ thread
 But as could be seen from the performance results in section \ref{sec:eval_performance}, this has no measurable negative impact.
 Together with the experience gained before, implementing this second variant took only 30 minutes.\\
 Next, \textbf{rust-ssp} was utilized.
-From the work of \cite{bib:rust_ssp}, I thought that this should work out smoothly, as they tried to design this specifically for application programmers, who should not need to worry about implementation details.
+From the work of Pieper et al. \cite{bib:rust_ssp}, I thought that this should work out smoothly, as they tried to design this specifically for application programmers, who should not need to worry about implementation details.
 Because of this, the use of references would be great, but is not possible (see listing \ref{lst:pir_ssp}).
 The main problem is, that the error messages are unclear.
 Understanding them is sometimes hard since the whole \texttt{pipeline!} macro is marked red, making it difficult to find the actual line that is causing the error.
@@ -2884,7 +2886,7 @@ Therefore, performing a task on a shared-memory machine was not ideal to test To
 As was already stated before, implementing a web server is a more suited task for Tokio.
 The only tiny downside of this library is the absence of a scope, which enforces the use of smart pointers.\\
 Similarly, plain references cannot be used in the pipeline stages of \textit{rust-ssp}.
-Moreover, the smart pointers need to be cloned and passed to the pipeline in a not as neat way as it seemed in the work presenting this library (\cite{bib:rust_ssp}).
+Moreover, the smart pointers need to be cloned and passed to the pipeline in a not as neat way as it seemed in the work presenting this library \cite{bib:rust_ssp}.
 This library appeared promising, but turned out to be tiring to use.
 Its true, that the presented \gls{gls:aco} algorithms may not be perfectly suited for a pipeline pattern.
 But even when referring back to the results regarding \gls{gls:pir}, where the parallel stage effectively serves to spawn threads, getting it to work was hard to accomplish, despite the simplicity of this algorithm.
@@ -2929,11 +2931,11 @@ Since the primary focus lied on evaluating the libraries, additional features fo
 The symmetric \gls{gls:tsp} was selected as the problem to be solved by the \gls{gls:aco} algorithms, as it is a classical benchmark used extensively in other works.
 This approach enabled not only the evaluation of the libraries, but of the algorithms as well.
 This is of scientific interest because, to the best of my knowledge, no other work has carried out such an extensive comparison with implementations and experiments performed on the same system.
-Rather, publications such as \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and presented the individual results of each cited paper.
-Or works like \cite{bib:parallel_aco_for_tsp} compared only some models, like \gls{gls:pir} and \textit{island} in this case.
+Rather, publications such as the in section \ref{subsec:parall_tech_aco} presented taxonomy \cite{bib:survey_parallel_aco} have undertaken comprehensive literature reviews and evaluated the individual results of each cited paper.
+Or works like the one from Manfrin et al. \cite{bib:parallel_aco_for_tsp} compared only some models, like \gls{gls:pir} and \textit{island} in this case.
 Despite leaving out the aforementioned additional features for improving the solution quality, the performed comparison of the \gls{gls:aco} parallelization algorithms in this thesis is still sensible, as it can be assumed that all algorithms benefit equally well from those additions.\\
 Regarding the Rust parallelization libraries, the research for this thesis revealed that \textit{Rayon} and \textit{Tokio} are frequently utilized for benchmarking other libraries and have gained considerable popularity.
-The work of \cite{bib:rust_ssp} also appeared to hold potential, as it involved the development of a parallelization library based on the \gls{gls:psp} scheme, named \textit{rust-ssp}, intended for application programmers.
+The work of Pieper et al. \cite{bib:rust_ssp} also appeared to hold potential, as it involved the development of a parallelization library based on the \gls{gls:psp} scheme, named \textit{rust-ssp}, intended for application programmers.
 The supposedly straightforward interface, and its status as a product of scientific research, made the exploration of its capabilities worthwhile.
 A comparative analysis was then conducted among these three libraries and the Rust standard library, which offers basic support for spawning threads and communication among them.
 
@@ -2960,7 +2962,8 @@ Apart from scalability, solution quality, and convergence speed, memory needs to
 All employed libraries resulted in roughly the same memory requirements.
 But, if slight differences were noticeable, \textit{rust-ssp} often utilized more memory, while the \textit{standard library} was most economical.\\
 The more obvious deviations came from the employed algorithms.
-The peak memory consumption of \gls{gls:pir} and the \textit{island} model scales linearly with the use of more threads, while the scaling factor is significantly higher than theoretically expected.
+The peak memory consumption of \gls{gls:pir} and the \textit{island} model scale linearly. 
+The scaling factor is significantly higher than theoretically expected.
 Conversely, the consumption of the other models remains constant.
 But, the \textit{cellular} model starts with massive requirements, because every ant in the colony has its own pheromone matrix, leaving \gls{gls:cgms}, with only one shared matrix, as the most economic \gls{gls:aco} parallelization variant.
 
