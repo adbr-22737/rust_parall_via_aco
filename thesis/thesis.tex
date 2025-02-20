@@ -1059,7 +1059,7 @@ In conclusion, island models are the optimal choice, while \gls{gls:cgms} models
 	\end{subfigure}
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=0.99\textwidth]{Cellular_Idea}
-		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid.}
+		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid}
 		\label{fig:cellular_model}
 	\end{subfigure}
 	\caption{Basic principle of different parallel \gls{gls:aco} algorithms}
@@ -1115,7 +1115,7 @@ This must be taken into account when implementing the algorithms.
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.3\textwidth]{Neighborhood_in_Toroidal_grid}
-	\caption{example neighborhoods in a toroidal grid - notice the wrap-around for the orange neighborhood}
+	\caption{Example neighborhoods in a toroidal grid. Notice the wrap-around for the orange neighborhood}
 	\label{fig:toroidal_grid}
 \end{figure}
 
@@ -1402,12 +1402,12 @@ If execution times might be too high, I would propose using $m=n/2$, but for now
 	\centering
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
-		\caption{length of candidate lists}
+		\caption{Length of candidate lists}
 		\label{fig:seqmmas_st_sm_lin318_ncandidates}
 	\end{subfigure}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
-		\caption{number of ants}
+		\caption{Number of ants}
 		\label{fig:seqmmas_st_sm_lin318_nants}
 	\end{subfigure}
 	\caption{Execution time for varying parameters on instance lin318}
@@ -1459,12 +1459,12 @@ To put it in a nutshell, $\alpha = 1$ is the best default across many different 
 	\centering
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
-		\caption{alpha on kroA100}
+		\caption{Alpha on kroA100}
 		\label{fig:seqmmas_st_sm_kroA100_alpha}
 	\end{subfigure}
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{seq_mmas/evap/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_numcandidates-10_lin318.svg}
-		\caption{evaporation on lin318}
+		\caption{Evaporation on lin318}
 		\label{fig:seqmmas_st_sm_kroA100_evap}
 	\end{subfigure}
 	\caption{Execution time for varying parameters on some TSPLIB instances}
@@ -1893,6 +1893,8 @@ if let Some((k, ref mut stop_channels)) = use_early_stopping {
 }
 \end{lstlisting}
 
+\newpage
+
 \subsection{Cellular Model}
 \label{subsec:implement_cellular}
 
@@ -1920,23 +1922,18 @@ Those indices are then used to fetch all best solutions within the neighborhood 
 This \texttt{neighborhood\_best} is then utilized to update the relevant pheromone matrix.
 
 \begin{lstlisting}[caption={Pheromone update for the cellular model. Done after every iteration.}, label=lst:cellular_finish_iteration]
-pub fn cellular_finish_iteration(
-	pheromones: &mut Vec<UpperRowMatrix<f64>>, ant_grid_layout: (usize, usize), best_solutions: &Vec<(usize, Vec<usize>)>, evaporation: f64
-) {
-	for (ant, p) in pheromones.iter_mut().enumerate() {
-		p.mult_scalar(evaporation);
-		// find best solution in neighborhood
-		let (rows, cols) = ant_grid_layout;
-		let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(
-			ant / cols, ant % cols, rows, cols
-		).into_iter()
-			.map(|i| best_solutions.get(i).unwrap())
-			.reduce(|a,b| if a.0 < b.0 {a} else {b})
-			.unwrap();  
-		
-		update_pheromones_on_tour_cellular(neighborhood_best, p, evaporation);
-	}
-}
+pub fn cellular_finish_iteration(pheromones: &mut Vec<UpperRowMatrix<f64>>, ant_grid_layout: (usize, usize), best_solutions: &Vec<(usize, Vec<usize>)>, evaporation: f64) {
+for (ant, p) in pheromones.iter_mut().enumerate() {
+	p.mult_scalar(evaporation);
+	// find best solution in neighborhood
+	let (rows, cols) = ant_grid_layout;
+	let (_,neighborhood_best) = get_von_neumann_neighborhood_in_toroidal_grid(
+		ant / cols, ant % cols, rows, cols
+	).into_iter().map(|i| best_solutions.get(i).unwrap())
+		.reduce(|a,b| if a.0 < b.0 {a} else {b}).unwrap();  
+	
+	update_pheromones(neighborhood_best, p, evaporation);
+}}
 \end{lstlisting}
 
 With the sequential implementation in place, experiments were conducted to determine the optimal number of ants required for the cellular model and to assess its performance against the sequential \gls{gls:mmas} algorithm.
@@ -1949,12 +1946,12 @@ The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-v
 	\centering
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_lin318_cost.svg}
-		\caption{cost of the best found solution}
+		\caption{Cost of the best found solution}
 		\label{fig:cell-vs-mmas_cost}
 	\end{subfigure}
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{cellular-vs-mmas/cellular-vs-mmas_lin318_time.svg}
-		\caption{execution time in µs}
+		\caption{Execution time in µs}
 		\label{fig:cell-vs-mmas_time}
 	\end{subfigure}
 	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding different metrics with variable number of ants on TSPLIB instance lin318}
@@ -2221,10 +2218,10 @@ In conclusion, no significant differences between the libraries could be observe
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{pir/many-parall-efficiency_pir-data_kroA100.svg}
 	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{pir/many-parall-efficiency_pir-data_lin318.svg}
 	\end{subfigure}
 	\caption{Computational efficiency of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
@@ -2233,10 +2230,10 @@ In conclusion, no significant differences between the libraries could be observe
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-speedup_island-data_d198.svg}
 	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
 	\end{subfigure}
 	\caption{Results for the island model parallelization variant regarding speedup and efficiency on TSPLIB instance d198}
@@ -2273,22 +2270,22 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_kroA100.svg}
 	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelizing the cellular model on computational node regarding efficiency on the TSPLIB instances kroA100 and lin318.}
+	\caption{Results for parallelizing the cellular model on computational node regarding efficiency on the TSPLIB instances kroA100 and lin318}
 	\label{fig:efficiency_cellular}
 \end{figure}
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_kroA100.svg}
 	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
 	\caption{Results for parallelizing the cellular model on local machine regarding efficiency on the TSPLIB instances kroA100 and lin318}
@@ -2322,31 +2319,33 @@ Lastly, cache misses play a large role as well, as can be seen in figure \ref{fi
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_cycles_stalled-cycles-frontend.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_stalled-cycles-backend.svg}
-	\end{subfigure}
-	\caption{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts}
+	\includesvg[width=0.8\textwidth]{cellular/perf/for-thesis_cycles_cellular_d198.svg}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_cycles_stalled-cycles-frontend.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_stalled-cycles-backend.svg}
+%	\end{subfigure}
+	\caption{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts.}
 	\label{fig:cellular_cycles}
 \end{figure}
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\caption{Cache references and misses on computational node. Splitting variants benefit from structured access patterns.}
+	\includesvg[width=0.9\textwidth]{cellular/perf/for-thesis_cache_cellular_all.svg}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+	\caption{Cache references and misses on computational node. Splitting variants benefit from structured access patterns}
 	\label{fig:cellular_cache}
 \end{figure}
 
@@ -2377,31 +2376,32 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relativ
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_eil51_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_kroA100_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_d198_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\begin{subfigure}{0.49\textwidth}
-		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
-	\end{subfigure}
-	\caption{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much.}
+	\includesvg[width=0.9\textwidth]{cellular/perf/for-thesis_local-cache_cellular_all.svg}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_eil51_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_kroA100_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_d198_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+%	\begin{subfigure}{0.49\textwidth}
+%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
+%	\end{subfigure}
+	\caption{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much}
 	\label{fig:cellular_cache_local}
 \end{figure}
 
 \begin{figure}[h]
 	\centering
-	\begin{subfigure}{0.4\textwidth}
+	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cgms/many-parall-efficiency_cgms-data_kroA100.svg}
 	\end{subfigure}
-	\begin{subfigure}{0.55\textwidth}
-		\includesvg[width=\textwidth]{cgms/summary_perf_kroA100_cgms_page-faults.svg}
+	\begin{subfigure}{0.45\textwidth}
+		\includesvg[width=\textwidth]{cgms/for-thesis_page-faults_cgms_kroA100.svg}
 	\end{subfigure}
-	\caption{Variants of \gls{gls:cgms} using shared memory as an implicit master on kroA100. Significant differences in page faults explain, why \textit{ssp} performs worst.}
+	\caption{Variants of \gls{gls:cgms} using shared memory as an implicit master on kroA100. Significant differences in page faults explain, why \textit{ssp} performs worst}
 	\label{fig:cgms_efficiency_pagefaults}
 \end{figure}
 
@@ -2409,7 +2409,7 @@ The experiments conducted for the \textbf{coarse-grain master-slave} model, show
 Only \textit{ssp} achieves lower efficiency values than the other variants, as can be seen left in figure \ref{fig:cgms_efficiency_pagefaults}.
 This is especially true for higher numbers of threads.
 This difference comes from the fact, that this variant experienced significantly more page faults, shown on the right.
-\textit{rayon-flattened} and \textit{rayon-simple} show no significant differences at any point, indicating that Rayon does not profit from less nesting of loops, which I wanted to test out. 
+No significant differences between \textit{rayon-flattened} and \textit{rayon-simple} can be identified, indicating that Rayon does not profit from less nesting of loops. 
 
 \newpage
 
@@ -2432,7 +2432,7 @@ To establish further research on the \gls{gls:aco} parallelization variants, a c
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_lin318.svg}
 	\end{subfigure}
-	\caption{Comparison of the produced solution quality across the four parallelization variants after 1000 iterations on the TSPLIB instances eil51, kroA100, d198, and lin318.}
+	\caption{Comparison of the produced solution quality across the four parallelization variants after 1000 iterations on the TSPLIB instances eil51, kroA100, d198, and lin318}
 	\label{fig:sol_qualities}
 \end{figure}
 
