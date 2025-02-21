@@ -29,6 +29,9 @@
 %\usepackage{luximono}
 \usepackage{geometry}
 
+% for adjustwidth
+\usepackage{changepage}
+
 % Landscape pages
 %\usepackage{lscape}
 
@@ -263,7 +266,7 @@ With its capabilities to spawn threads and to enable communication between them,
 Additionally, among several external parallelization libraries \textit{Tokio}, \textit{Rayon}, and \textit{rust-ssp} were selected for comparison regarding scalability, memory consumption and usability.
 The results of this thesis give a starting point for choosing the best suited library depending on the specific use-case.\\
 As a benchmark, %based on a taxonomy by Pedemonte et al. \cite{bib:survey_parallel_aco} 
-four parallel Ant Colony Optimization algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-grain Master-Slave} models, solving the Traveling Salesman Problem on a shared memory machine were implemented.
+four parallel Ant Colony Optimization algorithms, namely the \textit{Parallel Independent Runs}, \textit{Island}, \textit{Cellular}, and \textit{Coarse-Grain Master-Slave} models, solving the Traveling Salesman Problem on a shared memory machine were implemented.
 They offer different parallelization patterns, enabling a deeper investigation of the four chosen libraries.
 Simultaneously, the algorithms were analyzed regarding their produced solution quality, scaling behavior, as well as memory consumption.
 As a result, a comprehensive comparison between them performed on the same multi-core machine is given, which was not done in previous works.\\
@@ -273,7 +276,7 @@ The \textit{standard library} delivered the most performant implementations whil
 In contrast to offering similar performance, \textit{rust-ssp} could not stand to its promises of being straightforward to use, as it is poorly documented, not maintained and since it frequently gave unclear error messages during compilation.
 %Its performance is similar to the other libraries before.
 Being specialized on asynchronous programming, \textit{Tokio} turned out to be not suited for this benchmark, as the performance results were poor.\\
-Regarding the algorithms, the \textit{Island} model should be chosen, if finding the best solutions is of interest, while \textit{Coarse-grain Master-Slave} has the smallest memory footprint and converges the fastest.
+Regarding the algorithms, the \textit{Island} model should be chosen, if finding the best solutions is of interest, while \textit{Coarse-Grain Master-Slave} has the smallest memory footprint and converges the fastest.
 If memory is not the limiting factor, the \textit{Cellular} model can be the one with the fastest execution time.
 Utilizing \textit{Parallel Independent Runs} is advisable if enabling communication between several compute nodes is hard.
 
@@ -331,11 +334,11 @@ For comparison Rust's \textit{standard library} was utilized.
 
 Nowadays, the aforementioned Large Language Models most prominent for machine learning become ever bigger and more expensive to train.
 %They are increasingly more integrated in all kinds of applications because of their capabilities, what can be sometimes overkill.
-This thesis looks back to more simple, yet powerful optimization algorithms.
+This thesis looks back to simpler and cheaper, yet powerful optimization algorithms.
 One of them, out of the family of intelligent systems, is \gls{gls:aco}.
 This meta-heuristic is utilizing the foraging behavior of ant colonies as an exemplary, to find optimal solutions.
 The most prominent benchmark problem for the use of \gls{gls:aco} is the \gls{gls:tsp}, which will be employed here as well.\\
-For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified, that use different parallelization schemata based on the taxonomy proposed by Pedemonte et al. \cite{bib:survey_parallel_aco}, namely the \textit{Parallel Independent Runs}, \textit{island}, \textit{cellular}, and \textit{coarse-grain Master-Slave} models.
+For that, four \gls{gls:sota} parallel \gls{gls:aco} algorithms were identified, that use different parallelization schemata based on the taxonomy proposed by Pedemonte et al. \cite{bib:survey_parallel_aco}, namely the \textit{Parallel Independent Runs}, \textit{island}, \textit{cellular}, and \textit{Coarse-Grain Master-Slave} models.
 Each of these algorithms was compared against the sequential \textit{Max-Min Ant System} algorithm \cite{bib:mmas}.
 The implementations are performed using the aforementioned four Rust parallelization libraries.
 An insight to their usability and performance is provided.
@@ -351,7 +354,7 @@ Therefore, when web programming is attended, Tokio is a solid choice with an \gl
 Poor documentation and maintenance, as well as unclear error messages, larger resulting code that is not as concise as with the other libraries, and the forced use of atomic reference counters in many cases led to this conclusion.\\
 Regarding the \gls{gls:aco} algorithms, if finding the best solutions to a problem, e.g. the \gls{gls:tsp}, is of main interest, the \textit{island} model should be chosen.
 Additionally, it is scalable and highly flexible with regard to the communication topology.
-\textit{Coarse-grain Master-Slave} has the smallest memory requirements and convergences in the smallest number of iterations.
+\textit{Coarse-Grain Master-Slave} has the smallest memory requirements and convergences in the smallest number of iterations.
 If memory is not the limiting factor, the \textit{cellular} model might be the model with lowest execution times in some cases.% because of a different parallelization scheme.
 %In realistic scenarios where the search is stopped if no further improvements can be attained, \textit{coarse-grain Master-Slave} shows almost equal execution times as the \textit{cellular} model, because of its faster convergence.
 
@@ -1001,12 +1004,12 @@ They explicitly state, that implicit techniques like implicit-parallel \gls{gls:
 	\item[Parallel Independent Runs] The sequential algorithm is executed concurrently on n nodes with no communication. After completion, the best result will be chosen from all n colonies.
 	\item[Master-Slave] The basic principle here is that we have one master process for managing and several slave processes for doing work, like it is shown in figure \ref{fig:master_slave}. In literature, multiple granularities can be found. This leads to splitting up the Master-Slave model into multiple sub-models.
 	\begin{description}
-		\item[Coarse-grained] There is one ant or colony per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
-		\item[Medium-grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
-		\item[Fine-grained] The idea here is, like for \gls{gls:cgms}, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
+		\item[Coarse-Grained] There is one ant or colony per slave, where each ant builds and evaluates its solution. The master holds the pheromone matrix, the best-so-far solution and other global information.
+		\item[Medium-Grained] This sub-model is designed for grid environments, so that the master can split up the problem in clusters. The slaves will then find partial solutions for the clusters using independent ant groups and non-overlapping pheromone matrices. The master then proceeds to build a complete solution from the partial solutions.
+		\item[Fine-Grained] The idea here is, like for \gls{gls:cgms}, to let the slaves work and to let the master manage. The difference is, like the name suggests, that this is done more fine-grained. The slaves send each new component they used to the master, which then tells the slave where to search next. This involves a lot of communication, resulting in poor scaling behavior.
 	\end{description} 
-	As research shows, coarse-grained is the easiest and simultaneously best performing Master-Slave variant. 
-	For this reason, this work concentrates on coarse-grained Master-Slave. 
+	As research showed, coarse-grained is the easiest and simultaneously best performing Master-Slave variant. 
+	For this reason, this work concentrates on Coarse-Grain Master-Slave. 
 	%Additionally, Master-Slave indicates the coarse-grained variant, from now on.
 	\item[Cellular] For this model there do not exist many implementations. When the presented taxonomy was published, the only work on this, comes from Pedemonte and Cancela \cite{bib:cellular_aco_for_gsp}. They proposed to split up a single colony in small neighborhoods, where each neighborhood has its own pheromone matrix. During update, the best solution from a neighborhood is chosen for the pheromone update. This results in good solutions spreading in the colony over time. This scheme is shown in figure \ref{fig:cellular_model}.
 	\item[Multi-Colony] This group of parallelization algorithms is by far the most researched. The reason for this, comes from the flexibility whether it is used on multi-core computers or on clusters. Furthermore, there are a lot of options regarding the communication scheme. In multi-colony models, often called \textit{island models} as well, schematically shown in figure \ref{fig:island_model}, n colonies are executed concurrently. Every so often, the colonies can exchange information. This can be the best-solution, whole pheromone matrices, or something else. This exchange can then be done in several communication topologies. One of the most promising ones is the uni-directional ring topology.
@@ -1024,6 +1027,27 @@ Such occurrences may be observed when, for instance, the problem is split throug
 Furthermore, in addition to speedup and efficiency, an eye is kept on the quality of the produced solution.
 The aforementioned metrics indicate that \gls{gls:pir} exhibits the highest efficiency and nearly linear scaling behavior, a consequence of the absence of communication between computational nodes. Conversely, this lack of communication results in a marginal improvement in solution quality relative to the sequential algorithm, as it does not introduce new search patterns. Instead, the best performing serial algorithm is selected as the solution.
 
+\begin{figure}[h]
+	\centering
+	\begin{adjustwidth}{-0.2cm}{-0.2cm}
+		\begin{subfigure}{0.55\textwidth}
+			\includegraphics[width=0.99\textwidth]{Island_Idea.png}
+			\caption{Island model}\label{fig:island_model}
+		\end{subfigure}
+		\begin{subfigure}{0.5\textwidth}
+			\includegraphics[width=0.99\textwidth]{CoarseGrainMasterSlave_Idea.png}
+			\caption{Master-Slave model}\label{fig:master_slave}
+		\end{subfigure}
+	\end{adjustwidth}
+	
+	\begin{subfigure}{0.55\textwidth}
+		\includegraphics[width=0.99\textwidth]{Cellular_Idea.png}
+		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid}
+		\label{fig:cellular_model}
+	\end{subfigure}
+	\caption{Basic principle of different parallel \gls{gls:aco} algorithms}
+\end{figure}
+
 Therefore, variants with communication tend to produce greater solution quality.
 In particular, island models offer a multitude of possibilities for specifying different communication strategies.
 A number of previous studies, including the one from Manfrin et al. \cite{bib:parallel_aco_for_tsp}, have compared different topologies for island models.
@@ -1039,7 +1063,7 @@ Intially, it might appear contradictory that high communication rates are subopt
 
 Back to the taxonomy \cite{bib:survey_parallel_aco}, the analysis, regarding the presented metrics, yields that island models and \gls{gls:cgms} achieve the highest speedup, except if the number of slaves gets too large, resulting in excessive communication overhead for \gls{gls:cgms}.
 Hybrid or hierarchical master-slave models represent a potential solution, but this thesis will not delve into the specifics of these more intricate architectures, as its focus is on Rust parallelization libraries.
-Medium-grained master-slave models work best on very large instances that exceed the capacity of main memory but can now be stored in this variant because the problem is split up.
+Medium-Grained master-slave models work best on very large instances that exceed the capacity of main memory but can now be stored in this variant because the problem is split up.
 The cellular models demonstrated a slight decline in performance when scaled up, likely due to the necessity of storing a considerable number of pheromone matrices.
 Nevertheless, further investigation is required before any definitive conclusions can be drawn.
 As previously stated, the best variant in terms of efficiency is \gls{gls:pir}.
@@ -1047,32 +1071,14 @@ However, in terms of solution quality, island models are superior to all other v
 
 In conclusion, island models are the optimal choice, while \gls{gls:cgms} models, as well as \gls{gls:pir}, are robust, simple, and perform relatively well.
 
-\newpage
-
-\begin{figure}[h]
-	\centering
-	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=0.99\textwidth]{Island_Idea}
-		\caption{Island model}\label{fig:island_model}
-	\end{subfigure}
-	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=0.99\textwidth]{CoarseGrainMasterSlave_Idea}
-		\caption{Master-Slave model}\label{fig:master_slave}
-	\end{subfigure}
-	\begin{subfigure}{0.45\textwidth}
-		\includesvg[width=0.99\textwidth]{Cellular_Idea}
-		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid}
-		\label{fig:cellular_model}
-	\end{subfigure}
-	\caption{Basic principle of different parallel \gls{gls:aco} algorithms}
-\end{figure}
+\vspace{1cm}
 
 In the following sections, the cellular model as well as a special master-slave implementation using shared memory as an implicit master are described in more detail.
 
 \subsubsection{Master-Slave using shared memory as an implicit master}
 \label{subsubsec:ms_shared_memory}
 
-Coarse-grained master-slave would normally use a separate task to execute the master, resulting in one less processor that can be used for actually finding new solutions.
+Coarse-Grained master-slave would normally use a separate task to execute the master, resulting in one less processor that can be used for actually finding new solutions.
 Since the main purpose of the master is to hold the pheromone matrix and the best-so-far solution, Lv et al. \cite{bib:parallel_aco_one_matrix} had the idea of using shared memory on multi-core machines as an implicit master, which is ideal for this thesis since parallelization with Rust will only be done on a multi-core machine.\\
 Their proposal is to run $p$ colonies on $p$ processors that share the same pheromone matrix.
 The actual \gls{gls:aco} instance used was mainly \gls{gls:mmas}.
@@ -1299,7 +1305,7 @@ Subsequently, an analysis will be conducted on each parallel algorithm in combin
 Finally, the implementation is presented briefly.
  
  
-\section{Loading and storing instances of the Traveling Salesman Problem}
+\section{Loading and Storing instances of the Traveling Salesman Problem}
 \label{sec:loading_tsp_instances}
 
 As with other publications involving the \gls{gls:tsp}, instances are used from TSPLIB \cite{bib:tsplib}.
@@ -1331,7 +1337,7 @@ fn index(&self, index: [usize;2]) -> &Self::Output {
 \end{lstlisting}
 
 
-\section{Parameter variation on Max-Min Ant System}
+\section{Parameter Variation on Max-Min Ant System}
 \label{sec:param_var_seq_mmas}
 
 Having established the manner in which instances can be loaded and stored, the details of the implementation of \gls{gls:mmas} are presented.
@@ -1607,7 +1613,7 @@ And since its structures are asynchronous and therefore give the runtime a chanc
 
 \newpage
 
-\section{Implementing parallel Ant Colony Optimization algorithms}
+\section{Implementing Parallel Ant Colony Optimization Algorithms}
 \label{sec:implementing_parallel}
 
 Having presented the \gls{gls:tsp}, all kinds of \gls{gls:aco} algorithms, and Rust along with its parallelization libraries, it is finally time, to implement the different parallelization techniques for \gls{gls:aco}, in order evaluate later, what parallelization library of Rust is best suited for easy usage and performance.
@@ -1763,7 +1769,8 @@ The colonies send their global-best solution to their successor, which will repl
 The code for this exchange is shown in listing \ref{lst:island_exchange}.\\
 In order to perform convergence experiments later on in section \ref{sec:eval_sol_quality}, synchronized early stopping was implemented, too.
 Furthermore, it could be examined how easy the different libraries make it for a developer.
-I settled on using shared memory, more concrete \texttt{std::sync::atomic::AtomicBool} that is initialized to true, together with a \texttt{std::sync::Barrier}.
+I settled on using shared memory.
+More concrete, a \texttt{std::sync::Barrier} together with an \texttt{std::sync::atomic::AtomicBool}, that is initialized to true, are employed.
 The resulting code is shown in listing \ref{lst:island_earlystop}.
 First, all threads write to the shared state using the \texttt{.fetch\_and} method.
 Here, true stands for stopping.
@@ -2130,7 +2137,7 @@ The logic and code itself was mostly directly taken from the variant that uses t
 Therefore, barriers and an atomic boolean for early stopping are utilized from the standard library again.
 On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and \textit{ssp-checked} only read-write locks needed to be used, making them more pure \textit{rust-ssp} implementations.
 
-\subsection{Coarse-grain Master-Slave}
+\subsection{Coarse-Grain Master-Slave}
 \label{subsec:implement_ms}
 
 The last implemented \gls{gls:aco} parallelization variant is the \gls{gls:cgms} model.
@@ -2242,6 +2249,8 @@ In conclusion, no significant differences between the libraries could be observe
 	\label{fig:speedup_efficiency_island}
 \end{figure}
 
+\vspace{0.5cm}
+
 The next implemented parallelization variant for \gls{gls:aco} is the \textbf{island model}.
 Referring back to section \ref{subsec:implement_island}, it is not too different from \gls{gls:pir}, since each thread executes one colony, with an occasional exchange of the best solutions found by each colony yet.
 Therefore, not much difference regarding the employed metrics should be observed because communication between threads is still rare.\\
@@ -2294,6 +2303,8 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\label{fig:efficiency_cellular_local}
 \end{figure}
 
+\vspace{0.5cm}
+
 Proceeding forward, the \textbf{cellular} model will be examined next.
 Scaling experiments were again conducted on the four TSPLIB instances eil51, kroA100, d198, and lin318.
 In figure %\ref{fig:speedup_cellular} and 
@@ -2319,34 +2330,16 @@ This drop can also be seen in the number of executed cycles in figure \ref{fig:c
 Furthermore, especially the stalled frontend cycles deviate a lot for more than 6 threads, meaning misses in the instruction cache are more common when not splitting the grid.
 Lastly, cache misses play a large role as well, as can be seen in figure \ref{fig:cellular_cache}.
 
-\begin{figure}[h]
+\begin{figure}[h!]
 	\centering
-	\includesvg[width=0.8\textwidth]{cellular/perf/for-thesis_cycles_cellular_d198.svg}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_cycles_stalled-cycles-frontend.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/new_summary_perf_d198_cellular_stalled-cycles-backend.svg}
-%	\end{subfigure}
+	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_cycles_cellular_d198.svg}
 	\caption{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts.}
 	\label{fig:cellular_cycles}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[h!]
 	\centering
-	\includesvg[width=0.9\textwidth]{cellular/perf/for-thesis_cache_cellular_all.svg}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_eil51_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_kroA100_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_d198_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_perf_lin318_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
+	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_cache_cellular_all.svg}
 	\caption{Cache references and misses on computational node. Splitting variants benefit from structured access patterns}
 	\label{fig:cellular_cache}
 \end{figure}
@@ -2376,24 +2369,14 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relativ
 %	\label{fig:speedup_cellular_local}
 %\end{figure}
 
-\begin{figure}[h]
+\begin{figure}[h!]
 	\centering
-	\includesvg[width=0.9\textwidth]{cellular/perf/for-thesis_local-cache_cellular_all.svg}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_eil51_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_kroA100_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_d198_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
-%	\begin{subfigure}{0.49\textwidth}
-%		\includesvg[width=\textwidth]{cellular/perf/summary_local-perf_lin318_cellular_cache-references_cache-misses.svg}
-%	\end{subfigure}
+	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_local-cache_cellular_all.svg}
 	\caption{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much}
 	\label{fig:cellular_cache_local}
 \end{figure}
+
+\newpage
 
 \begin{figure}[h]
 	\centering
@@ -2407,7 +2390,7 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relativ
 	\label{fig:cgms_efficiency_pagefaults}
 \end{figure}
 
-The experiments conducted for the \textbf{coarse-grain master-slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
+The experiments conducted for the \textbf{Coarse-Grain Master-Slave} model, showed that all implemented variants, which were presented in section \ref{subsec:implement_ms}, perform almost equally well.
 Only \textit{ssp} achieves lower efficiency values than the other variants, as can be seen left in figure \ref{fig:cgms_efficiency_pagefaults}.
 This is especially true for higher numbers of threads.
 This difference comes from the fact, that this variant experienced significantly more page faults, shown on the right.
@@ -2551,7 +2534,7 @@ A deeper investigation for that was performed.
 The results are listed in the next section \ref{sec:eval_mem_scalability}.\\
 At last, the \textit{cellular} model is not splitting a problem in parts, but rather distributes its ants onto many processors.
 Therefore, regarding the processing of very large problems, no further benefit is yielded by this model.
-In this case of needing to split a problem in parts in order to fit it in memory, another parallelization technique like the here not deeper investigated \textit{medium-grain Master-Slave} model might be more helpful.
+In this case of needing to split a problem in parts in order to fit it in memory, another parallelization technique like the here not deeper investigated \textit{Medium-Grain Master-Slave} model might be more helpful.
 
 
 \newpage
@@ -2975,7 +2958,7 @@ But if this is no problem and only execution time is of interest, it might deliv
 Contrary, the others utilize as many colonies as threads, whereby the wall-clock time is not reduced with a rising number of threads, if no early-stopping is employed.
 \Gls{gls:pir} is the best choice, if it is hard to establish communication between several compute nodes.\\
 Apart from the presented four, there are way more algorithms to choose from. 
-If, for example, a problem is so big, that it does not fit in memory, \textit{medium-grained Master-Slave} models might be suited, as they split the problem into multiple parts.
+If, for example, a problem is so big, that it does not fit in memory, \textit{Medium-Grain Master-Slave} models might be suited, as they split the problem into multiple parts.
 Therefore, the results of this thesis give, depending on specific requirements, a starting point for easily implementable, but still powerful \gls{gls:aco} parallelization techniques, and not the ultimate best algorithm.
 
 Finally, based on the implementations done, the utilized parallelization libraries could be assessed.
@@ -3009,7 +2992,7 @@ By enabling performant low-level programming without the problems of others like
 And since exploiting the multi-core architectures of modern machines is becoming ever more necessary to achieve fast execution, safe and easy parallelization is necessary.
 The evaluation of the presented libraries can therefore help by finding the most fitting and efficient to use one for the specific use case.\\
 In future works, analyzing even more libraries, like for instance the mentioned \gls{gls:ppl} or \textit{crossbeam}, would be advisable.
-Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analysis of \textit{medium-grain Master-Slave} would have been interesting, as it is one of the few models, that split the problem in parts, enabling the computation of solutions for even the largest problems that would otherwise not fit inside memory.
+Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analysis of \textit{Medium-Grain Master-Slave} would have been interesting, as it is one of the few models, that split the problem in parts, enabling the computation of solutions for even the largest problems that would otherwise not fit inside memory.
 
 % \section{Todos}
 
@@ -3025,7 +3008,7 @@ Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analys
 \bibliographystyle{plainnat}
 \bibliography{thesis}
 
-\appendix
+%\appendix
 %\pagenumbering{Roman}
 
 % \backmatter
@@ -3036,7 +3019,7 @@ Regarding the \gls{gls:aco} parallelization algorithms, in retrospect, an analys
 %TODO: maybe add profiling diagrams here for reference, but they do not show any significant results (always linear scaling for island)
 
 
-\chapter{Statement of Authorship}
+\chapter*{Statement of Authorship}
 
 I herewith assure that I wrote the present thesis independently, that the thesis has not been partially or fully submitted as graded academic work and that I have used no other means than the ones indicated.
 I have indicated all parts of the work in which sources are used according to their wording or to their meaning.
