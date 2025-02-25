@@ -63,13 +63,15 @@
 \definecolor{ovgu-purple}{HTML}{7A003F}
 \definecolor{ovgu-red}{HTML}{D13F58}
 
+\definecolor{black}{HTML}{000000}
+
 % Links/URLs in proper colors
 \usepackage[hidelinks,pagebackref]{hyperref}
 %\definecolor{dark-red}{rgb}{0.4,0.15,0.15}
 %\definecolor{dark-blue}{rgb}{0.15,0.15,0.4}
 %\definecolor{medium-blue}{rgb}{0,0,0.6}
 \hypersetup{
-    colorlinks, linkcolor={ovgu-purple},
+    colorlinks, linkcolor={black},%{ovgu-purple},
     citecolor={ovgu-darkgray}, urlcolor={ovgu-blue}
 }
 \urlstyle{same}	% Use same font for urls as for everything else
@@ -114,14 +116,16 @@
 	abovecaptionskip=\medskipamount,
 }
 
+
+% Back references e.g. in Bibliography
 \renewcommand*{\backref}[1]{}
 \renewcommand*{\backrefalt}[4]{%
 	\ifcase #1%
 	{\color{ovgu-darkgray}(\color{ovgu-red}Not~cited\color{ovgu-darkgray})}%
 	\or%
-	{\color{ovgu-darkgray}(Cited~on~page~#2)}%
+	{\color{ovgu-darkgray}(Cited~on~#2)}%{\color{ovgu-darkgray}(Cited~on~page~#2)}%
 	\else%
-	{\color{ovgu-darkgray}(Cited~on~pages~#2)}%
+	{\color{ovgu-darkgray}(Cited~on~#2)}%{\color{ovgu-darkgray}(Cited~on~pages~#2)}%
 	\fi%
 }
 
@@ -160,7 +164,7 @@
 
 \newacronym{gls:loc}{LOC}{\emph{Lines Of Code}}
 
-\newacronym{gls:tsp}{TSP}{\emph{Travelling Salesman Problem}}
+\newacronym{gls:tsp}{TSP}{\emph{Traveling Salesman Problem}}
 
 \newacronym{gls:gcd}{GCD}{\emph{Greatest Common Divisor}}
 
@@ -175,6 +179,8 @@
 \newacronym{gls:raii}{RAII}{\emph{Resource Acquisition Is Initialization}}
 \newacronym{gls:ast}{AST}{\emph{Abstract Syntax Tree}}
 \newacronym{gls:simd}{SIMD}{\emph{Single-Instruction, Multiple-Data}}
+\newacronym{gls:llvm}{LLVM}{\emph{Low-Level Virtual Machine}}
+\newacronym{gls:aws}{AWS}{\emph{Amazon Web Services}}
 
 % ====================================
 
@@ -216,7 +222,7 @@
 	%Analysing strength and weaknesses of parallelization libraries for Rust by exploring different ACO parallelization techniques
 	%Analyzing strength and weaknesses as well as usability of parallelization libraries for Rust by implementing different parallelization techniques for ant colony optimization
 %	Evaluating Rust parallelization libraries via implementation of parallel Ant Colony Optimization algorithms
-	Evaluating Rust Parallelization Libraries Via Implementation Of Parallel Ant Colony Optimization Algorithms
+	Evaluating Rust Parallelization Libraries via Implementation of Parallel Ant Colony Optimization Algorithms
 }
 
 \author{
@@ -250,6 +256,7 @@
 
 % turn off pagenumbering
 \pagenumbering{gobble}
+
 
 \maketitle
 %\cleardoublepage
@@ -292,13 +299,44 @@ Utilizing \textit{Parallel Independent Runs} is advisable if enabling communicat
 \setglossarystyle{mcolalttree}
 %\setglossarystyle{alttree}
 
-\printnoidxglossary[type=\acronymtype, title=List of Abbreviations]
+\printnoidxglossary[type=\acronymtype, title=Abbreviations]
 %\printglossary[type=\acronymtype, title=List of Abbreviations]
+
+%\addcontentsline{toc}{chapter}{\protect\numberline{}List of Abbreviations}
+\addcontentsline{toc}{chapter}{Abbreviations}
+
+
+\pagenumbering{Roman}
+%\setcounter{page}{1}
+{
+% No empty page before that
+\let\cleardoublepage\clearpage
+% List of Listings
+\lstlistoflistings
+% List of Figures
+\renewcommand{\listfigurename}{Figures}
+\listoffigures
+% List of Tables
+\renewcommand{\listtablename}{Tables}
+\listoftables
+}
+
+% Insert clear page manually such that Introduction starts on front page
+%\newcommand\blankpage{
+%	\clearpage
+%	\null
+%	\thispagestyle{empty}%
+%	\addtocounter{page}{-1}%
+%	\clearpage
+%}
+%
+%\blankpage
+
 \clearpage
 
 % Make Pagenumbering available again
 \pagenumbering{arabic}
-\setcounter{page}{4} % Ignore titel page in numbering.
+%\setcounter{page}{4} % Ignore titel page in numbering.
 
 % The Thesis itself
 % Introduction
@@ -322,8 +360,8 @@ The Rust programming language \cite{bib:rust_lang}, introduced by Mozilla Resear
 Thereby, the compiler can assure, that only one process at a time can change the value of a variable.
 Furthermore, memory is automatically freed.
 Those properties make it a very popular language despite it being relatively new.
-To name just a few, Amazon's AWS cloud platform is using Rust, Discord and Facebook are utilizing it, Google has written about 21\% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself is using it inside the Servo browser as well as parts of firefox \cite{bib:rust_companies}. 
-And the list goes on.
+To name just a few, \gls{gls:aws} is using Rust, Discord and Facebook are utilizing it, Google has written about 21 \% of the code for Android 13 in Rust, Windows started integrating it into the kernel, and Mozilla itself wrote the Servo browser as well as parts of Firefox in Rust \cite{bib:rust_companies}. \\
+%And the list goes on.
 The introduced safety properties by the ownership concept do not hurt Rust's performance.
 Rather, it is kept up, as the use of a garbage collector is rendered unnecessary.
 Furthermore, ownership and the type system enable static checking as well as excessive optimizations at compile time.
@@ -364,7 +402,7 @@ Since research of many different fields is included in this thesis, a basic back
 %and finally %in sections \ref{sec:metrics} and \ref{sec:profiling}, 
 %the used metrics and profiling tools are described.
 Chapter \ref{cha:methodology} deals with the concepts of the algorithms and their implementation with the four libraries.
-An evaluation regarding the presented metrics is given next.
+An evaluation regarding the presented metrics is given in chapter \ref{cha:evaluation}.
 Starting with computational performance in section \ref{sec:eval_performance}, the produced solution quality and convergence speed (section \ref{sec:eval_sol_quality}), the memory requirements (section \ref{sec:eval_mem_scalability}), and finally the usability of the employed libraries in section \ref{sec:eval_usability}.
 %After that, the here already shortly outlined results of this thesis are presented in more detail.
 Afterwards, the results of this thesis are presented in more detail.
@@ -398,7 +436,7 @@ This idea is enforced by the compiler, that includes the so called \textit{borro
 This makes Rust data-race free, too, as was also formally proven by Jung et al. \cite{bib:rust_belt}, making it a fitting option for the use in \gls{gls:hpc}, where parallelization is urgent.
 
 As many other languages, Rust \cite{bib:rust_lang_book} offers similar features like \texttt{struct}s for defining more complex structures, \texttt{trait}s for defining common behavior, \texttt{mod}ules to organize code, or lambda functions, called \textit{closures}.
-Macros are a powerful tool, too, because they are processed after the \gls{gls:ast} has been built during the process of code generation using LLVM.
+Macros are a powerful tool, too, because they are processed after the \gls{gls:ast} has been built during the process of code generation using \gls{gls:llvm}.
 This makes the implementation of abstractions far easier.\\
 \texttt{Enum}s are extensively used as well, since pattern matching is enabled by them.
 For example, error handling is not done with throwing exceptions, but by returning a variable of type \texttt{Result$<$O,E$>$}, which is an enumeration with the two possibilities \texttt{Ok(O)} and \texttt{Err(E)}.
@@ -421,7 +459,7 @@ Ownership can be passed to others, but then the variable is no more valid for th
 And, when an owner goes out of scope, the variable gets dropped.
 With the code snippet in listing \ref{lst:ex_rust_borrow} explaining ownership and borrowing can be done more deeply.
 
-\begin{lstlisting}[label=lst:ex_rust_borrow, caption={Example code to demonstrate Rust's borrowing rules}]
+\begin{lstlisting}[label=lst:ex_rust_borrow, caption={[Demonstrating Rust's borrowing rules]Example code to demonstrate Rust's borrowing rules}]
 fn main() {
 	let arr = vec![0,1,2];
 	{
@@ -452,7 +490,7 @@ But, only one mutable reference is allowed at a time, to prevent data races.
 An example, where the compiler prevents this error type, is shown in listing \ref{lst:ex_rust_mult_mut}.
 References enable an user-friendly use of functions, since otherwise ownership would always be lost to called functions.
 
-\begin{lstlisting}[label=lst:ex_rust_mult_mut, caption={Example code to show that no two mutable borrows are possible simultaneously}]
+\begin{lstlisting}[label=lst:ex_rust_mult_mut, caption={[Demonstrating mutable borrows]Example code to show that no two mutable borrows are possible simultaneously}]
 let mut arr = vec![0,1,2];
 {
 	let borrow1 = &mut arr;
@@ -470,7 +508,7 @@ println!("{:?}", arr); // no problem (not moved, only borrowed)
 In general, Rust is a powerful modern language with emphasis on memory and thread-safety.
 It might be hard to understand at first, but with a bit of practice, it may enhance productivity, and will push performance, reliability and safety.
 This is done through static checking, imposed by the presented ownership rules, which prevent the most common basic errors in other languages at compile time.
-The possibility to use LLVM optimizations is also of great use, since more performance improvements can result from that.
+The possibility to use \gls{gls:llvm} optimizations is also of great use, since more performance improvements can result from that.
 For all those reasons, Rust is among the highest ranking popular programming languages, and is becoming increasingly more utilized.
 For example, \url{https://spectrum.ieee.org/top-programming-languages-2024} combined many metrics and in the overall spectrum, Rust is among the top-10.
 With its properties and promises, Rust is also highly relevant for \gls{gls:hpc}, where nowadays old languages like C or Fortran are still used, which are prone to errors even for experienced programmers.
@@ -500,7 +538,7 @@ Deadlocks happen, when at least two threads are waiting for each other, i.e. whe
 Rust is not able to prevent each and every error like these, but it is making it considerably harder to generate such situations.
 Because of the restrictions imposed by the compiler, writing parallel code is not straightforward.
 
-\begin{lstlisting}[caption={An example for spawning a thread and using captured variables with errors to show what the compiler prevents.}, label=lst:ex_std_spawn]
+\begin{lstlisting}[caption={[Spawning threads with \texttt{std::thread::spawn}]An example for spawning a thread and using captured variables with errors to show what the compiler prevents.}, label=lst:ex_std_spawn]
 let vec = vec![1,2,3,4];
 // error, because references need to outlive 'static
 // NOTE: a 'static lifetime means that a reference is valid throughout the program execution -> in this case it cannot be made sure, that vec is not dropped before program termination
@@ -525,7 +563,7 @@ The benefit of using a scope is that it will automatically join all spawned thre
 Therefore, it is ensured, that all used references by the threads are valid, which eliminates the use of smart pointers.
 Plain references can be used in a scope, making code easier to write and to understand.
 
-\begin{lstlisting}[caption={A valid program showing how to use a scope to spawn threads, making code easy to read, but still enforcing borrowing rules for safety.}, label=lst:ex_std_scope]
+\begin{lstlisting}[caption={[Spawning threads with \texttt{std::thread::scope}]A valid program showing how to use a scope to spawn threads, making code easy to read, but still enforcing borrowing rules for safety.}, label=lst:ex_std_scope]
 let vec = vec![1,2,3,4];
 std::thread::scope(|scope| {
 	scope.spawn(|| {println!("Here's a vector: {:?}", vec);});});
@@ -559,7 +597,7 @@ To now be able to share a mutex across different threads, requires us to use an 
 This smart pointer can be cloned, yielding multiple references to the mutex, allowing it to be moved into multiple threads, while still referencing the same memory region.
 Therefore, using a mutex in multiple threads requires to use an \texttt{Arc$<$Mutex$<$T$>>$}.
 
-\begin{lstlisting}[caption={Examples on how to use a mutex and when deadlocks can be encountered.}, label=lst:ex_std_mutex]
+\begin{lstlisting}[caption={[Mutex and deadlock example]Examples on how to use a mutex and when deadlocks can be encountered.}, label=lst:ex_std_mutex]
 // WORKING: using scopes or drop(...) to unlock the mutex
 let x = std::sync::Mutex::new(5);
 println!("{x:?}"); // x.data = 5
@@ -596,6 +634,7 @@ Implementing \texttt{Send} and \texttt{Sync} manually requires \texttt{unsafe} R
 To ``implement'' this yourself, using only types that already have these traits is the simplest option.
 This way, \texttt{Send} and \texttt{Sync} are implemented automatically.
 
+\newpage
 
 \subsubsection{Rayon}
 \label{subsubsec:rayon}
@@ -648,7 +687,7 @@ If no values should be returned \texttt{.end\_and\_wait()} can be called instead
 An example for using \textit{rust-ssp} to process images is shown in listing \ref{lst:ex_ssp}.\\
 The process of parallelizing existing code is to (1) identify code regions that could run in parallel, (2) isolate code regions into functions with their inputs and outputs defined, (3) wrap the functions using the \gls{gls:api}, i.e. the presented macros and traits, (4) identify the primary input of data, and (5) determine if the program should wait for all items to be processed.
 
-\begin{lstlisting}[caption={An example for \textit{rust-ssp}: applying filters to images and collecting the transformed ones.}, label=lst:ex_ssp]
+\begin{lstlisting}[caption={[Classical image transformation pipeline example with rust-ssp]An example for \textit{rust-ssp}: applying filters to images and collecting the transformed ones.}, label=lst:ex_ssp]
 // blur, resize, and brighten_image need to be 
 //      FnMut(Image) -> Option<Image>
 let pipeline = pipeline!(
@@ -716,7 +755,7 @@ Executing asynchronous tasks on the runtime is done using \texttt{runtime.block\
 If the whole program should be asynchronous, \texttt{\#[tokio::main]} can be specified on an \texttt{async fn main()}, creating the runtimes entry point automatically.
 In listing \ref{lst:ex_tokio} an example is given on how to create an asynchronous runtime and how futures work.
 
-\begin{lstlisting}[caption={An example asynchronous \textit{Tokio} program showing how to create a runtime and how await is working. Inspired by \cite{bib:tokio}}, label=lst:ex_tokio]
+\begin{lstlisting}[caption={[Creating an asynchronous runtime with Tokio]An example asynchronous \textit{Tokio} program showing how to create a runtime and how await is working. Inspired by \cite{bib:tokio}}, label=lst:ex_tokio]
 async fn say_world() {println!("World");}
 fn main() {
 	let mut rt = tokio::runtime::Builder::new_current_thread().unwrap();
@@ -744,9 +783,9 @@ Additionally to the aforementioned features, \textit{Tokio} offers handy macros,
 \section{Traveling Salesman Problem}
 \label{sec:tsp}
 
-The \textit{Traveling Salesman Problem} is a NP-hard static combinatorial problem in which we want to find the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle.
+The \textit{Traveling Salesman Problem} is a NP-hard static combinatorial problem in which finding the optimal round trip in a graph, or in other words the minimal Hamiltonian cycle, is of interest.
 Hereby, static means that the problem will not develop over time.
-It rather stays the same throughout solving it.\\
+It rather stays the same throughout the process of solving it.\\
 A graph $G$ is defined as the tuple of the set of nodes $N$ and the set of edges $E$, expressed as $G = (N,E)$.
 The edges relate nodes to each other: $E \subseteq N \times N$.
 If an edge $(i,j) \in E$, it means that the nodes $i$ and $j$ are connected.
@@ -776,7 +815,7 @@ If the aforementioned proposition is found to be false, it is referred to as the
 		\includegraphics[width=0.99\textwidth]{TSP/Optimal_tsp_example.png}
 		%		\includesvg[width=0.99\textwidth]{TSP/Optimal_tsp_example.svg}
 	\end{subfigure}
-	\caption{Some solutions for a symmetric \gls{gls:tsp} with 5 cities. The optimal one is on the right.}
+	\caption[Examples for the TSP]{Some solutions for a symmetric \gls{gls:tsp} with 5 cities. The optimal one is on the right.}
 	\label{fig:tsp_examples}
 \end{figure}
 
@@ -833,7 +872,7 @@ Otherwise, the algorithm will produce bad results and needs different parameter 
 Next, the \gls{gls:aco} algorithm for the \gls{gls:tsp} will be described.
 %, and after that a more general description for \gls{gls:aco} will be given.
 
-\begin{lstlisting}[label=lst:pseudo_aco, caption={Pseudo-code for the basic \gls{gls:aco} algorithm}, language=python]
+\begin{lstlisting}[label=lst:pseudo_aco, caption={[Pseudo-code for the basic ACO algorithm]Pseudo-code for the basic \gls{gls:aco} algorithm}, language=python]
 ant_colony_optimization(instance, parameters):
 	initialize_pheromone_trails()
 	while not stop_condition():
@@ -1045,7 +1084,7 @@ The aforementioned metrics indicate that \gls{gls:pir} exhibits the highest effi
 		\caption{Cellular model (purple indicating an example neighborhood). One ant per cell in a toroidal grid}
 		\label{fig:cellular_model}
 	\end{subfigure}
-	\caption{Basic principle of different parallel \gls{gls:aco} algorithms}
+	\caption[Principles of parallel ACO algorithms]{Basic principle of different parallel \gls{gls:aco} algorithms}
 \end{figure}
 
 Therefore, variants with communication tend to produce greater solution quality.
@@ -1123,7 +1162,7 @@ This must be taken into account when implementing the algorithms.
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.3\textwidth]{Neighborhood_in_Toroidal_grid}
-	\caption{Example neighborhoods in a toroidal grid. Notice the wrap-around for the orange neighborhood}
+	\caption[Example neighborhoods in a toroidal grid]{Example neighborhoods in a toroidal grid. Notice the wrap-around for the orange neighborhood}
 	\label{fig:toroidal_grid}
 \end{figure}
 
@@ -1265,7 +1304,7 @@ It offers high-water, meaning peak, \gls{gls:rss} and cache memory usage using t
 Apart from the tool itself, related work is given, leading to even more libraries and tools, that one can use, if it fits to their use case.
 
 
-\begin{lstlisting}[language={}, caption={example output from perf stat}, label=lst:perf_example]
+\begin{lstlisting}[language={}, caption={Example output from perf stat}, label=lst:perf_example]
 Performance counter stats for './rust_parall_via_aco ...':
 
 5.968.989.982    branches:u                # 1,243 G/sec (62,41%)
@@ -1325,7 +1364,7 @@ But for the \gls{gls:aco} algorithm on the \gls{gls:tsp} this is not a problem, 
 If $i>j$, a value in the lower triangle matrix would be referenced. 
 Since this is a symmetric problem, i.e. a symmetric matrix, $[j,i]$ can be referenced instead of $[i,j]$.
 The code to access the correct value in the data vector based on $i$ and $j$ is then as follows:
-\begin{lstlisting}[caption=Function for accessing the correct value from the data vector of an \texttt{UpperRowMatrix} based on row and column indices,label=lst:index_upperrowmatrix]
+\begin{lstlisting}[caption={[Accessing values inside an \texttt{UpperRowMatrix}]Function for accessing the correct value from the data vector of an \texttt{UpperRowMatrix} based on row and column indices},label=lst:index_upperrowmatrix]
 fn index(&self, index: [usize;2]) -> &Self::Output {
 	if index[0] == index[1] {
 		panic!("...");
@@ -1536,7 +1575,7 @@ Since they implement different schemes for parallelization, the question arises 
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_PIR.png}
-	\caption{Parallelization scheme for \gls{gls:pir}. n colonies are executed concurrently without any communication. The best found solution is taken.}
+	\caption[Parallelization scheme for PIR]{Parallelization scheme for \gls{gls:pir}. n colonies are executed concurrently without any communication. The best found solution is taken.}
 	\label{fig:scheme_pir}
 \end{figure}
 
@@ -1555,7 +1594,7 @@ The \textit{standard library} has explicit methods for spawning threads, and for
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_island.png}
-	\caption{Parallelization scheme for the \textit{island} model with uni-directional ring topology. n colonies are executed concurrently, receiving the best solution from one other colony every f iterations and taking the better one.}
+	\caption[Parallelization scheme for the island model]{Parallelization scheme for the \textit{island} model with uni-directional ring topology. n colonies are executed concurrently, receiving the best solution from one other colony every f iterations and taking the better one.}
 	\label{fig:scheme_island}
 \end{figure}
 
@@ -1577,7 +1616,7 @@ It will be shown, how easy the communication features can be integrated into tho
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{parallelization_schemes/Parallelization_scheme_cellular.png}
-	\caption{Parallelization scheme for the \textit{cellular} model. m ants are arranged in a grid. Each iteration the best solution within a cells neighborhood is taken to update the cells pheromone matrix.}
+	\caption[Parallelization scheme for the cellular model]{Parallelization scheme for the \textit{cellular} model. m ants are arranged in a grid. Each iteration the best solution within a cells neighborhood is taken to update the cells pheromone matrix.}
 	\label{fig:scheme_cellular}
 \end{figure}
 
@@ -1596,7 +1635,7 @@ The synchronization points, i.e. pulling the solutions from all neighbors of the
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.5\textwidth]{parallelization_schemes/Parallelization_scheme_cgms.png}
-	\caption{Parallelization scheme for \gls{gls:cgms}. Indirect communication via a shared pheromone matrix that is updated by each colony in every iteration.}
+	\caption[Parallelization scheme for CGMS]{Parallelization scheme for \gls{gls:cgms}. Indirect communication via a shared pheromone matrix that is updated by each colony in every iteration.}
 	\label{fig:scheme_cgms}
 \end{figure}
 
@@ -1635,7 +1674,7 @@ The main step is to spawn the given number of threads, giving each one a closure
 Lastly, the results are gathered, by finding the tour with lowest cost out of all produced costs.
 The basic code for this variant is shown in \ref{lst:pir_std}.
 
-\begin{lstlisting}[caption=Basic skeleton for \gls{gls:pir} using \texttt{std::thread::spawn} ,label=lst:pir_std]
+\begin{lstlisting}[caption={[Basic skeleton for PIR using \texttt{std::thread::spawn}]Basic skeleton for \gls{gls:pir} using \texttt{std::thread::spawn}} ,label=lst:pir_std]
 fn pir_std_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
 	let problem = Arc::new(problem);
 	let mut handles = vec![];
@@ -1664,7 +1703,7 @@ On the other hand, the master thread can no longer be used for processing one co
 It has to wait for the scope to finish, which will not influence the performance greatly, but a bit more resources need to be allocated.
 Apart from this little change, the rest, like finding the route with lowest cost, is the same.
 
-\begin{lstlisting}[caption=Basic skeleton for \gls{gls:pir} using \texttt{std::thread::scope} ,label=lst:pir_scoped]
+\begin{lstlisting}[caption={[Basic skeleton for PIR using \texttt{std::thread::scope}]Basic skeleton for \gls{gls:pir} using \texttt{std::thread::scope}} ,label=lst:pir_scoped]
 fn pir_std_mmas_scoped(nthreads, problem: &..., /*params*/) -> Result<(Vec<usize>, usize), String> {
 	let res = thread::scope(|scope| {
 		let mut handles = vec![];
@@ -1682,7 +1721,7 @@ fn pir_std_mmas_scoped(nthreads, problem: &..., /*params*/) -> Result<(Vec<usize
 }
 \end{lstlisting}
 
-\begin{lstlisting}[caption=Almost full code for \gls{gls:pir} using \textit{Rayon} ,label=lst:pir_rayon]
+\begin{lstlisting}[caption={[Almost full code for PIR using Rayon]Almost full code for \gls{gls:pir} using \textit{Rayon}} ,label=lst:pir_rayon]
 fn pir_rayon_mmas(nthreads, problem: &..., /*params*/) -> Result<(Vec<usize>, usize), String> {
 	let res = vec![problem; nthreads].into_par_iter()
 	.filter_map(|p| seq_mmas(p, /*params*/).ok())
@@ -1706,7 +1745,7 @@ After setting up the \texttt{pipeline!} this way, $n$ references to the problem 
 Here, it was again necessary to use a smart pointer.
 But still, the resulting code shown in \ref{lst:pir_ssp} is concise.
 
-\begin{lstlisting}[caption=Almost full code for \gls{gls:pir} using \textit{rust-ssp} ,label=lst:pir_ssp]
+\begin{lstlisting}[caption={[Almost full code for PIR using rust-ssp]Almost full code for \gls{gls:pir} using \textit{rust-ssp}} ,label=lst:pir_ssp]
 fn pir_ssp_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
 	let problem = Arc::new(problem);
 	let pipeline = pipeline!(
@@ -1721,7 +1760,7 @@ fn pir_ssp_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), St
 }
 \end{lstlisting}
 
-\begin{lstlisting}[caption=Skeleton for \gls{gls:pir} using \textit{Tokio} ,label=lst:pir_tokio]
+\begin{lstlisting}[caption={[Skeleton for PIR using Tokio]Skeleton for \gls{gls:pir} using \textit{Tokio}} ,label=lst:pir_tokio]
 fn pir_tokio_mmas(nthreads, problem, /*params*/) -> Result<(Vec<usize>, usize), String> {
 	let Ok(rt) = tokio::runtime::Builder::new_multi_thread()
 	.worker_threads(1).max_blocking_threads(nthreads)
@@ -1790,11 +1829,11 @@ Because of this observation, the colonies will exchange information every 50 ite
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.5\textwidth]{island/plot-island-comm_std_lin318.svg}
-	\caption{Final solution quality plotted over varying amount of communication for different number of threads/colonies on instance lin318. An initial period of solidarity lasting 100 iterations was used in every case.}
+	\caption[Effect of communication frequency on solution quality]{Final solution quality plotted over varying amount of communication for different number of threads/colonies on instance lin318. An initial period of solidarity lasting 100 iterations was used in every case.}
 	\label{fig:island-comm}
 \end{figure}
 
-\begin{lstlisting}[caption={code snippet used for exchanging the colony-best solutions}, label=lst:island_exchange]
+\begin{lstlisting}[caption={Code snippet used for exchanging the colony-best solutions}, label=lst:island_exchange]
 if iteration > comm_initial && iteration % comm_frequency == 0 {
 	if let Err(e) = send_to_succ.send((global_best_cost, global_best.clone())) {
 		return Err(/*...*/);
@@ -1809,7 +1848,7 @@ if iteration > comm_initial && iteration % comm_frequency == 0 {
 }
 \end{lstlisting}
 
-\begin{lstlisting}[caption={code snippet used for early stopping}, label=lst:island_earlystop]
+\begin{lstlisting}[caption={Code snippet used for early stopping}, label=lst:island_earlystop]
 // use_early_stopping: Option<(usize, &AtomicBool, &Barrier)>,
 if let Some((k, should_stop, bar)) = use_early_stopping {
 	should_stop.fetch_and(iters_without_improvement >= k, atomic::Ordering::Relaxed);
@@ -1830,7 +1869,7 @@ This idea is shown in listing \ref{lst:rayon_setup}, and theoretically, it could
 \textit{Rayon} forced to bring structure to the code, by not imposing to harsh conditions, making it still easily realizable.
 After implementing the \textit{island model} with \textit{Rayon} it was more or less again about how to spawn the threads.
 
-\begin{lstlisting}[caption={code snippet from implementation using \textit{Rayon} for setting up the data to iterate over it}, label=lst:rayon_setup]
+\begin{lstlisting}[caption={[Code snippet from island implemented with Rayon for setting up the data for iteration]Code snippet from implementation using \textit{Rayon} for setting up the data to iterate over it}, label=lst:rayon_setup]
 let stop = AtomicBool::new(true);
 let bar = Barrier::new(nthreads);
 let use_early_stopping = if let Some(k) = use_early_stopping {
@@ -1873,7 +1912,7 @@ All of these channels are asynchronous, which means that attention has to be pai
 An example for this is the \texttt{std::sync::Mutex}.
 In my case the \texttt{thread\_rng()} for generating random numbers was problematic, but could be fixed easily, once I understood what is causing the error, the compiler was showing.
 
-\begin{lstlisting}[caption={code snippet from the implmentation using \textit{Tokio} for coordinating early stopping}, label=lst:tokio_earlystop]
+\begin{lstlisting}[caption={[Code snippet from island with Tokio for coordinating early stopping]Code snippet from the implmentation using \textit{Tokio} for coordinating early stopping}, label=lst:tokio_earlystop]
 if let Some((k, ref mut stop_channels)) = use_early_stopping {
 	if match stop_channels {
 		// "master"
@@ -1963,7 +2002,7 @@ The results are shown in figures \ref{fig:cell-vs-mmas_cost} and \ref{fig:cell-v
 		\caption{Execution time in µs}
 		\label{fig:cell-vs-mmas_time}
 	\end{subfigure}
-	\caption{Comparison between the sequential cellular model and \gls{gls:mmas} regarding different metrics with variable number of ants on TSPLIB instance lin318}
+	\caption[Comparison between sequential cellular model and MMAS]{Comparison between the sequential cellular model and \gls{gls:mmas} regarding different metrics with variable number of ants on TSPLIB instance lin318}
 \end{figure}
 
 As illustrated, the sequential cellular model is producing significantly better solutions for the same number of ants in comparison to the sequential \gls{gls:mmas} algorithm.
@@ -1992,7 +2031,7 @@ This is possible since \textit{Rayon} is using a thread pool, which means that n
 Instead, they can just execute some computational workload when they have to, without creating an overhead.
 Therefore, a program can have only some parallel sections.
 And even entering those sections each iteration again, should not create a significant slow down.
-\begin{lstlisting}[label=lst:cellular_aco_base, caption={Base structure for the cellular \gls{gls:aco} algorithm}]
+\begin{lstlisting}[label=lst:cellular_aco_base, caption={[Base structure for the cellular ACO algorithm]Base structure for the cellular \gls{gls:aco} algorithm}]
 for iteration in 0..num_iterations {
 	if let Some(k) = use_early_stopping {
 		if best_solutions_improvement.iter()
@@ -2046,7 +2085,7 @@ Because $60$ has a lot of divisors, namely 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30,
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.4\textwidth]{Base_concept_cellular_split.svg}
-	\caption{Basic concept for splitting the grid of ants in the cellular \gls{gls:aco} algorithm into equal regions, each one assigned to a thread, represented by different colors. The dark gray plus represents an example Von-Neumann neighborhood, where data needs to be accessible across different threads.}
+	\caption[Basic concept for splitting the grid of ants in the cellular model]{Basic concept for splitting the grid of ants in the cellular \gls{gls:aco} algorithm into equal regions, each one assigned to a thread, represented by different colors. The dark gray plus represents an example Von-Neumann neighborhood, where data needs to be accessible across different threads.}
 	\label{fig:base_concept_cellular_split}
 \end{figure}
 
@@ -2090,7 +2129,7 @@ The rough code is shown in listing \ref{lst:cellular_ssp}.
 The while-loop in line 25 checks for all ants to have incremented their iteration counter, and if at least one is not done yet, this is blocking the proceeding to the solution exchange.
 Since the main thread is executing the while-loop, threads in the parallel stage should not be disturbed much.
 
-\begin{lstlisting}[caption={Setup of a pipeline for parallelizing the solution construction in each iteration and base structure for iterating}, label=lst:cellular_ssp]
+\begin{lstlisting}[caption={[Parallelizing the solution constrcution in cellular with rust-ssp]Setup of a pipeline for parallelizing the solution construction in each iteration and base structure for iterating}, label=lst:cellular_ssp]
 // === PIPELINE SETUP ===
 let iterate_pipeline = pipeline!(
 	parallel!(move |x: /*types of all shared variables*/| {
@@ -2143,7 +2182,7 @@ On the other hand, in \textit{ssp-unchecked}, \textit{ssp-unchecked-simple}, and
 The last implemented \gls{gls:aco} parallelization variant is the \gls{gls:cgms} model.
 To be more concrete, the implementation of Lv et al.  \cite{bib:parallel_aco_one_matrix} was followed, where the shared pheromone matrix acts as an implicit master.
 The concept behind this was explained in section \ref{subsubsec:ms_shared_memory}.
-\begin{lstlisting}[caption={pseudo code to show how each one of the \gls{gls:cgms} variants works}, label=lst:cgms_pseudo]
+\begin{lstlisting}[caption={[Pseudo code for CGMS with shared memory]Pseudo code to show how each one of the \gls{gls:cgms} variants works}, label=lst:cgms_pseudo]
 pub fn cgms(/* PARAMS */) -> Result<(usize, (Vec<usize>, usize)), String> {
 	/* check for correct values & set up variables */
 	/* shared variables (guarded with RwLock): tmax, tmin (pheromoen bounds), pheromone matrix, iters_without_improvement (for early stopping), global best solution and its cost */
@@ -2233,7 +2272,7 @@ In conclusion, no significant differences between the libraries could be observe
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{pir/many-parall-efficiency_pir-data_lin318.svg}
 	\end{subfigure}
-	\caption{Computational efficiency of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
+	\caption[Computational efficiency on PIR]{Computational efficiency of different parallelization libraries using the \gls{gls:pir} algorithm on the instances kroA100 and lin318}
 	\label{fig:efficiency_pir}
 \end{figure}
 
@@ -2245,7 +2284,7 @@ In conclusion, no significant differences between the libraries could be observe
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{island/many-parall-efficiency_island-data_d198.svg}
 	\end{subfigure}
-	\caption{Results for the island model parallelization variant regarding speedup and efficiency on TSPLIB instance d198}
+	\caption[Computational performance on the island model]{Results for the island model parallelization variant regarding speedup and efficiency on TSPLIB instance d198}
 	\label{fig:speedup_efficiency_island}
 \end{figure}
 
@@ -2287,7 +2326,7 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelizing the cellular model on computational node regarding efficiency on the TSPLIB instances kroA100 and lin318}
+	\caption[Computational efficiency on the cellular model]{Results for parallelizing the cellular model on computational node regarding efficiency on the TSPLIB instances kroA100 and lin318}
 	\label{fig:efficiency_cellular}
 \end{figure}
 
@@ -2299,7 +2338,7 @@ The reason that this is not happening with the implementation \textit{tokio-std}
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cellular/local_many-parall-efficiency_cellular-data_lin318.svg}
 	\end{subfigure}
-	\caption{Results for parallelizing the cellular model on local machine regarding efficiency on the TSPLIB instances kroA100 and lin318}
+	\caption[Computational efficiency on the cellular model (local machine)]{Results for parallelizing the cellular model on local machine regarding efficiency on the TSPLIB instances kroA100 and lin318}
 	\label{fig:efficiency_cellular_local}
 \end{figure}
 
@@ -2333,14 +2372,14 @@ Lastly, cache misses play a large role as well, as can be seen in figure \ref{fi
 \begin{figure}[h!]
 	\centering
 	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_cycles_cellular_d198.svg}
-	\caption{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts.}
+	\caption[(Stalled) cycles on the cellular model]{Executed cycles and stalled cycles for d198. Number of cycles increases for more than 6 threads for variants that do not split the grid. \textit{ssp-checked} is worst because of high amount of cycles for low thread counts.}
 	\label{fig:cellular_cycles}
 \end{figure}
 
 \begin{figure}[h!]
 	\centering
 	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_cache_cellular_all.svg}
-	\caption{Cache references and misses on computational node. Splitting variants benefit from structured access patterns}
+	\caption[Cache references and misses on the cellular model]{Cache references and misses on computational node. Splitting variants benefit from structured access patterns}
 	\label{fig:cellular_cache}
 \end{figure}
 
@@ -2372,7 +2411,7 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relativ
 \begin{figure}[h!]
 	\centering
 	\includesvg[width=0.99\textwidth]{cellular/perf/for-thesis_local-cache_cellular_all.svg}
-	\caption{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much}
+	\caption[Cache references and misses on the cellular model (local machine)]{Cache references and misses on local machine. Cache is too small, so splitting variants do not benefit so much}
 	\label{fig:cellular_cache_local}
 \end{figure}
 
@@ -2386,7 +2425,7 @@ Furthermore, \textit{ssp-unchecked-simple} and \textit{ssp-checked} show relativ
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{cgms/for-thesis_page-faults_cgms_kroA100.svg}
 	\end{subfigure}
-	\caption{Variants of \gls{gls:cgms} using shared memory as an implicit master on kroA100. Significant differences in page faults explain, why \textit{ssp} performs worst}
+	\caption[Computational efficiency and page faults on CGMS]{Variants of \gls{gls:cgms} using shared memory as an implicit master on kroA100. Significant differences in page faults explain, why \textit{ssp} performs worst}
 	\label{fig:cgms_efficiency_pagefaults}
 \end{figure}
 
@@ -2417,7 +2456,7 @@ To establish further research on the \gls{gls:aco} parallelization variants, a c
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{convergence_and_quality/cost-summary_lin318.svg}
 	\end{subfigure}
-	\caption{Comparison of the produced solution quality across the four parallelization variants after 1000 iterations on the TSPLIB instances eil51, kroA100, d198, and lin318}
+	\caption[Produced solution quality across the four parallel ACO algorithms]{Comparison of the produced solution quality across the four parallelization variants after 1000 iterations on the TSPLIB instances eil51, kroA100, d198, and lin318}
 	\label{fig:sol_qualities}
 \end{figure}
 
@@ -2502,7 +2541,7 @@ With more threads, the stop-iteration drops significantly, while the solution qu
 	\begin{subfigure}{0.45\textwidth}
 		\includesvg[width=\textwidth]{convergence_and_quality/convergence-summary-plot_lin318.svg}
 	\end{subfigure}
-	\caption{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instances eil51, kroA100, d198, and lin318. The numbers on the data points indicate the number of threads used.}
+	\caption[Comparison of convergence speed and solution quality across the four ACO algorithms]{Comparison of the convergence speed across the four parallelization variants with early stopping after 50 iterations without improvement on the TSPLIB instances eil51, kroA100, d198, and lin318. The numbers on the data points indicate the number of threads used.}
 	\label{fig:convergence}
 \end{figure}
 
@@ -2515,7 +2554,7 @@ But, because of the way faster convergence and less memory requirements, and the
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.6\textwidth]{convergence_and_quality/convergence-exec-time-summary-plot_lin318.svg}
-	\caption{Measured wall-clock time with early stopping enabled with a rising number of threads on TSPLIB instance lin318}
+	\caption[Measured wall-clock time with early stopping across the four parallel ACO algorithms]{Measured wall-clock time with early stopping enabled with a rising number of threads on TSPLIB instance lin318}
 	\label{fig:convergence_exec_time}
 \end{figure}
 
@@ -2561,7 +2600,7 @@ This gets extracted and is used for this evaluation.
 	\begin{subfigure}{0.49\textwidth}
 		\includesvg[width=\textwidth]{mem_prof/plot-tm_cgms_lin318.svg}
 	\end{subfigure}
-	\caption{Peak memory usage with rising number of threads for the \textit{cellular model} (left) and the \textit{\gls{gls:cgms} model} (right) on TSPLIB instance lin318. Some discrepancies between different libraries can be observed.}
+	\caption[Discrepancies in peak memory usage across the implementations of the cellular model and CGMS]{Peak memory usage with rising number of threads for the \textit{cellular model} (left) and the \textit{\gls{gls:cgms} model} (right) on TSPLIB instance lin318. Some discrepancies between different libraries can be observed.}
 	\label{fig:mem_cellular_cgms}
 \end{figure}
 
@@ -2579,7 +2618,7 @@ Furthermore, not all variants implemented with \textit{rust-ssp} show deviations
 \begin{figure}[h]
 	\centering
 	\includesvg[width=0.8\textwidth]{mem_prof/summary-plot-tm_lin318.svg}
-	\caption{Average peak memory usage of all \gls{gls:aco} parallelization variants compared to each other and the theoretical memory usage, with rising number of threads on TSPLIB instance lin318. The variants \textit{cellular:ssp-unchecked} and \textit{cgms:ssp} are excluded from calculating the average.}
+	\caption[Measured and theoretical peak memory usage]{Average peak memory usage of all \gls{gls:aco} parallelization variants compared to each other and the theoretical memory usage, with rising number of threads on TSPLIB instance lin318. The variants \textit{cellular:ssp-unchecked} and \textit{cgms:ssp} are excluded from calculating the average.}
 	\label{fig:mem_summary}
 \end{figure}
 
@@ -2697,7 +2736,7 @@ Since there is no communication in the case of \gls{gls:pir}, an asynchronous ru
 		tokio & 27 & (2 h) & - steep learning curve, spawning almost identical to standard library, extra effort to set up asynchronous runtime \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:pir}. Values in brackets need to be treated with caution, as they were the first implementations, were code could not be reused and where the documentation was often reread.}
+	\caption[Implementation effort across all utilized libraries for PIR]{Overview of implementation effort across all utilized libraries for \gls{gls:pir}. Values in brackets need to be treated with caution, as they were the first implementations, were code could not be reused and where the documentation was often reread.}
 	\label{tab:usability_pir}
 \end{table}
 
@@ -2737,7 +2776,7 @@ Therefore, the time spent gives a hint to the initial learning curve for each li
 		tokio & 66 & 3 h & - re-implemented early stopping with channels from \texttt{tokio::sync}, this took most time to get working, some unclear error messages \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for the \textit{island} model. For \textit{std}, the \gls{gls:loc} needs to be treated with caution, as a different structure was utilized. The times in brackets, indicate that almost all code was reused, diminishing the implementation effort.}
+	\caption[Implementation effort across all utilized libraries for the island model]{Overview of implementation effort across all utilized libraries for the \textit{island} model. For \textit{std}, the \gls{gls:loc} needs to be treated with caution, as a different structure was utilized. The times in brackets, indicate that almost all code was reused, diminishing the implementation effort.}
 	\label{tab:usability_island}
 \end{table}
 
@@ -2793,7 +2832,7 @@ The other reason is that the error messages were not clear, for example when a \
 		ssp-unchecked & 48 & (1 h) & - re-used code from other \textit{ssp} variants \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for the \textit{cellular} model. The \gls{gls:loc} from \textit{ssp-split} is considerably higher because the exchange step of the cellular model is written in the function itself rather then using another function like in the other variants. The times in brackets are much lower, because code could be re-used a lot.}
+	\caption[Implementation effort across all utilized libraries for the cellular model]{Overview of implementation effort across all utilized libraries for the \textit{cellular} model. The \gls{gls:loc} from \textit{ssp-split} is considerably higher because the exchange step of the cellular model is written in the function itself rather then using another function like in the other variants. The times in brackets are much lower, because code could be re-used a lot.}
 	\label{tab:usability_cellular}
 \end{table}
 
@@ -2835,7 +2874,7 @@ At last, the code for \textit{ssp-unchecked} was written, which took about 1 hou
 		rust-ssp & (80) & 30 min & - took code from \textit{rayon-flattened}, straightforward, but needed to change all references to \texttt{Arc$<$\_$>$} and cloning them, time consuming \\
 		\hline
 	\end{tabular}
-	\caption{Overview of implementation effort across all utilized libraries for \gls{gls:cgms}. The \gls{gls:loc} of the implementation with \textit{rust-ssp} is much higher because a lot of function arguments are written in one line per argument, different to the others. The time spent on \textit{std} is in brackets, because it was the first implementation and all others built on it.}
+	\caption[Implementation effort across all utilized libraries for CGMS]{Overview of implementation effort across all utilized libraries for \gls{gls:cgms}. The \gls{gls:loc} of the implementation with \textit{rust-ssp} is much higher because a lot of function arguments are written in one line per argument, different to the others. The time spent on \textit{std} is in brackets, because it was the first implementation and all others built on it.}
 	\label{tab:usability_cgms}
 \end{table}
 
