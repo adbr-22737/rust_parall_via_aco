@@ -100,7 +100,8 @@
 
 \newacronym{gls:loc}{LOC}{\emph{Lines Of Code}}
 
-\newacronym{gls:tsp}{TSP}{\emph{Travelling Salesman Problem}}
+\newacronym{gls:tsp}{TSP}{\emph{Traveling Salesman Problem}}
+\newacronym{gls:gsp}{GSP}{\emph{Generalized Steiner Problem}}
 
 \newacronym{gls:gcd}{GCD}{\emph{Greatest Common Divisor}}
 
@@ -119,7 +120,7 @@
 
 \newcommand{\navframetitle}[1]{\frametitle{#1\hfill{\footnotesize\lastsection{}}}}
 
-\title[Evaluating Rust parallelization libraries]{Evaluating Rust parallelization libraries via implementation \\of parallel Ant Colony Optimization algorithms}
+\title[Evaluating Rust parallelization libraries]{Evaluating Rust Parallelization Libraries via Implementation \\of Parallel Ant Colony Optimization Algorithms}
 \subtitle{\small{Bachelorarbeit}}
 
 \author[Adrian Bremer]{
@@ -234,12 +235,12 @@ Otto von Guericke Universität Magdeburg
 	\begin{itemize}
 		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
 		\item erwiesen memory- und thread-safe \cite{bib:rust_belt} durch \textit{Ownership}-Konzept
-		\item wachsende Popularität
+		\item wachsende Popularität \cite{bib:rust_companies}
 		\begin{itemize}
-			\item Amazon AWS
+			\item Amazon Web Services (AWS)
 			\item Discord, Facebook
 			\item ~ 21 \% des Android-Codes
-			\item Mozillas Servo browser \& Teile von Firefox
+			\item Mozillas Servo Browser \& Teile von Firefox
 		\end{itemize}
 		\item performant da kein Garbage-Collector
 	\end{itemize}
@@ -286,7 +287,7 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
-	Rayon (\gls{gls:dp})
+	Rayon \cite{bib:rayon} (\gls{gls:dp})
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Threadpool}]
 		\item[Vorteile] nutzt vorhandene Iteratorsyntax $\rightarrow$ \texttt{.iter()} mit \texttt{.par\_iter()} ersetzen, nutzt Threadpool
 		\item[Spawning] indirekt über parallele Iteratoren, auch \texttt{rayon::spawn} und \texttt{rayon::scope}
@@ -297,18 +298,18 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
-	rust-ssp (\gls{gls:psp}) - \gls{gls:ssp}
+	rust-ssp \cite{bib:rust_ssp} (\gls{gls:psp}) - \gls{gls:ssp}
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Spawning}]
 		\item[Vorteile] oft einfach in Streams und Channels zu denken, Makros um Code einfacher zu gestalten, niedrige Anzahl \gls{gls:loc}
-		\item[Spawning] indirekt über \texttt{parallel!}, \texttt{sequential!}, \texttt{sequential\_ordered!} stages in a \texttt{pipeline!}
+		\item[Spawning] indirekt über \texttt{parallel!}, \texttt{sequential!}, \texttt{sequential\_ordered!} Stages im \texttt{pipeline!} Makro
 		\item[Traits] \texttt{In$<$I$>$} und \texttt{InOut$<$I,O$>$} $\rightarrow$ wie Funktionen, die Input transformieren
-		\item[Nachteile] Threads gehören zur Stage $\rightarrow$ hoher Threadcount
+		\item[Nachteile] Threads gehören zur jeweiligen Stage $\rightarrow$ hoher Threadcount
 	\end{description}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
-	Tokio (\textit{asynchrone Runtime})
+	Tokio \cite{bib:tokio} (\textit{asynchrone Runtime})
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Shared Memory}]
 		\item[Vorteile] ähnliche API wie \texttt{std}, für I/O-bound (z.B. Kommunikation über latentes Netzwerk)
 		\item[Spawning] \texttt{tokio::spawn} (asynchrone Workerthreads) und \texttt{tokio::spawn\_blocking}
@@ -326,18 +327,18 @@ Otto von Guericke Universität Magdeburg
 \begin{frame}
 	\navframetitle{TSP}
 	\begin{itemize}
-		\item find minimal Hamiltonian cycle in static graph
+		\item finde minimalen Hamilton-Zyklus in statischem Graphen
 		\item $G = (N,E)\hspace{0.5em}\text{,}\hspace{1.5em}E \subseteq N \times N$
-		\item $(i,j) \in E \rightarrow$ nodes $i$ and $j$ are connected with distance $d_{i,j}$
-		\item a tour is a sequence of connected nodes, a cycle ends where it started
-		\item \textit{Hamiltonian cycle}: all nodes visited exactly once
-		\item optimal if $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ is minimal
-		\item \textit{symmetric \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
+		\item $(i,j) \in E \rightarrow$ Knoten $i$ und $j$ sind verbunden mit Distanz $d_{i,j}$
+		\item \textit{Tour}: Sequenz verbundener Knoten \hspace{1em} \textit{Zyklus}: Anfangs- gleich Endknoten
+		\item \textit{Hamilton-Zyklus}: Zyklus, alle Knoten genau einmal besucht
+		\item optimal, wenn $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ minimal ist
+		\item \textit{symmetrisches \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
 	\end{itemize}
 
 	\textbf{\textit{Beispiel}}: Planen einer Rundreise für minimale Kosten
 	
-	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchamrk library \cite{bib:tsplib}
+	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchmark library \cite{bib:tsplib}
 \end{frame}
 
 \begin{frame}
@@ -350,7 +351,7 @@ Otto von Guericke Universität Magdeburg
 		\begin{subfigure}{0.45\textwidth}
 			\includegraphics[width=\textwidth]{Optimal_tsp_example.png}
 		\end{subfigure}
-		\caption{Some solutions for symmetric \gls{gls:tsp} with 5 cities (optimal on the right)}
+		\caption{Einige Rundreisen für das symmetrische \gls{gls:tsp} mit 5 Städten (optimal on the right)}
 		\label{fig:ex_tsp}
 	\end{figure}
 \end{frame}
@@ -386,6 +387,9 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Serielle ACO}
+	
+	\gls{gls:as} zuerst von Dorigo et al. \cite{bib:dorigo_phd,bib:original_aco,  bib:original_aco_ant_system} vorgeschlagen
+	
 	\lstinputlisting[caption={Pseudocode für den Basis-\gls{gls:aco}-Algorithmus}, label=lst:pseudo_aco]{pseudo_aco.py}
 \end{frame}
 
@@ -413,7 +417,7 @@ Otto von Guericke Universität Magdeburg
 	
 	\textbf{\textit{Ziel}}: Balancieren von \textit{Exploration} und \textit{Exploitation}
 	
-	\textbf{\textit{Änderungen}} zu \gls{gls:as}:
+	\textbf{\textit{Änderungen}} zu \gls{gls:as} \cite{bib:mmas}:
 	\begin{itemize}
 		\item[(1)] nur eine Ameise für Update (\textit{iteration}- oder \textit{global-best})
 		\begin{itemize}
@@ -499,7 +503,9 @@ Otto von Guericke Universität Magdeburg
 \begin{frame}
 	\navframetitle{\textit{Exkurs}: Cellular Model}
 	
-	nutzt \gls{gls:hcf}:
+	von Pedemonte und Cancela \cite{bib:cellular_aco_for_gsp} entwickelt und mit dem \gls{gls:gsp} getestet
+	
+	nutzt \gls{gls:hcf} \cite{bib:hcf}:
 	\begin{itemize}
 		\item feste Pheromongrenzen von 0 und 1
 		\item initial Pheromonwert von 0,5
@@ -538,10 +544,49 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Metriken}
+	\begin{table}
+		\centering
+		\begin{tabular}{ c|c }
+			\textbf{Rust Parallelization Libraries} & \textbf{Parallel \gls{gls:aco} Algorithms}\\
+			\hline\hline
+			\multicolumn{2}{c}{Ausführungszeit}\\
+			\hline
+			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
+			\hline
+			\multicolumn{2}{c}{Speicherverbrauch}\\
+			\hline
+			\gls{gls:loc} & Lösungsqualität\\
+			\hline
+			Implementierungszeit & Konvergenzgeschwindigkeit\\
+			\hline
+			gemeinschaftliche Bewertung & \\
+		\end{tabular}
+	\end{table}
+	
+%	\begin{columns}
+%		\begin{column}{0.49\columnwidth}
+%			\textbf{Rust Parallelization Libraries}
+%			
+%		\end{column}
+%		\begin{column}{0.49\columnwidth}
+%			\textbf{Parallel \gls{gls:aco} Algorithms}
+%		\end{column}
+%	\end{columns}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Tools für Profiling}
+	\textbf{valgrind} \cite{bib:valgrind}: Speicher-Profiling via Simulation
+	\begin{itemize}
+		\item \texttt{valgrind --tool=massif <program> [program\_params]}
+		\item \texttt{ms\_print <output\_file>}
+		\item[$\rightarrow$] daraus u.a. \textit{Peak Memory Usage}
+	\end{itemize}
+	\textbf{perf stat} \cite{bib:perf}: Zähler für performanz-relevante Events
+	\begin{itemize}
+		\item \texttt{perf stat [perf\_options] <program> [program\_params]}
+		\item Branches, Cache, Page Faults, Cycles, Instructions, ...
+	\end{itemize}
 \end{frame}
 
 
@@ -549,7 +594,159 @@ Otto von Guericke Universität Magdeburg
 \label{sec:methodology}
 
 \begin{frame}
-	\navframetitle{Finden geeigneter Parameter}
+	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+	\begin{itemize}
+		\item Instanzen von der TSPLIB benchmark library \cite{bib:tsplib}
+		\item \texttt{.tsp}-Dateien geben Positionen der Knoten mit Metrik vor oder direkt Abstände dazwischen
+		\item können mit \texttt{tsplib} crate geladen werden
+		\pause
+		\item[$\rightarrow$] in jedem Fall Dreiecksmatrix
+		\item \texttt{UpperRowMatrix$<$T$>$} implementiert (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$} speichern})
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+	\lstinputlisting[caption={Implementierung des \texttt{Index}-Trait für \texttt{UpperRowMatrix}}, label=lst:index_upperrowmatrix]{index\_upperrowmatrix.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung von sequentiellem \gls{gls:mmas}}
+	
+	$\rightarrow$ ACOTSP code von Thomas Stützle \cite{bib:acotsp_implementation} als Vorlage für Implementierung
+	
+	\begin{itemize}
+		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $t_{min}$ und $t_{max}$
+		\pause
+		\item[(2)] $l$ nächste Nachbarn jedes Knotens bestimmen $\rightarrow$ \textit{candidate lists}
+		\pause
+		\item[(3)] Iterieren
+		\begin{itemize}
+			\item $m$ Ameisen in zufällige Startstädte setzen
+			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ \pause (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
+			\pause
+			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($t_{min}$ und $t_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
+			\pause
+			\item $s^{gb}$ aktualisieren
+		\end{itemize}
+	\end{itemize}
+	
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	Stützle et al. \cite{bib:mmas}: \hspace{1em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98 , p_{best} = 0.05, l = 20$ und immer $s^{ib}$ 
+	
+	\begin{columns}
+		\begin{column}{0.35\textwidth}
+			\hspace{0.6em} anderer Updateplan: 
+		\end{column}
+	\begin{column}{0.64\textwidth}
+		\begin{tabular}{c|c}
+			\textbf{iteration} & \textbf{frequency $s^{gb}$ instead of $s^{ib}$}\\
+			\hline
+			[0, 25] & never\\
+			(25, 75] & every 5\\
+			(75, 125] & every 3\\
+			(125, 250] & every 2\\
+			(250, ...) & every iteration
+		\end{tabular}
+	\end{column}
+	\end{columns}
+
+	\pause
+	
+	$\rightarrow$ \textit{ceteris paribus} ($l, m, \alpha, \rho, \beta$) auf TSPLIB-Instanzen eil51, kroA100, d198 und lin318
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/ncandidates/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-100_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $l$ (Länge \textit{candidate lists})}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $l=10$ anstatt $l=20$ (gleiche Ausführungszeit, aber bessere Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/nants/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $m$ (Anzahl Ameisen)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ vorgeschlagenes $m=n$ (beste Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/alpha/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-0.25_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\alpha$ (Einfluss der Pheromone)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\alpha=1$ (beste Lösungen, gute Ausführungszeit)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/evap/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.4_num_ants-198_schedule_idx-0_evaporation-0.7_num_candidates-10_d198.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/evap/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_numcandidates-10_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\rho$ (Evaporation)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\rho=0.9$ anstatt $\rho=0.98$ (schnellere Konvergenz, gleiche oder bessere Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/beta/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-198_schedule_idx-0_evaporation-0.98_num_candidates-10_d198.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/beta/stats-seq_mmas_d198_maxiter-2000_earlystop-0_alpha-1_numants-198_scheduleidx-0_evaporation-0.98_numcandidates-10_d198.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\beta$ (Einfluss der Heuristik)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\beta \ge 2$ (beste Lösungen) 
+	\end{center}	
 \end{frame}
 
 \begin{frame}
