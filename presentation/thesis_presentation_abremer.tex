@@ -120,7 +120,7 @@
 
 \newcommand{\navframetitle}[1]{\frametitle{#1\hfill{\footnotesize\lastsection{}}}}
 
-\title[Evaluating Rust parallelization libraries]{Evaluating Rust Parallelization Libraries via Implementation \\of Parallel Ant Colony Optimization Algorithms}
+\title[Evaluating Rust Parallelization Libraries]{Evaluating Rust Parallelization Libraries via Implementation \\of Parallel Ant Colony Optimization Algorithms}
 \subtitle{\small{Bachelorarbeit}}
 
 \author[Adrian Bremer]{
@@ -547,7 +547,7 @@ Otto von Guericke Universität Magdeburg
 	\begin{table}
 		\centering
 		\begin{tabular}{ c|c }
-			\textbf{Rust Parallelization Libraries} & \textbf{Parallel \gls{gls:aco} Algorithms}\\
+			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
 			\hline\hline
 			\multicolumn{2}{c}{Ausführungszeit}\\
 			\hline
@@ -559,7 +559,7 @@ Otto von Guericke Universität Magdeburg
 			\hline
 			Implementierungszeit & Konvergenzgeschwindigkeit\\
 			\hline
-			gemeinschaftliche Bewertung & \\
+			Community-Rankings & \\
 		\end{tabular}
 	\end{table}
 	
@@ -585,7 +585,7 @@ Otto von Guericke Universität Magdeburg
 	\textbf{perf stat} \cite{bib:perf}: Zähler für performanz-relevante Events
 	\begin{itemize}
 		\item \texttt{perf stat [perf\_options] <program> [program\_params]}
-		\item Branches, Cache, Page Faults, Cycles, Instructions, ...
+		\item u.a. Branches, Cache, Page Faults, Cycles, Instructions
 	\end{itemize}
 \end{frame}
 
@@ -750,11 +750,206 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}
-	\navframetitle{Implementierung}
+	\navframetitle{Implementierung \gls{gls:pir}}
 	
-	einige Beispiele wie gut es bspw mit Rayon geht und damit man Gefühl bekommt, wie Code mit jeder Library aussieht
+	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \texttt{std::thread::spawn}}, label=lst:pir_std]{pir_std.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung \gls{gls:pir}}
 	
-	nicht so detailliert wie in Arbeit
+	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \texttt{std::thread::scope}}, label=lst:pir_scoped]{pir_scoped.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung \gls{gls:pir}}
+	
+	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \textbf{\textit{Rayon}}}, label=lst:pir_rayon]{pir_rayon.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung \gls{gls:pir}}
+	
+	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \textbf{\textit{rust-ssp}}}, label=lst:pir_ssp]{pir_ssp.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung \gls{gls:pir}}
+	
+	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \textbf{\textit{Tokio}}}, label=lst:pir_tokio]{pir_tokio.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	
+	\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	
+	\lstinputlisting[caption={Implementierung des koordinierten, frühzeitigen Beendens im Island Model}, label=lst:island_earlystop]{island_earlystop.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	\begin{columns}
+		\begin{column}{0.44\columnwidth}
+			\begin{figure}[h]
+				\centering
+				\includegraphics[width=0.75\textwidth]{island_tokio_earlystop.png}
+				\caption{Konzept für koordiniertes, frühzeitiges Beenden genutzt mit \textbf{\textit{Tokio}}}
+				\label{fig:island_tokio_earlystop}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.55\columnwidth}
+			Umsetzung der Schritte
+			\begin{itemize}
+				\item \textit{gather}: \texttt{tokio::sync::mpsc}
+				\item \textit{Warten, dass fertig}
+				\item \textit{broadcast}: \texttt{tokio::sync::broadcast}
+				\item \textit{Warten, dass fertig}
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	
+	%	\lstinputlisting[caption={Implementierung des koordinierten, frühzeitigen Beendens im Island Model mit \textbf{\textit{Tokios}} Kanälen}, label=lst:island_tokio_earlystop]{island_tokio_earlystop.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	
+	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+%	$\rightarrow$ damit Kommunikationsfrequenz herausfinden
+	\begin{columns}
+		\begin{column}{0.4\columnwidth}
+			Manfrin et al. \cite{bib:parallel_aco_for_tsp}:
+			\begin{itemize}
+				\item alle 25 Iterationen außer erste 100 vorgeschlagen
+				\item Kommunikation reduzieren vorteilhaft
+				\item[$\rightarrow$] alle $n/4$ Iterationen außer erste $n/2$
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.59\columnwidth}
+			\begin{figure}[h]
+				\centering
+				\includesvg[width=0.9\textheight]{plot-island-comm_std_lin318.svg}
+				\caption{Einfluss verschiedener Austauschraten auf die finale Lösungsqualität nach 1000 Iterationen}
+				\label{fig:island_comm}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\begin{columns}
+		\begin{column}{0.45\columnwidth}
+			\begin{itemize}
+				\item $rows \times cols = m$ \\(\textit{möglichst quadratisch})
+				\item[$\rightarrow$] 2 mittlerste Faktoren von $m$
+				\item $(1,m)$ für Primzahlen, $(k,k)$ für $k^2 = m$, z.B. $(6,10)$ für $m=60$
+			\end{itemize}
+			\vspace{1em}
+			\begin{itemize}
+				\item $row\_split \times col\_split = n$
+				\item[$\rightarrow$] brauchen gemeinsame Faktoren mit $n$
+				\item $col\_split = gcd(cols, n)$
+				\item $row\_split = gcd(rows, n / col\_split)$
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.54\columnwidth}
+			\begin{figure}
+				\centering
+				\includesvg[width=0.8\textwidth]{Base_concept_cellular_split.svg}
+				\caption{Basiskonzept für das gleichmäßige Aufteilen des Gitters}
+				\label{fig:cellular_base_concept_split}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\lstinputlisting[caption={Implementierung des Pheromonupdates im \textit{Cellular Model}}, label=lst:cellular_exchange]{cellular_exchange.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{cellular-vs-mmas_lin318_cost.svg}
+			\caption{Cost of the best found solution}
+			\label{fig:cell-vs-mmas_cost}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{cellular-vs-mmas_lin318_time.svg}
+			\caption{Execution time in µs}
+			\label{fig:cell-vs-mmas_time}
+		\end{subfigure}
+		\caption{Vergleich zwischen dem sequentiellem \textit{Cellular Model} und \gls{gls:mmas} mit variabler Anzahl an Ameisen ($m$) auf lin318 ($\alpha = \beta = 5$ von Pedemonte et al. \cite{bib:cellular_aco_for_gsp} vorgeschlagen)}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\textbf{\textit{Rayon}}: Nutzen von \texttt{ParallelIterator} zum Parallelisieren der Schleifen
+	\begin{itemize}
+		\item[(1)] auf frühzeitiges Stoppen überprüfen
+		\item[(2)] Lösungen konstruieren \& beste Lösung ggf. aktualisieren 
+		\begin{itemize}
+			\item jede Ameise / Zelle unabhängig von anderen
+			\item[$\rightarrow$] \textit{mutable}: \texttt{best\_solution, best\_cost} und \texttt{iters\_without\_improvement}
+		\end{itemize}
+		\item[(3)] Pheromonupdate
+		\begin{itemize}
+			\item Lesen der besten Lösungen aus der Nachbarschaft
+			\item Aktualisieren der eigenen Pheromonmatrix
+			\item[$\rightarrow$] \textit{mutable}: \texttt{pheromones}
+		\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\lstinputlisting[caption={Parallelisierte Schleife für die Lösungskonstruktion im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_construct]{cellular_rayon_construct.rs}
+	\lstinputlisting[caption={Parallelisierte Schleife für das Pheromonupdate im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_update]{cellular_rayon_update.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	
+	\textit{\textbf{Splitting-Variants} (std, tokio, ssp-split)}
+    \begin{itemize}
+    	\item \texttt{\&mut} war mit \textit{Rayon} möglich
+    	\item[$\rightarrow$] \texttt{RwLock} zum Teilen von veränderbaren Variablen
+    	\item für \textit{tokio} und \textit{ssp-split}: \texttt{Arc} anstatt \texttt{\&}
+    \end{itemize}
+
+	\textit{\textbf{Restliche} (ssp-checked, ssp-unchecked-simple, ssp-unchecked)}:
+	\begin{itemize}
+		\item \textit{ssp-checked}: parallele Lösungskonstruktion in Pipeline, auf alle Ameisen warten, sequentieller Austausch
+		\item \textit{ssp-unchecked-simple}: wie \textit{ssp-checked} aber ohne zu warten
+		\item \textit{ssp-unchecked}: parallele Lösungskonstruktion \& Austausch $\rightarrow$ in verschiedenen Iterationen während Austausch
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung \gls{gls:cgms}}
+	\begin{itemize}
+		\item geteilte Pheromonmatrix, $n$ Kolonien mit \texttt{colony\_best} $\rightarrow$ \texttt{iter\_best} oder \texttt{colony\_best} zum Pheromonupdate
+		\item \textit{std}: $n$ Threads mit \texttt{std::thread::scope}
+		\item \textit{rayon-simple}: \texttt{(0..nthreads).into\_par\_iter()}
+		\item \textit{rayon-flattened}: iteriere über \texttt{0..(nthreads * niters)}, immer noch $n$ separate \texttt{colony\_best} die $n$ modulo $iteration$ genutzt werden
+		\item \textit{ssp}: konzeptionell wie \textit{rayon-flattened}
+	\end{itemize}
+
+	\lstinputlisting[caption={Basiskonzept für \gls{gls:cgms}}, label=lst.cgms_base_concept]{cgms_base_concept.rs}
 \end{frame}
 
 
