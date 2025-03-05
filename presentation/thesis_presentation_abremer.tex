@@ -957,11 +957,162 @@ Otto von Guericke Universität Magdeburg
 \label{sec:evaluation}
 
 \begin{frame}
-	\navframetitle{Rechenperformanz}
+	\navframetitle{Technische Informationen}
+	\begin{columns}
+		\begin{column}{0.4\columnwidth}
+			Cluster:
+			\begin{itemize}
+				\item AMD Epyc 9224 
+				\item 2.5 GHz bis zu 3.7 GHz
+				\item 24 Kerne, 48 Threads
+				\item 64 MB L3 Cache 
+				\item 256 GB RAM
+				\item CentOS 8
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.59\columnwidth}
+			Mein Laptop (beim \textit{Cellular Model} genutzt):
+			\begin{itemize}
+				\item AMD Ryzen 5 7530U 
+				\item 2 GHz bis zu 4.5 GHz 
+				\item 6 Kerne, 12 Threads
+				\item 384 KB L1, 3 MB L2, 16 MB L3 Cache
+				\item 16 GiB RAM 
+				\item Ubuntu 22.04.5 LTS
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz \gls{gls:pir} und Island Model}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/many-parall-efficiency_pir-data_lin318.svg}
+			\caption{\gls{gls:pir}}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/many-parall-efficiency_island-data_d198.svg}
+			\caption{Island Model}
+		\end{subfigure}
+		\caption{Rechenperformanz anhand der Effizienz}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/many-parall-efficiency_cellular-data_kroA100.svg}
+			\caption{kroA100}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/many-parall-efficiency_cellular-data_lin318.svg}
+			\caption{lin318}
+		\end{subfigure}
+		\caption{Rechenperformanz vom \textit{Cellular Model} anhand der Effizienz}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/local_many-parall-efficiency_cellular-data_kroA100.svg}
+			\caption{kroA100}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{performance/local_many-parall-efficiency_cellular-data_lin318.svg}
+			\caption{lin318}
+		\end{subfigure}
+		\caption{Rechenperformanz vom \textit{Cellular Model} anhand der Effizienz auf lokaler Maschine}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\includesvg[width=0.9\textwidth]{performance/for-thesis_cache_cellular_all.svg}
+		\caption{Cache-Referenzen und -Misses für das \textit{Cellular Model}}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\includesvg[width=0.9\textwidth]{performance/for-thesis_local-cache_cellular_all.svg}
+		\caption{Cache-Referenzen und -Misses für das \textit{Cellular Model} auf der lokalen Machine}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\includesvg[width=0.9\textwidth]{performance/for-thesis_cycles_cellular_d198.svg}
+		\caption{(Stalled) Cycles für das \textit{Cellular Model}}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz \gls{gls:cgms}}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.8\textheight}
+			\includesvg[width=\textwidth]{performance/many-parall-efficiency_cgms-data_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.8\textheight}
+			\includesvg[width=\textwidth]{performance/for-thesis_page-faults_cgms_kroA100.svg}
+		\end{subfigure}
+		\caption{Rechenperformanz von \gls{gls:cgms} anhand der Effizienz. Page Faults erklären die Unterschiede}
+		\label{fig:cgms_efficiency_pagefaults}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Zusammenfassung}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Lösungsqualität}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{convergence_quality/cost-summary_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{convergence_quality/cost-summary_lin318.svg}
+		\end{subfigure}
+		\caption{Lösungsqualität nach 1000 Iterationen}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Konvergenzgeschwindigkeit}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{convergence_quality/convergence-summary-plot_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{convergence_quality/convergence-summary-plot_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenzverhalten mit frühzeitigem Stoppen nach 50 Iterationen ohne Verbesserung}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Ausführungszeit mit frühzeitigem Stoppen}
+	\begin{figure}
+		\centering
+		\includesvg[width=0.9\textheight]{convergence_quality/convergence-exec-time-summary-plot_lin318.svg}
+		\caption{Ausführungszeit mit frühzeitigem Stoppen nach 50 Iterationen ohne Verbesserung}
+	\end{figure}
 \end{frame}
 
 \begin{frame}
