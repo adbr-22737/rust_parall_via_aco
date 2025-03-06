@@ -945,7 +945,7 @@ Otto von Guericke Universität Magdeburg
 		\item geteilte Pheromonmatrix, $n$ Kolonien mit \texttt{colony\_best} $\rightarrow$ \texttt{iter\_best} oder \texttt{colony\_best} zum Pheromonupdate
 		\item \textit{std}: $n$ Threads mit \texttt{std::thread::scope}
 		\item \textit{rayon-simple}: \texttt{(0..nthreads).into\_par\_iter()}
-		\item \textit{rayon-flattened}: iteriere über \texttt{0..(nthreads * niters)}, immer noch $n$ separate \texttt{colony\_best} die $n$ modulo $iteration$ genutzt werden
+		\item \textit{rayon-flattened}: iteriere über \texttt{0..(nthreads * niters)}, immer noch $n$ separate \texttt{colony\_best} die $iteration$ modulo $n$ genutzt werden
 		\item \textit{ssp}: konzeptionell wie \textit{rayon-flattened}
 	\end{itemize}
 
@@ -1074,9 +1074,9 @@ Otto von Guericke Universität Magdeburg
 	\end{figure}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Rechenperformanz Zusammenfassung}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Rechenperformanz Zusammenfassung}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Lösungsqualität}
@@ -1196,18 +1196,92 @@ Otto von Guericke Universität Magdeburg
 \label{sec:conclusion_outlook}
 
 \begin{frame}
+	\navframetitle{\textit{Rückblick}: Metriken}
+	\begin{table}
+		\centering
+		\begin{tabular}{ c|c }
+			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
+			\hline\hline
+			\multicolumn{2}{c}{Ausführungszeit}\\
+			\hline
+			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
+			\hline
+			\multicolumn{2}{c}{Speicherverbrauch}\\
+			\hline
+			\gls{gls:loc} & Lösungsqualität\\
+			\hline
+			Implementierungszeit & Konvergenzgeschwindigkeit\\
+			\hline
+			Community-Rankings & \\
+		\end{tabular}
+	\end{table}
+\end{frame}
+
+\begin{frame}
 	\navframetitle{Zusammenfassung}
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Implementierungszeit}]
+		\item[Effizienz] \textit{Tokio} oft nur bei 50-60 \% (mit asynchronen Features), \textit{std} marginal besser
+		\hspace{1em} \gls{gls:pir} \& Island Model am besten, Cellular auf großen Instanzen gut, \gls{gls:cgms} konvergiert gegen 60 \%
+		\item[Speicherverbrauch] alle Bibliotheken etwa gleich, \textit{rust-ssp} tendenziell etwas höher, \textit{std} niedriger
+		\hspace{1em} Cellular Model am meisten (je nach $m$), Island und \gls{gls:pir} linear mit $n$, \gls{gls:cgms} konstant niedrig
+		\pause
+		\item[\gls{gls:loc}] \textit{Rayon} am besten, \textit{rust-ssp} und \textit{std} etwa gleich
+		\item[Implementierungszeit] \textit{Rayon}, dann \textit{std}, mehr Errorhandling bei den anderen
+		\item[Rankings] \textit{Tokio} und \textit{Rayon} am einflussreichsten
+		\pause
+		\item[Lösungsqualität] Island Model, \gls{gls:cgms} für große Instanzen zunehmend besser
+		\item[Konvergenz] \gls{gls:pir} und Cellular Model konstant, \gls{gls:cgms} am schnellsten
+		\item[Ausführungszeit] mit frühzeitigem Stoppen: Cellular und \gls{gls:cgms} etwa gleich, ansonsten Cellular am schnellsten (immer eine Kolonie, nicht $n$)
+	\end{description}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Zusammenfassung}
+	
+	\textbf{Bibliotheken}: Rayon und Standardbibliothek, Tokio für I/O
+	
+	\pause
+	\textbf{Parallele \gls{gls:aco} Algorithmen}: 
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Cellular Model},font=\normalfont]
+		\item[Island Model] beste Lösungen, verständlich, skalierbar, flexibel 
+		\item[\gls{gls:cgms}] niedrigster Speicherverbrauch, schnelle Konvergenz
+		\item[\gls{gls:pir}] sehr einfach zu implementieren, beste Skalierbarkeit
+		\item[Cellular Model] konstante, aber enorme Speicheranforderungen, schnellste Ausführungszeiten
+	\end{description}
+
+	\pause 
+
+	\begin{itemize}
+		\item immer mehr Parallelisierung, Sicherheit wichtig
+		\item[$\rightarrow$] gibt Ansatzpunkte für Parallelisierung mit performanter, sicherer Sprache Rust
+		\pause
+		\item Festigung der Forschung an \gls{gls:aco} Optimierungsalgorithmen
+	\end{itemize}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Ausblick}
+	\begin{itemize}
+		\item \textit{\gls{gls:ppl}}: ähnlich zu \textit{rust-ssp} (besser gewartet), auch Features ähnlich zu \textit{Rayon}, scheint mehrere Nodes zu unterstützen $\rightarrow$ \gls{gls:hpc}
+		\item \textit{crossbeam}: low-level, z.B. Implementierung von Thread-Pools
+		\pause
+		\item \textit{Medium-Grain Master-Slave}: teilt ein Problem in Teile auf $\rightarrow$ zum Lösen extrem großer Probleme
+	\end{itemize}
 \end{frame}
 
 
 \section*{Literatur}
 \label{sec:literature}
 
-\begin{frame}{Literatur}
+\begin{frame}[plain,noframenumbering]{\textit{\textbf{Gliederung}}}
+	\begin{center}
+		\textbf{Literatur}
+		
+		Bonusfolien
+	\end{center}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Literatur}
 	\bibliographystyle{abbrvnat}
 	\bibliography{thesis_presentation_abremer}
 \end{frame}
@@ -1216,8 +1290,10 @@ Otto von Guericke Universität Magdeburg
 \section*{Bonusfolien}
 \label{sec:bonus_slides}
 
-\begin{frame}{\textit{Gliederung}}
+\begin{frame}[plain,noframenumbering]{\textit{\textbf{Gliederung}}}
 	\begin{center}
+		Literatur 
+		
 		\textbf{Bonusfolien}
 	\end{center}
 \end{frame}
