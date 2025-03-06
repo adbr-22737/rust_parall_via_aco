@@ -1117,10 +1117,78 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Speicherverbrauch}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{mem_prof/plot-tm_cellular_lin318.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{mem_prof/plot-tm_cgms_lin318.svg}
+		\end{subfigure}
+		\caption{Peak-Speicherverbrauch der einzelnen Implementierungen (\textit{ermittelt mit \texttt{massif}})}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Speicherverbrauch}
+	\begin{columns}
+		\begin{column}{0.45\columnwidth}
+			Theoretischer Speicherverbrauch:
+			\begin{itemize}
+				\item Distanzmatrix: $D = \frac{(n-1)n}{2} \times B_{usize}$
+				\item Pheromonmatrizen: $P = \frac{(n-1)n}{2} \times B_{f64} \times N_P$
+				\item Nachbarschaftslisten: $C = n \times L \times B_{usize} \times N_C$
+				\item Tour-Konstruktion unbeachtet
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.54\columnwidth}
+			\begin{figure}
+				\centering
+				\includesvg[width=0.85\textheight]{mem_prof/summary-plot-tm_lin318.svg}
+				\caption{Gemittelter und theoretischer Peak-Speicherverbrauch aller \gls{gls:aco} Modelle}
+			\end{figure}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
+	\begin{table}
+		\centering
+		\begin{tabular}{|c||c|c|c|c||c|c|c|c|}
+			\hline
+			& \multicolumn{4}{c||}{\textbf{min. \gls{gls:loc}}} & \multicolumn{4}{c|}{\textbf{min. Implementierungszeit [min]}}\\
+			\hline
+			\textbf{Library} & \textbf{\gls{gls:pir}} & \textbf{Island} & \textbf{Cellular} & \textbf{\gls{gls:cgms}} & \textbf{\gls{gls:pir}} & \textbf{Island} & \textbf{Cellular} & \textbf{\gls{gls:cgms}}\\
+			\hline 
+			\hline
+			std & 25 & (73) & 47 & 41 & 30 & 180 & 240 & (90)\\
+			rayon & \textbf{23} & 55 & \textbf{22} & \textbf{39} & \textbf{15} & 150 & \textbf{90} & \textbf{15}\\
+			rust-ssp & \textbf{23} & \textbf{53} & 48 & (80) & 90-120 & (30-45) & (60)/180 & 30\\
+			tokio & 27 & 63 & 50 & - & (120) & (15)/180 & (30) & -\\
+			\hline
+		\end{tabular}
+		\caption{\gls{gls:loc} (\textit{Kommentare, leere Zeilen, Zeilen mit nur Klammern und Semikola nicht gezählt}) und Implementierungszeit aller Implementierungen}
+	\end{table}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
+	\begin{table}
+		\centering
+		\begin{tabular}{p{17em} p{17em}}
+			\textbf{std}: flexibel, \texttt{std::thread::scope} erlaubt Referenzen, keine unerwarteten Fehler, alles dabei & \textbf{rayon}: einfach, forciert Struktur, Parallelisierung fast wie mit OpenMP Pragmas, Referenzen (auch \texttt{\&mut}) nutzbar \\
+			\textbf{rust-ssp}: unklare Fehlermeldungen, teilweise SEGFAULT wenn nicht auf Zielmaschine kompiliert, unübersichtlicherer Code, schlechte Dokumentation, \texttt{Arc} nötig & \textbf{tokio}: steile Lernkurve, gut dokumentiert, extra Aufwand für asynchrone Runtime, \texttt{Arc} nötig, manchmal unklare Fehlermeldungen, API ähnlich zu \textit{std}
+		\end{tabular}
+	\end{table}
+	\pause
+	\begin{table}
+		\centering
+		\begin{tabular}{p{20em} p{14em}}
+			\url{https://crates.io/crates} - recent downloads: & Tokio (79), Rayon (195)\\
+			\url{https://lib.rs/std} - community ranking: & Tokio (7), Rayon (41) 
+		\end{tabular}
+	\end{table}
 \end{frame}
 
 
