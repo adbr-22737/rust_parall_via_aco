@@ -250,18 +250,18 @@ Otto von Guericke Universität Magdeburg
 	\end{center}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Serielles Rust}
-	\begin{itemize}
-		\item Konzept ähnlich zu \gls{gls:raii}
-	\end{itemize}
-	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Serielles Rust}
-	\lstinputlisting[caption={Beispiel, um zu zeigen, dass mehrere \textit{mutable borrows} nicht simultan möglich sind \\$\rightarrow$ verhindert \textit{race conditions}}, label=lst:ex_rust_mult_mut]{ex\_rust\_mult\_mut.rs}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Serielles Rust}
+%	\begin{itemize}
+%		\item Konzept ähnlich zu \gls{gls:raii}
+%	\end{itemize}
+%	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Serielles Rust}
+%	\lstinputlisting[caption={Beispiel, um zu zeigen, dass mehrere \textit{mutable borrows} nicht simultan möglich sind \\$\rightarrow$ verhindert \textit{race conditions}}, label=lst:ex_rust_mult_mut]{ex\_rust\_mult\_mut.rs}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
@@ -324,34 +324,39 @@ Otto von Guericke Universität Magdeburg
 \section{Traveling Salesman Problem \& Ant Colony Optimization}
 \label{sec:tsp_aco}
 
+%\begin{frame}
+%	\navframetitle{TSP}
+%	\begin{itemize}
+%		\item finde minimalen Hamilton-Zyklus in statischem Graphen
+%		\item $G = (N,E)\hspace{0.5em}\text{,}\hspace{1.5em}E \subseteq N \times N$
+%		\item $(i,j) \in E \rightarrow$ Knoten $i$ und $j$ sind verbunden mit Distanz $d_{i,j}$
+%		\item \textit{Tour}: Sequenz verbundener Knoten \hspace{1em} \textit{Zyklus}: Anfangs- gleich Endknoten
+%		\item \textit{Hamilton-Zyklus}: Zyklus, alle Knoten genau einmal besucht
+%		\item optimal, wenn $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ minimal ist
+%		\item \textit{symmetrisches \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
+%	\end{itemize}
+%
+%	\textbf{\textit{Beispiel}}: Planen einer Rundreise für minimale Kosten
+%	
+%	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchmark library \cite{bib:tsplib}
+%\end{frame}
+
 \begin{frame}
 	\navframetitle{TSP}
-	\begin{itemize}
-		\item finde minimalen Hamilton-Zyklus in statischem Graphen
-		\item $G = (N,E)\hspace{0.5em}\text{,}\hspace{1.5em}E \subseteq N \times N$
-		\item $(i,j) \in E \rightarrow$ Knoten $i$ und $j$ sind verbunden mit Distanz $d_{i,j}$
-		\item \textit{Tour}: Sequenz verbundener Knoten \hspace{1em} \textit{Zyklus}: Anfangs- gleich Endknoten
-		\item \textit{Hamilton-Zyklus}: Zyklus, alle Knoten genau einmal besucht
-		\item optimal, wenn $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ minimal ist
-		\item \textit{symmetrisches \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
-	\end{itemize}
-
+	
 	\textbf{\textit{Beispiel}}: Planen einer Rundreise für minimale Kosten
 	
 	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchmark library \cite{bib:tsplib}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{TSP}
+	
 	\begin{figure}
 		\centering
-		\begin{subfigure}{0.45\textwidth}
+		\begin{subfigure}{0.35\textwidth}
 			\includegraphics[width=\textwidth]{Bad_tsp_example.png}
 		\end{subfigure}
-		\begin{subfigure}{0.45\textwidth}
+		\begin{subfigure}{0.35\textwidth}
 			\includegraphics[width=\textwidth]{Optimal_tsp_example.png}
 		\end{subfigure}
-		\caption{Einige Rundreisen für das symmetrische \gls{gls:tsp} mit 5 Städten (optimal on the right)}
+		\caption{Einige Rundreisen für das \textit{symmetrische} \gls{gls:tsp} mit 5 Städten (optimal rechts)}
 		\label{fig:ex_tsp}
 	\end{figure}
 \end{frame}
@@ -420,39 +425,40 @@ Otto von Guericke Universität Magdeburg
 	\textbf{\textit{Änderungen}} zu \gls{gls:as} \cite{bib:mmas}:
 	\begin{itemize}
 		\item[(1)] nur eine Ameise für Update (\textit{iteration}- oder \textit{global-best})
-		\begin{itemize}
-			\item gierigere Suche
-			\item \textit{iteration-best}: zufällige Variationen zu bisherigem Wissen
-			\item \textit{global-best}: Verstärken der bisher besten Lösung
-		\end{itemize}
-		\item[(2)] Pheromongrenzen $\tau_{min}$ und $\tau_{max}$
-		\begin{itemize}
-			\item verhindert extreme Pheromonwerte
-		\end{itemize} 
+%		\begin{itemize}
+%			\item gierigere Suche
+%			\item \textit{iteration-best}: zufällige Variationen zu bisherigem Wissen
+%			\item \textit{global-best}: Verstärken der bisher besten Lösung
+%		\end{itemize}
+		\item[(2)] Pheromongrenzen $\tau_{min}$ und $\tau_{max}$ (abhängig von $f(s^{gb})$ $\rightarrow$ neu berechnen)
+%		\begin{itemize}
+%			\item verhindert extreme Pheromonwerte
+%		\end{itemize} 
 		\item[(3)] Initialisierung zu $\tau_{max}$
-		\begin{itemize}
-			\item geringere relative Differenzen
-			\item mehr Iterationen, bis schlechte Lösungen zu $\tau_{min}$ evaporiert sind
-		\end{itemize} 
+%		\begin{itemize}
+%			\item geringere relative Differenzen
+%			\item mehr Iterationen, bis schlechte Lösungen zu $\tau_{min}$ evaporiert sind
+%		\end{itemize} 
+		\item[(4)] \textit{Candidate Lists} (nur die nächsten $l$ Nachbarn betrachten)
 	\end{itemize}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{\gls{gls:mmas}}
-	
-	\begin{equation}\label{eq:mmas_update_bounds}
-		\tau_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}
-		\hspace{0.5em}\text{,}\hspace{1.5em}
-		\tau_{min} = \tau_{max} \frac{1 - \sqrt[n]{p_{best}}}{(\frac{n}{2} - 1) \sqrt[n]{p_{best}}}
-	\end{equation}
-
-	n: Anzahl Nodes ($|N|$)\\
-	$p_{best}$: Parameter für \textit{exploration} (gegen 0 für größere Instanzen)\\
-	$f(s^{gb})$: Kosten der aktuell besten Lösung
-	
-	\pause
-	\textbf{\textit{Weiteres}}: \textit{candidate lists} (nur die nächsten $l$ Nachbarn betrachten)
-\end{frame}
+%\begin{frame}
+%	\navframetitle{\gls{gls:mmas}}
+%	
+%	\begin{equation}\label{eq:mmas_update_bounds}
+%		\tau_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}
+%		\hspace{0.5em}\text{,}\hspace{1.5em}
+%		\tau_{min} = \tau_{max} \frac{1 - \sqrt[n]{p_{best}}}{(\frac{n}{2} - 1) \sqrt[n]{p_{best}}}
+%	\end{equation}
+%
+%	n: Anzahl Nodes ($|N|$)\\
+%	$p_{best}$: Parameter für \textit{exploration} (gegen 0 für größere Instanzen)\\
+%	$f(s^{gb})$: Kosten der aktuell besten Lösung
+%	
+%%	\pause
+%%	\textbf{\textit{Weiteres}}: \textit{candidate lists} (nur die nächsten $l$ Nachbarn betrachten)
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierungstechniken}
@@ -500,43 +506,43 @@ Otto von Guericke Universität Magdeburg
 	\end{columns}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{\textit{Exkurs}: Cellular Model}
-	
-	von Pedemonte und Cancela \cite{bib:cellular_aco_for_gsp} entwickelt und mit dem \gls{gls:gsp} getestet
-	
-	nutzt \gls{gls:hcf} \cite{bib:hcf}:
-	\begin{itemize}
-		\item feste Pheromongrenzen von 0 und 1
-		\item initial Pheromonwert von 0,5
-	\end{itemize}
-	
-	\begin{equation}\label{eq:pheromone_update_cellular}
-		\tau_{ij} := \rho \tau_{ij} + (1 - \rho) \Delta \tau_{ij}^{best}
-		\hspace{0.5em}\text{,}\hspace{1.5em}
-		\Delta \tau_{ij}^{best} = \begin{cases}
-			1 & \text{if } c_{ij} \in s^{best}\\
-			0 & \text{otherwise}  
-		\end{cases}
-	\end{equation}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{\textit{Exkurs}: Cellular Model}
-	
-	\begin{itemize}
-		\item Kolonie in torodialem Gitter angeordnet
-		\item eine Ameise pro Zelle, jede mit eigener Pheromonmatrix
-		\item Austausch der besten Lösungen mit Nachbarzellen
-	\end{itemize}
-
-	\begin{figure}
-		\centering
-		\includesvg[height=0.4\textheight]{Neighborhood_in_Toroidal_grid.svg}
-		\caption{Beispielnachbarschaften in einem torodialen Gitter}
-		\label{fig:toroidal_grid}
-	\end{figure}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{\textit{Exkurs}: Cellular Model}
+%	
+%	von Pedemonte und Cancela \cite{bib:cellular_aco_for_gsp} entwickelt und mit dem \gls{gls:gsp} getestet
+%	
+%	nutzt \gls{gls:hcf} \cite{bib:hcf}:
+%	\begin{itemize}
+%		\item feste Pheromongrenzen von 0 und 1
+%		\item initial Pheromonwert von 0,5
+%	\end{itemize}
+%	
+%	\begin{equation}\label{eq:pheromone_update_cellular}
+%		\tau_{ij} := \rho \tau_{ij} + (1 - \rho) \Delta \tau_{ij}^{best}
+%		\hspace{0.5em}\text{,}\hspace{1.5em}
+%		\Delta \tau_{ij}^{best} = \begin{cases}
+%			1 & \text{if } c_{ij} \in s^{best}\\
+%			0 & \text{otherwise}  
+%		\end{cases}
+%	\end{equation}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{\textit{Exkurs}: Cellular Model}
+%	
+%	\begin{itemize}
+%		\item Kolonie in torodialem Gitter angeordnet
+%		\item eine Ameise pro Zelle, jede mit eigener Pheromonmatrix
+%		\item Austausch der besten Lösungen mit Nachbarzellen
+%	\end{itemize}
+%
+%	\begin{figure}
+%		\centering
+%		\includesvg[height=0.4\textheight]{Neighborhood_in_Toroidal_grid.svg}
+%		\caption{Beispielnachbarschaften in einem torodialen Gitter}
+%		\label{fig:toroidal_grid}
+%	\end{figure}
+%\end{frame}
 
 
 \section{Metriken \& Profiling}
@@ -599,7 +605,7 @@ Otto von Guericke Universität Magdeburg
 		\item Instanzen von der TSPLIB benchmark library \cite{bib:tsplib}
 		\item \texttt{.tsp}-Dateien geben Positionen der Knoten mit Metrik vor oder direkt Abstände dazwischen
 		\item können mit \texttt{tsplib} crate geladen werden
-		\pause
+%		\pause
 		\item[$\rightarrow$] in jedem Fall Dreiecksmatrix
 		\item \texttt{UpperRowMatrix$<$T$>$} implementiert (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$} speichern})
 	\end{itemize}
@@ -626,21 +632,23 @@ Otto von Guericke Universität Magdeburg
 			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ \pause (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
 			\pause
 			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($t_{min}$ und $t_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
-			\pause
+%			\pause
 			\item $s^{gb}$ aktualisieren
 		\end{itemize}
 	\end{itemize}
 	
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
 	Stützle et al. \cite{bib:mmas}: \hspace{1em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98 , p_{best} = 0.05, l = 20$ und immer $s^{ib}$ 
+	
+	\vspace{2em}
 	
 	\begin{columns}
 		\begin{column}{0.35\textwidth}
@@ -659,7 +667,7 @@ Otto von Guericke Universität Magdeburg
 	\end{column}
 	\end{columns}
 
-	\pause
+	\vspace{2em}
 	
 	$\rightarrow$ \textit{ceteris paribus} ($l, m, \alpha, \rho, \beta$) auf TSPLIB-Instanzen eil51, kroA100, d198 und lin318
 \end{frame}
@@ -781,14 +789,43 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Implementierung Island Model}
-	
-	\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
+	\begin{columns}
+		\begin{column}{0.19\columnwidth}
+			\includegraphics[width=\textwidth]{Island_Austausch.png}
+		\end{column}
+		\begin{column}{0.8\columnwidth}
+			\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung Island Model}
 	
-	\lstinputlisting[caption={Implementierung des koordinierten, frühzeitigen Beendens im Island Model}, label=lst:island_earlystop]{island_earlystop.rs}
+	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	%	$\rightarrow$ damit Kommunikationsfrequenz herausfinden
+	\begin{columns}
+		\begin{column}{0.4\columnwidth}
+			Manfrin et al. \cite{bib:parallel_aco_for_tsp}:
+			\begin{itemize}
+				\item alle 25 Iterationen außer erste 100 vorgeschlagen
+				\item Kommunikation reduzieren vorteilhaft
+				\item[$\rightarrow$] alle $n/4$ Iterationen außer erste $n/2$
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.59\columnwidth}
+			\begin{figure}[h]
+				\centering
+				\includesvg[width=0.9\textheight]{plot-island-comm_std_lin318.svg}
+				\caption{Einfluss verschiedener Austauschraten auf die finale Lösungsqualität nach 1000 Iterationen}
+				\label{fig:island_comm}
+			\end{figure}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 \begin{frame}
@@ -819,36 +856,13 @@ Otto von Guericke Universität Magdeburg
 \begin{frame}
 	\navframetitle{Implementierung Island Model}
 	
-	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Implementierung Island Model}
-%	$\rightarrow$ damit Kommunikationsfrequenz herausfinden
-	\begin{columns}
-		\begin{column}{0.4\columnwidth}
-			Manfrin et al. \cite{bib:parallel_aco_for_tsp}:
-			\begin{itemize}
-				\item alle 25 Iterationen außer erste 100 vorgeschlagen
-				\item Kommunikation reduzieren vorteilhaft
-				\item[$\rightarrow$] alle $n/4$ Iterationen außer erste $n/2$
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.59\columnwidth}
-			\begin{figure}[h]
-				\centering
-				\includesvg[width=0.9\textheight]{plot-island-comm_std_lin318.svg}
-				\caption{Einfluss verschiedener Austauschraten auf die finale Lösungsqualität nach 1000 Iterationen}
-				\label{fig:island_comm}
-			\end{figure}
-		\end{column}
-	\end{columns}
+	\lstinputlisting[caption={Implementierung des koordinierten, frühzeitigen Beendens im Island Model}, label=lst:island_earlystop]{island_earlystop.rs}
 \end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung Cellular Model}
 	\begin{columns}
-		\begin{column}{0.45\columnwidth}
+		\begin{column}{0.5\columnwidth}
 			\begin{itemize}
 				\item $rows \times cols = m$ \\(\textit{möglichst quadratisch})
 				\item[$\rightarrow$] 2 mittlerste Faktoren von $m$
@@ -862,10 +876,10 @@ Otto von Guericke Universität Magdeburg
 				\item $row\_split = gcd(rows, n / col\_split)$
 			\end{itemize}
 		\end{column}
-		\begin{column}{0.54\columnwidth}
+		\begin{column}{0.49\columnwidth}
 			\begin{figure}
 				\centering
-				\includesvg[width=0.8\textwidth]{Base_concept_cellular_split.svg}
+				\includesvg[width=0.9\textwidth]{Base_concept_cellular_split.svg}
 				\caption{Basiskonzept für das gleichmäßige Aufteilen des Gitters}
 				\label{fig:cellular_base_concept_split}
 			\end{figure}
@@ -873,10 +887,10 @@ Otto von Guericke Universität Magdeburg
 	\end{columns}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Implementierung Cellular Model}
-	\lstinputlisting[caption={Implementierung des Pheromonupdates im \textit{Cellular Model}}, label=lst:cellular_exchange]{cellular_exchange.rs}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Implementierung Cellular Model}
+%	\lstinputlisting[caption={Implementierung des Pheromonupdates im \textit{Cellular Model}}, label=lst:cellular_exchange]{cellular_exchange.rs}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung Cellular Model}
@@ -884,13 +898,13 @@ Otto von Guericke Universität Magdeburg
 		\centering
 		\begin{subfigure}{0.49\textwidth}
 			\includesvg[width=\textwidth]{cellular-vs-mmas_lin318_cost.svg}
-			\caption{Cost of the best found solution}
-			\label{fig:cell-vs-mmas_cost}
+%			\caption{Cost of the best found solution}
+%			\label{fig:cell-vs-mmas_cost}
 		\end{subfigure}
 		\begin{subfigure}{0.49\textwidth}
 			\includesvg[width=\textwidth]{cellular-vs-mmas_lin318_time.svg}
-			\caption{Execution time in µs}
-			\label{fig:cell-vs-mmas_time}
+%			\caption{Execution time in µs}
+%			\label{fig:cell-vs-mmas_time}
 		\end{subfigure}
 		\caption{Vergleich zwischen dem sequentiellem \textit{Cellular Model} und \gls{gls:mmas} mit variabler Anzahl an Ameisen ($m$) auf lin318 ($\alpha = \beta = 5$ von Pedemonte et al. \cite{bib:cellular_aco_for_gsp} vorgeschlagen)}
 	\end{figure}
@@ -906,6 +920,15 @@ Otto von Guericke Universität Magdeburg
 			\item jede Ameise / Zelle unabhängig von anderen
 			\item[$\rightarrow$] \textit{mutable}: \texttt{best\_solution, best\_cost} und \texttt{iters\_without\_improvement}
 		\end{itemize}
+	\end{itemize}
+
+	\lstinputlisting{cellular_rayon_construct.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+%	\lstinputlisting[caption={Parallelisierte Schleife für die Lösungskonstruktion im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_construct]{cellular_rayon_construct.rs}
+	\begin{itemize}
 		\item[(3)] Pheromonupdate
 		\begin{itemize}
 			\item Lesen der besten Lösungen aus der Nachbarschaft
@@ -913,12 +936,9 @@ Otto von Guericke Universität Magdeburg
 			\item[$\rightarrow$] \textit{mutable}: \texttt{pheromones}
 		\end{itemize}
 	\end{itemize}
-\end{frame}
 
-\begin{frame}
-	\navframetitle{Implementierung Cellular Model}
-	\lstinputlisting[caption={Parallelisierte Schleife für die Lösungskonstruktion im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_construct]{cellular_rayon_construct.rs}
-	\lstinputlisting[caption={Parallelisierte Schleife für das Pheromonupdate im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_update]{cellular_rayon_update.rs}
+	\lstinputlisting{cellular_rayon_update.rs}
+%	\lstinputlisting[caption={Parallelisierte Schleife für das Pheromonupdate im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_update]{cellular_rayon_update.rs}
 \end{frame}
 
 \begin{frame}
@@ -1181,7 +1201,7 @@ Otto von Guericke Universität Magdeburg
 			\textbf{rust-ssp}: unklare Fehlermeldungen, teilweise SEGFAULT wenn nicht auf Zielmaschine kompiliert, unübersichtlicherer Code, schlechte Dokumentation, \texttt{Arc} nötig & \textbf{tokio}: steile Lernkurve, gut dokumentiert, extra Aufwand für asynchrone Runtime, \texttt{Arc} nötig, manchmal unklare Fehlermeldungen, API ähnlich zu \textit{std}
 		\end{tabular}
 	\end{table}
-	\pause
+%	\pause
 	\begin{table}
 		\centering
 		\begin{tabular}{p{20em} p{14em}}
@@ -1195,45 +1215,45 @@ Otto von Guericke Universität Magdeburg
 \section{Zusammenfassung \& Ausblick}
 \label{sec:conclusion_outlook}
 
-\begin{frame}
-	\navframetitle{\textit{Rückblick}: Metriken}
-	\begin{table}
-		\centering
-		\begin{tabular}{ c|c }
-			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
-			\hline\hline
-			\multicolumn{2}{c}{Ausführungszeit}\\
-			\hline
-			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
-			\hline
-			\multicolumn{2}{c}{Speicherverbrauch}\\
-			\hline
-			\gls{gls:loc} & Lösungsqualität\\
-			\hline
-			Implementierungszeit & Konvergenzgeschwindigkeit\\
-			\hline
-			Community-Rankings & \\
-		\end{tabular}
-	\end{table}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{\textit{Rückblick}: Metriken}
+%	\begin{table}
+%		\centering
+%		\begin{tabular}{ c|c }
+%			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
+%			\hline\hline
+%			\multicolumn{2}{c}{Ausführungszeit}\\
+%			\hline
+%			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
+%			\hline
+%			\multicolumn{2}{c}{Speicherverbrauch}\\
+%			\hline
+%			\gls{gls:loc} & Lösungsqualität\\
+%			\hline
+%			Implementierungszeit & Konvergenzgeschwindigkeit\\
+%			\hline
+%			Community-Rankings & \\
+%		\end{tabular}
+%	\end{table}
+%\end{frame}
 
-\begin{frame}
-	\navframetitle{Zusammenfassung}
-	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Implementierungszeit}]
-		\item[Effizienz] \textit{Tokio} oft nur bei 50-60 \% (mit asynchronen Features), \textit{std} marginal besser
-		\hspace{1em} \gls{gls:pir} \& Island Model am besten, Cellular auf großen Instanzen gut, \gls{gls:cgms} konvergiert gegen 60 \%
-		\item[Speicherverbrauch] alle Bibliotheken etwa gleich, \textit{rust-ssp} tendenziell etwas höher, \textit{std} niedriger
-		\hspace{1em} Cellular Model am meisten (je nach $m$), Island und \gls{gls:pir} linear mit $n$, \gls{gls:cgms} konstant niedrig
-		\pause
-		\item[\gls{gls:loc}] \textit{Rayon} am besten, \textit{rust-ssp} und \textit{std} etwa gleich
-		\item[Implementierungszeit] \textit{Rayon}, dann \textit{std}, mehr Errorhandling bei den anderen
-		\item[Rankings] \textit{Tokio} und \textit{Rayon} am einflussreichsten
-		\pause
-		\item[Lösungsqualität] Island Model, \gls{gls:cgms} für große Instanzen zunehmend besser
-		\item[Konvergenz] \gls{gls:pir} und Cellular Model konstant, \gls{gls:cgms} am schnellsten
-		\item[Ausführungszeit] mit frühzeitigem Stoppen: Cellular und \gls{gls:cgms} etwa gleich, ansonsten Cellular am schnellsten (immer eine Kolonie, nicht $n$)
-	\end{description}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Zusammenfassung}
+%	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Implementierungszeit}]
+%		\item[Effizienz] \textit{Tokio} oft nur bei 50-60 \% (mit asynchronen Features), \textit{std} marginal besser
+%		\hspace{1em} \gls{gls:pir} \& Island Model am besten, Cellular auf großen Instanzen gut, \gls{gls:cgms} konvergiert gegen 60 \%
+%		\item[Speicherverbrauch] alle Bibliotheken etwa gleich, \textit{rust-ssp} tendenziell etwas höher, \textit{std} niedriger
+%		\hspace{1em} Cellular Model am meisten (je nach $m$), Island und \gls{gls:pir} linear mit $n$, \gls{gls:cgms} konstant niedrig
+%%		\pause
+%		\item[\gls{gls:loc}] \textit{Rayon} am besten, \textit{rust-ssp} und \textit{std} etwa gleich
+%		\item[Implementierungszeit] \textit{Rayon}, dann \textit{std}, mehr Errorhandling bei den anderen
+%		\item[Rankings] \textit{Tokio} und \textit{Rayon} am einflussreichsten
+%%		\pause
+%		\item[Lösungsqualität] Island Model, \gls{gls:cgms} für große Instanzen zunehmend besser
+%		\item[Konvergenz] \gls{gls:pir} und Cellular Model konstant, \gls{gls:cgms} am schnellsten
+%		\item[Ausführungszeit] mit frühzeitigem Stoppen: Cellular und \gls{gls:cgms} etwa gleich, ansonsten Cellular am schnellsten (immer eine Kolonie, nicht $n$)
+%	\end{description}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Zusammenfassung}
@@ -1241,6 +1261,7 @@ Otto von Guericke Universität Magdeburg
 	\textbf{Bibliotheken}: Rayon und Standardbibliothek, Tokio für I/O
 	
 	\pause
+	\vspace{0.5em}
 	\textbf{Parallele \gls{gls:aco} Algorithmen}: 
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Cellular Model},font=\normalfont]
 		\item[Island Model] beste Lösungen, verständlich, skalierbar, flexibel 
@@ -1250,12 +1271,12 @@ Otto von Guericke Universität Magdeburg
 	\end{description}
 
 	\pause 
-
+	\vspace{0.5em}
 	\begin{itemize}
-		\item immer mehr Parallelisierung, Sicherheit wichtig
+%		\item immer mehr Parallelisierung, Sicherheit wichtig
 		\item[$\rightarrow$] gibt Ansatzpunkte für Parallelisierung mit performanter, sicherer Sprache Rust
-		\pause
-		\item Festigung der Forschung an \gls{gls:aco} Optimierungsalgorithmen
+%		\pause
+		\item[$\rightarrow$] Festigung der Forschung an \gls{gls:aco} Optimierungsalgorithmen
 	\end{itemize}
 \end{frame}
 
@@ -1264,7 +1285,7 @@ Otto von Guericke Universität Magdeburg
 	\begin{itemize}
 		\item \textit{\gls{gls:ppl}}: ähnlich zu \textit{rust-ssp} (besser gewartet), auch Features ähnlich zu \textit{Rayon}, scheint mehrere Nodes zu unterstützen $\rightarrow$ \gls{gls:hpc}
 		\item \textit{crossbeam}: low-level, z.B. Implementierung von Thread-Pools
-		\pause
+%		\pause
 		\item \textit{Medium-Grain Master-Slave}: teilt ein Problem in Teile auf $\rightarrow$ zum Lösen extrem großer Probleme
 	\end{itemize}
 \end{frame}
@@ -1299,7 +1320,116 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}
-	\navframetitle{...Beschreibung zu was das Diagram etc gehört...}
+	\navframetitle{Serielles Rust}
+	\begin{itemize}
+		\item Konzept ähnlich zu \gls{gls:raii}
+	\end{itemize}
+	\lstinputlisting[caption={Beispiel, um Rusts \textit{borrowing rules} zu demonstrieren}, label=lst:ex_rust_borrow]{ex\_rust\_borrow.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Serielles Rust}
+	\lstinputlisting[caption={Beispiel, um zu zeigen, dass mehrere \textit{mutable borrows} nicht simultan möglich sind \\$\rightarrow$ verhindert \textit{race conditions}}, label=lst:ex_rust_mult_mut]{ex\_rust\_mult\_mut.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{TSP}
+	\begin{itemize}
+		\item finde minimalen Hamilton-Zyklus in statischem Graphen
+		\item $G = (N,E)\hspace{0.5em}\text{,}\hspace{1.5em}E \subseteq N \times N$
+		\item $(i,j) \in E \rightarrow$ Knoten $i$ und $j$ sind verbunden mit Distanz $d_{i,j}$
+		\item \textit{Tour}: Sequenz verbundener Knoten \hspace{1em} \textit{Zyklus}: Anfangs- gleich Endknoten
+		\item \textit{Hamilton-Zyklus}: Zyklus, alle Knoten genau einmal besucht
+		\item optimal, wenn $d_{total} = \sum_{k=1}^{|N|} d_{t[k-1],t[k]}$ minimal ist
+		\item \textit{symmetrisches \gls{gls:tsp}}: $\forall (i,j) \in E: d_{i,j} = d_{j,i}$
+	\end{itemize}
+	
+	\textbf{\textit{Beispiel}}: Planen einer Rundreise für minimale Kosten
+	
+	\textbf{\textit{Quelle der Instanzen}}: TSPLIB benchmark library \cite{bib:tsplib}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\gls{gls:mmas}}
+	
+	\begin{equation}\label{eq:mmas_update_bounds}
+		\tau_{max} = \frac{1}{1 - \rho} \frac{1}{f(s^{gb})}
+		\hspace{0.5em}\text{,}\hspace{1.5em}
+		\tau_{min} = \tau_{max} \frac{1 - \sqrt[n]{p_{best}}}{(\frac{n}{2} - 1) \sqrt[n]{p_{best}}}
+	\end{equation}
+	
+	n: Anzahl Nodes ($|N|$)\\
+	$p_{best}$: Parameter für \textit{exploration} (gegen 0 für größere Instanzen)\\
+	$f(s^{gb})$: Kosten der aktuell besten Lösung
+	
+	%	\pause
+	%	\textbf{\textit{Weiteres}}: \textit{candidate lists} (nur die nächsten $l$ Nachbarn betrachten)
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\textit{Exkurs}: Cellular Model}
+	
+	von Pedemonte und Cancela \cite{bib:cellular_aco_for_gsp} entwickelt und mit dem \gls{gls:gsp} getestet
+	
+	nutzt \gls{gls:hcf} \cite{bib:hcf}:
+	\begin{itemize}
+		\item feste Pheromongrenzen von 0 und 1
+		\item initial Pheromonwert von 0,5
+	\end{itemize}
+	
+	\begin{equation}\label{eq:pheromone_update_cellular}
+		\tau_{ij} := \rho \tau_{ij} + (1 - \rho) \Delta \tau_{ij}^{best}
+		\hspace{0.5em}\text{,}\hspace{1.5em}
+		\Delta \tau_{ij}^{best} = \begin{cases}
+			1 & \text{if } c_{ij} \in s^{best}\\
+			0 & \text{otherwise}  
+		\end{cases}
+	\end{equation}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{\textit{Exkurs}: Cellular Model}
+	
+	\begin{itemize}
+		\item Kolonie in torodialem Gitter angeordnet
+		\item eine Ameise pro Zelle, jede mit eigener Pheromonmatrix
+		\item Austausch der besten Lösungen mit Nachbarzellen
+	\end{itemize}
+	
+	\begin{figure}
+		\centering
+		\includesvg[height=0.4\textheight]{Neighborhood_in_Toroidal_grid.svg}
+		\caption{Beispielnachbarschaften in einem torodialen Gitter}
+		\label{fig:toroidal_grid}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Cellular Model}
+	\lstinputlisting[caption={Implementierung des Pheromonupdates im \textit{Cellular Model}}, label=lst:cellular_exchange]{cellular_exchange.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Zusammenfassung}
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Implementierungszeit}]
+		\item[Effizienz] \textit{Tokio} oft nur bei 50-60 \% (mit asynchronen Features), \textit{std} marginal besser
+		\hspace{1em} \gls{gls:pir} \& Island Model am besten, Cellular auf großen Instanzen gut, \gls{gls:cgms} konvergiert gegen 60 \%
+		\item[Speicherverbrauch] alle Bibliotheken etwa gleich, \textit{rust-ssp} tendenziell etwas höher, \textit{std} niedriger
+		\hspace{1em} Cellular Model am meisten (je nach $m$), Island und \gls{gls:pir} linear mit $n$, \gls{gls:cgms} konstant niedrig
+		%		\pause
+		\item[\gls{gls:loc}] \textit{Rayon} am besten, \textit{rust-ssp} und \textit{std} etwa gleich
+		\item[Implementierungszeit] \textit{Rayon}, dann \textit{std}, mehr Errorhandling bei den anderen
+		\item[Rankings] \textit{Tokio} und \textit{Rayon} am einflussreichsten
+		%		\pause
+		\item[Lösungsqualität] Island Model, \gls{gls:cgms} für große Instanzen zunehmend besser
+		\item[Konvergenz] \gls{gls:pir} und Cellular Model konstant, \gls{gls:cgms} am schnellsten
+		\item[Ausführungszeit] mit frühzeitigem Stoppen: Cellular und \gls{gls:cgms} etwa gleich, ansonsten Cellular am schnellsten (immer eine Kolonie, nicht $n$)
+	\end{description}
 \end{frame}
 
 
