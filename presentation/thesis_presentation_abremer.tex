@@ -622,7 +622,7 @@ Otto von Guericke Universität Magdeburg
 	$\rightarrow$ ACOTSP code von Thomas Stützle \cite{bib:acotsp_implementation} als Vorlage für Implementierung
 	
 	\begin{itemize}
-		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $t_{min}$ und $t_{max}$
+		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $\tau_{min}$ und $\tau_{max}$
 		\pause
 		\item[(2)] $l$ nächste Nachbarn jedes Knotens bestimmen $\rightarrow$ \textit{candidate lists}
 		\pause
@@ -631,7 +631,7 @@ Otto von Guericke Universität Magdeburg
 			\item $m$ Ameisen in zufällige Startstädte setzen
 			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ \pause (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
 			\pause
-			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($t_{min}$ und $t_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
+			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($\tau_{min}$ und $\tau_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
 %			\pause
 			\item $s^{gb}$ aktualisieren
 		\end{itemize}
@@ -1070,14 +1070,14 @@ Otto von Guericke Universität Magdeburg
 	\end{figure}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Rechenperformanz Cellular Model}
-	\begin{figure}
-		\centering
-		\includesvg[width=0.9\textwidth]{performance/for-thesis_cycles_cellular_d198.svg}
-		\caption{(Stalled) Cycles für das \textit{Cellular Model}}
-	\end{figure}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Rechenperformanz Cellular Model}
+%	\begin{figure}
+%		\centering
+%		\includesvg[width=0.9\textwidth]{performance/for-thesis_cycles_cellular_d198.svg}
+%		\caption{(Stalled) Cycles für das \textit{Cellular Model}}
+%	\end{figure}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Rechenperformanz \gls{gls:cgms}}
@@ -1412,6 +1412,15 @@ Otto von Guericke Universität Magdeburg
 \begin{frame}
 	\navframetitle{Implementierung Cellular Model}
 	\lstinputlisting[caption={Implementierung des Pheromonupdates im \textit{Cellular Model}}, label=lst:cellular_exchange]{cellular_exchange.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Rechenperformanz Cellular Model}
+	\begin{figure}
+		\centering
+		\includesvg[width=0.9\textwidth]{performance/for-thesis_cycles_cellular_d198.svg}
+		\caption{(Stalled) Cycles für das \textit{Cellular Model}}
+	\end{figure}
 \end{frame}
 
 \begin{frame}
