@@ -239,7 +239,7 @@ Otto von Guericke Universität Magdeburg
 		\begin{itemize}
 			\item Amazon Web Services (AWS)
 			\item Discord, Facebook
-			\item ~ 21 \% des Android-Codes
+			\item 21 \% des Android-Codes
 			\item Mozillas Servo Browser \& Teile von Firefox
 		\end{itemize}
 		\item performant da kein Garbage-Collector
@@ -600,131 +600,18 @@ Otto von Guericke Universität Magdeburg
 \label{sec:methodology}
 
 \begin{frame}
-	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+	\navframetitle{Vorbereitungen}
 	\begin{itemize}
-		\item Instanzen von der TSPLIB benchmark library \cite{bib:tsplib}
-		\item \texttt{.tsp}-Dateien geben Positionen der Knoten mit Metrik vor oder direkt Abstände dazwischen
-		\item können mit \texttt{tsplib} crate geladen werden
-%		\pause
-		\item[$\rightarrow$] in jedem Fall Dreiecksmatrix
-		\item \texttt{UpperRowMatrix$<$T$>$} implementiert (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$} speichern})
+		\item Laden der TSPLIB-Instanzen mithilfe des \texttt{tsplib} crates
+		\item \texttt{UpperRowMatrix$<$T$>$} (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$}}) zum effizienten Speichern
+		\item Implementierung von sequetiellem \gls{gls:mmas} basierend auf ACOTSP Code von Thomas Stützle \cite{bib:acotsp_implementation}
+		\item Validierung der vorgeschlagenen Parameter von Stützle et al. \cite{bib:mmas}: \hspace{0.5em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98, l = 20$ (feste Parameter: $p_{best}=0.05$ und Frequenz der Nutzung von $s^{gb}$ erhöhen)
+		\item[$\rightarrow$] Änderungen: $\rho = 0.9, l = 10$
 	\end{itemize}
 \end{frame}
 
 \begin{frame}
-	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
-	\lstinputlisting[caption={Implementierung des \texttt{Index}-Trait für \texttt{UpperRowMatrix}}, label=lst:index_upperrowmatrix]{index\_upperrowmatrix.rs}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Implementierung von sequentiellem \gls{gls:mmas}}
-	
-	$\rightarrow$ ACOTSP code von Thomas Stützle \cite{bib:acotsp_implementation} als Vorlage für Implementierung
-	
-	\begin{itemize}
-		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $\tau_{min}$ und $\tau_{max}$
-		\pause
-		\item[(2)] $l$ nächste Nachbarn jedes Knotens bestimmen $\rightarrow$ \textit{candidate lists}
-		\pause
-		\item[(3)] Iterieren
-		\begin{itemize}
-			\item $m$ Ameisen in zufällige Startstädte setzen
-			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ \pause (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
-			\pause
-			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($\tau_{min}$ und $\tau_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
-%			\pause
-			\item $s^{gb}$ aktualisieren
-		\end{itemize}
-	\end{itemize}
-	
-\end{frame}
-
-%\begin{frame}
-%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-%	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
-%\end{frame}
-
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	Stützle et al. \cite{bib:mmas}: \hspace{1em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98 , p_{best} = 0.05, l = 20$ und immer $s^{ib}$ 
-	
-	\vspace{2em}
-	
-	\begin{columns}
-		\begin{column}{0.35\textwidth}
-			\hspace{0.6em} anderer Updateplan: 
-		\end{column}
-	\begin{column}{0.64\textwidth}
-		\begin{tabular}{c|c}
-			\textbf{iteration} & \textbf{frequency $s^{gb}$ instead of $s^{ib}$}\\
-			\hline
-			[0, 25] & never\\
-			(25, 75] & every 5\\
-			(75, 125] & every 3\\
-			(125, 250] & every 2\\
-			(250, ...) & every iteration
-		\end{tabular}
-	\end{column}
-	\end{columns}
-
-	\vspace{2em}
-	
-	$\rightarrow$ \textit{ceteris paribus} ($l, m, \alpha, \rho, \beta$) auf TSPLIB-Instanzen eil51, kroA100, d198 und lin318
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	\begin{figure}[h]
-		\centering
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/ncandidates/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-100_kroA100.svg}
-		\end{subfigure}
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
-		\end{subfigure}
-		\caption{Konvergenz und Ausführungszeit für unterschiedliche $l$ (Länge \textit{candidate lists})}
-	\end{figure}
-	\begin{center}
-		$\rightarrow$ $l=10$ anstatt $l=20$ (gleiche Ausführungszeit, aber bessere Lösungen)
-	\end{center}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	\begin{figure}[h]
-		\centering
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/nants/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
-		\end{subfigure}
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
-		\end{subfigure}
-		\caption{Konvergenz und Ausführungszeit für unterschiedliche $m$ (Anzahl Ameisen)}
-	\end{figure}
-	\begin{center}
-		$\rightarrow$ vorgeschlagenes $m=n$ (beste Lösungen)
-	\end{center}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	\begin{figure}[h]
-		\centering
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/alpha/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-0.25_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
-		\end{subfigure}
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
-		\end{subfigure}
-		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\alpha$ (Einfluss der Pheromone)}
-	\end{figure}
-	\begin{center}
-		$\rightarrow$ $\alpha=1$ (beste Lösungen, gute Ausführungszeit)
-	\end{center}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\navframetitle{Vorbereitungen}
 	\begin{figure}[h]
 		\centering
 		\begin{subfigure}{0.49\textwidth}
@@ -740,22 +627,163 @@ Otto von Guericke Universität Magdeburg
 	\end{center}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
-	\begin{figure}[h]
-		\centering
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/beta/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-198_schedule_idx-0_evaporation-0.98_num_candidates-10_d198.svg}
-		\end{subfigure}
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{seq_mmas/beta/stats-seq_mmas_d198_maxiter-2000_earlystop-0_alpha-1_numants-198_scheduleidx-0_evaporation-0.98_numcandidates-10_d198.svg}
-		\end{subfigure}
-		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\beta$ (Einfluss der Heuristik)}
-	\end{figure}
-	\begin{center}
-		$\rightarrow$ $\beta \ge 2$ (beste Lösungen) 
-	\end{center}	
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+%	\begin{itemize}
+%		\item Instanzen von der TSPLIB benchmark library \cite{bib:tsplib}
+%		\item \texttt{.tsp}-Dateien geben Positionen der Knoten mit Metrik vor oder direkt Abstände dazwischen
+%		\item können mit \texttt{tsplib} crate geladen werden
+%%		\pause
+%		\item[$\rightarrow$] in jedem Fall Dreiecksmatrix
+%		\item \texttt{UpperRowMatrix$<$T$>$} implementiert (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$} speichern})
+%	\end{itemize}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+%	\lstinputlisting[caption={Implementierung des \texttt{Index}-Trait für \texttt{UpperRowMatrix}}, label=lst:index_upperrowmatrix]{index\_upperrowmatrix.rs}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Implementierung von sequentiellem \gls{gls:mmas}}
+%	
+%	$\rightarrow$ ACOTSP code von Thomas Stützle \cite{bib:acotsp_implementation} als Vorlage für Implementierung
+%	
+%	\begin{itemize}
+%		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $\tau_{min}$ und $\tau_{max}$
+%		\pause
+%		\item[(2)] $l$ nächste Nachbarn jedes Knotens bestimmen $\rightarrow$ \textit{candidate lists}
+%		\pause
+%		\item[(3)] Iterieren
+%		\begin{itemize}
+%			\item $m$ Ameisen in zufällige Startstädte setzen
+%			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ \pause (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
+%			\pause
+%			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($\tau_{min}$ und $\tau_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
+%%			\pause
+%			\item $s^{gb}$ aktualisieren
+%		\end{itemize}
+%	\end{itemize}
+%	
+%\end{frame}
+%
+%%\begin{frame}
+%%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%%	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
+%%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	Stützle et al. \cite{bib:mmas}: \hspace{1em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98 , p_{best} = 0.05, l = 20$ und immer $s^{ib}$ 
+%	
+%	\vspace{2em}
+%	
+%	\begin{columns}
+%		\begin{column}{0.35\textwidth}
+%			\hspace{0.6em} anderer Updateplan: 
+%		\end{column}
+%	\begin{column}{0.64\textwidth}
+%		\begin{tabular}{c|c}
+%			\textbf{iteration} & \textbf{frequency $s^{gb}$ instead of $s^{ib}$}\\
+%			\hline
+%			[0, 25] & never\\
+%			(25, 75] & every 5\\
+%			(75, 125] & every 3\\
+%			(125, 250] & every 2\\
+%			(250, ...) & every iteration
+%		\end{tabular}
+%	\end{column}
+%	\end{columns}
+%
+%	\vspace{2em}
+%	
+%	$\rightarrow$ \textit{ceteris paribus} ($l, m, \alpha, \rho, \beta$) auf TSPLIB-Instanzen eil51, kroA100, d198 und lin318
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\begin{figure}[h]
+%		\centering
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/ncandidates/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-100_kroA100.svg}
+%		\end{subfigure}
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
+%		\end{subfigure}
+%		\caption{Konvergenz und Ausführungszeit für unterschiedliche $l$ (Länge \textit{candidate lists})}
+%	\end{figure}
+%	\begin{center}
+%		$\rightarrow$ $l=10$ anstatt $l=20$ (gleiche Ausführungszeit, aber bessere Lösungen)
+%	\end{center}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\begin{figure}[h]
+%		\centering
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/nants/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+%		\end{subfigure}
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
+%		\end{subfigure}
+%		\caption{Konvergenz und Ausführungszeit für unterschiedliche $m$ (Anzahl Ameisen)}
+%	\end{figure}
+%	\begin{center}
+%		$\rightarrow$ vorgeschlagenes $m=n$ (beste Lösungen)
+%	\end{center}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\begin{figure}[h]
+%		\centering
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/alpha/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-0.25_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+%		\end{subfigure}
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+%		\end{subfigure}
+%		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\alpha$ (Einfluss der Pheromone)}
+%	\end{figure}
+%	\begin{center}
+%		$\rightarrow$ $\alpha=1$ (beste Lösungen, gute Ausführungszeit)
+%	\end{center}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\begin{figure}[h]
+%		\centering
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/evap/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.4_num_ants-198_schedule_idx-0_evaporation-0.7_num_candidates-10_d198.svg}
+%		\end{subfigure}
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/evap/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_numcandidates-10_lin318.svg}
+%		\end{subfigure}
+%		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\rho$ (Evaporation)}
+%	\end{figure}
+%	\begin{center}
+%		$\rightarrow$ $\rho=0.9$ anstatt $\rho=0.98$ (schnellere Konvergenz, gleiche oder bessere Lösungen)
+%	\end{center}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+%	\begin{figure}[h]
+%		\centering
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/beta/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-198_schedule_idx-0_evaporation-0.98_num_candidates-10_d198.svg}
+%		\end{subfigure}
+%		\begin{subfigure}{0.49\textwidth}
+%			\includesvg[width=\textwidth]{seq_mmas/beta/stats-seq_mmas_d198_maxiter-2000_earlystop-0_alpha-1_numants-198_scheduleidx-0_evaporation-0.98_numcandidates-10_d198.svg}
+%		\end{subfigure}
+%		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\beta$ (Einfluss der Heuristik)}
+%	\end{figure}
+%	\begin{center}
+%		$\rightarrow$ $\beta \ge 2$ (beste Lösungen) 
+%	\end{center}	
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung \gls{gls:pir}}
@@ -787,23 +815,23 @@ Otto von Guericke Universität Magdeburg
 	\lstinputlisting[caption={Implementierung von \gls{gls:pir} mit \textbf{\textit{Tokio}}}, label=lst:pir_tokio]{pir_tokio.rs}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Implementierung Island Model}
-	\begin{columns}
-		\begin{column}{0.19\columnwidth}
-			\includegraphics[width=\textwidth]{Island_Austausch.png}
-		\end{column}
-		\begin{column}{0.8\columnwidth}
-			\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
-		\end{column}
-	\end{columns}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Implementierung Island Model}
-	
-	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Implementierung Island Model}
+%	\begin{columns}
+%		\begin{column}{0.19\columnwidth}
+%			\includegraphics[width=\textwidth]{Island_Austausch.png}
+%		\end{column}
+%		\begin{column}{0.8\columnwidth}
+%			\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
+%		\end{column}
+%	\end{columns}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Implementierung Island Model}
+%	
+%	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung Island Model}
@@ -1405,8 +1433,179 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}
+	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+	\begin{itemize}
+		\item Instanzen von der TSPLIB benchmark library \cite{bib:tsplib}
+		\item \texttt{.tsp}-Dateien geben Positionen der Knoten mit Metrik vor oder direkt Abstände dazwischen
+		\item können mit \texttt{tsplib} crate geladen werden
+		%		\pause
+		\item[$\rightarrow$] in jedem Fall Dreiecksmatrix
+		\item \texttt{UpperRowMatrix$<$T$>$} implementiert (\textit{Werte zeilenweise in \texttt{Vec$<$T$>$} speichern})
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
+	\lstinputlisting[caption={Implementierung des \texttt{Index}-Trait für \texttt{UpperRowMatrix}}, label=lst:index_upperrowmatrix]{index\_upperrowmatrix.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung von sequentiellem \gls{gls:mmas}}
+	
+	$\rightarrow$ ACOTSP code von Thomas Stützle \cite{bib:acotsp_implementation} als Vorlage für Implementierung
+	
+	\begin{itemize}
+		\item[(1)] nearest-neighbor tour $\rightarrow$ Initialisierung von $\tau_{min}$ und $\tau_{max}$
+%		\pause
+		\item[(2)] $l$ nächste Nachbarn jedes Knotens bestimmen $\rightarrow$ \textit{candidate lists}
+%		\pause
+		\item[(3)] Iterieren
+		\begin{itemize}
+			\item $m$ Ameisen in zufällige Startstädte setzen
+			\item iterativ nächste unbesuchte Stadt aus \textit{candidate list} wählen mit Wahrscheinlichkeiten: $p_{ij} = \frac{\tau_{ij}^\alpha \times \mu_{ij}^\beta}{\sum_{l \in N_i} \tau_{il}^\alpha \times \mu_{il}^\beta}$ (deterministisch, falls schon alle in \textit{candidate list} besucht wurden)
+%			\pause
+			\item Pheromone auf allen Kanten evaporieren und auf $s^{ib}$ / $s^{gb}$ hinzufügen nach $\tau_{ij} := \rho \times \tau_{ij} + \Delta_{ij}$ ($\tau_{min}$ und $\tau_{max}$ beachten), $\Delta_{ij} = 1/L^{best}$ wenn $c_{ij} \in s^{best}$
+			%			\pause
+			\item $s^{gb}$ aktualisieren
+		\end{itemize}
+	\end{itemize}
+	
+\end{frame}
+
+\begin{frame}
 	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
 	\lstinputlisting[caption={Signatur des implementierten sequentiellen \gls{gls:mmas}-Algorithmus}, label=lst:signature_seq_mmas]{signature_seq_mmas.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	Stützle et al. \cite{bib:mmas}: \hspace{1em} $\beta = 2, \alpha = 1, m = n, \rho = 0.98 , p_{best} = 0.05, l = 20$ und immer $s^{ib}$ 
+	
+	\vspace{2em}
+	
+	\begin{columns}
+		\begin{column}{0.35\textwidth}
+			\hspace{0.6em} anderer Updateplan: 
+		\end{column}
+		\begin{column}{0.64\textwidth}
+			\begin{tabular}{c|c}
+				\textbf{iteration} & \textbf{frequency $s^{gb}$ instead of $s^{ib}$}\\
+				\hline
+				[0, 25] & never\\
+				(25, 75] & every 5\\
+				(75, 125] & every 3\\
+				(125, 250] & every 2\\
+				(250, ...) & every iteration
+			\end{tabular}
+		\end{column}
+	\end{columns}
+	
+	\vspace{2em}
+	
+	$\rightarrow$ \textit{ceteris paribus} ($l, m, \alpha, \rho, \beta$) auf TSPLIB-Instanzen eil51, kroA100, d198 und lin318
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/ncandidates/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-100_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/ncandidates/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_evaporation-0.98_numcandidates-8_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $l$ (Länge \textit{candidate lists})}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $l=10$ anstatt $l=20$ (gleiche Ausführungszeit, aber bessere Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/nants/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/nants/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_scheduleidx-0_evaporation-0.98_numcandidates-10_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $m$ (Anzahl Ameisen)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ vorgeschlagenes $m=n$ (beste Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/alpha/callbacks-global_best_kroA100_max_iter-2000_early_stop-0_alpha-0.25_beta-0.5_num_ants-100_schedule_idx-0_evaporation-0.98_num_candidates-10_kroA100.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/alpha/stats-seq_mmas_kroA100_maxiter-2000_earlystop-0_beta-0.5_numants-100_scheduleidx-0_evaporation-0.98_numcandidates-10_kroA100.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\alpha$ (Einfluss der Pheromone)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\alpha=1$ (beste Lösungen, gute Ausführungszeit)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/evap/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.4_num_ants-198_schedule_idx-0_evaporation-0.7_num_candidates-10_d198.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/evap/stats-seq_mmas_lin318_maxiter-2000_earlystop-0_alpha-1_beta-0.4_numants-318_scheduleidx-0_numcandidates-10_lin318.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\rho$ (Evaporation)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\rho=0.9$ anstatt $\rho=0.98$ (schnellere Konvergenz, gleiche oder bessere Lösungen)
+	\end{center}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Finden geeigneter Parameter für \gls{gls:mmas}}
+	\begin{figure}[h]
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/beta/callbacks-global_best_d198_max_iter-2000_early_stop-0_alpha-1_beta-0.5_num_ants-198_schedule_idx-0_evaporation-0.98_num_candidates-10_d198.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{seq_mmas/beta/stats-seq_mmas_d198_maxiter-2000_earlystop-0_alpha-1_numants-198_scheduleidx-0_evaporation-0.98_numcandidates-10_d198.svg}
+		\end{subfigure}
+		\caption{Konvergenz und Ausführungszeit für unterschiedliche $\beta$ (Einfluss der Heuristik)}
+	\end{figure}
+	\begin{center}
+		$\rightarrow$ $\beta \ge 2$ (beste Lösungen) 
+	\end{center}	
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	\begin{columns}
+		\begin{column}{0.19\columnwidth}
+			\includegraphics[width=\textwidth]{Island_Austausch.png}
+		\end{column}
+		\begin{column}{0.8\columnwidth}
+			\lstinputlisting[caption={Implementierung des Austauschs der besten Lösungen im Island Model}, label=lst:island_exchange]{island_exchange.rs}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Implementierung Island Model}
+	
+	\lstinputlisting[caption={Implementierung des Setups der Kommunikationskanäle im Island Model}, label=lst:island_setup]{island_setup.rs}
 \end{frame}
 
 \begin{frame}
