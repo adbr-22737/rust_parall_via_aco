@@ -135,7 +135,7 @@ Fakultät für Informatik\\
 Otto von Guericke Universität Magdeburg
 }
 
-\titlegraphic{\vspace{5.6cm}\hfill\includegraphics[width=0.35\textwidth]{OVGU-INF}}
+\titlegraphic{\vspace{5cm}\hfill\includegraphics[width=0.35\textwidth]{OVGU-INF}}
 
 \AtBeginSection[]{
 	\begin{frame}[plain,noframenumbering]
@@ -157,50 +157,63 @@ Otto von Guericke Universität Magdeburg
 \label{sec:introduction}
 
 \begin{frame}{Einführung}
-	\begin{figure}[h]
-		\centering
-		\includegraphics[height=0.7\textheight]{Moore's_Law_Transistor_Count_1970-2020.png}
-%		\captionsetup{justification=centering}
-		\caption{Transistoranzahl auf Prozessoren unterstützen \textit{Moore's law} \tiny{(By Max Roser, Hannah Ritchie - https://ourworldindata.org/uploads/2020/11/Transistor-Count-over-time.png, CC BY 4.0, https://commons.wikimedia.org/w/index.php?curid=98219918)}}
-		\label{fig:moores_law}
-	\end{figure}
-\end{frame}
-
-\begin{frame}{Einführung}
-	\begin{figure}[h]
-		\centering
-		\includegraphics[height=0.7\textheight]{NAND_scaling_timeline.png}
-%		\captionsetup{justification=centering}
-		\caption{Entwicklung des ``half pitch'' \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
-		\label{fig:nand_scaling}
-	\end{figure}
-\end{frame}
-
-\begin{frame}{Einführung}
-	\begin{itemize}
-		\item Prozessoren können bald nicht weiter skalieren (\textit{physikalisches Limit})
-		\item[$\rightarrow$] mehrere Kerne nutzen, anstatt einen schneller zu machen
-	\end{itemize}
-	\pause
-	\begin{center}
-		Parallelisierung
-		\begin{itemize}
-			\item[...] von Laptops
-			\item[...] bis Data-Center
+	\begin{columns}
+		\begin{column}{0.74\columnwidth}
+			\begin{figure}[h]
+				\centering
+				\includegraphics[height=0.65\textheight]{Moore's_Law_Transistor_Count_1970-2020.png}
+				%		\captionsetup{justification=centering}
+				\caption{Transistoranzahl auf Prozessoren unterstützen \textit{Moore's law} \tiny{(By Max Roser, Hannah Ritchie - https://ourworldindata.org/uploads/2020/11/Transistor-Count-over-time.png, CC BY 4.0, https://commons.wikimedia.org/w/index.php?curid=98219918)}}
+				\label{fig:moores_law}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.25\columnwidth}
 			\begin{itemize}
-				\item Training Machine Learning Modelle
-				\item Wettermodelle
-				\item etc.
+				\item physikalisches Limit
+				\pause
+				\item 1998: Intel Celeron, \\1. dual-core für Einstiegslevel
+				\item Multi-Core als Standard
 			\end{itemize}
-		\end{itemize}
-	\end{center}
+		\end{column}
+	\end{columns}
 \end{frame}
+
+%\begin{frame}{Einführung}
+%	\begin{figure}[h]
+%		\centering
+%		\includegraphics[height=0.7\textheight]{NAND_scaling_timeline.png}
+%%		\captionsetup{justification=centering}
+%		\caption{Entwicklung des ``half pitch'' \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
+%		\label{fig:nand_scaling}
+%	\end{figure}
+%\end{frame}
+
+%\begin{frame}{Einführung}
+%	\begin{itemize}
+%		\item Prozessoren können bald nicht weiter skalieren (\textit{physikalisches Limit})
+%		\item[$\rightarrow$] mehrere Kerne nutzen, anstatt einen schneller zu machen
+%	\end{itemize}
+%	\pause
+%	\begin{center}
+%		Parallelisierung
+%		\begin{itemize}
+%			\item[...] von Laptops
+%			\item[...] bis Data-Center
+%			\begin{itemize}
+%				\item Training Machine Learning Modelle
+%				\item Wettermodelle
+%				\item etc.
+%			\end{itemize}
+%		\end{itemize}
+%	\end{center}
+%\end{frame}
 
 \begin{frame}{Einführung}
 	\begin{center}
-		Parallelisierung einfach ermöglichen
+		Parallelisierung einfach ermöglichen\\
+		\textit{(um Hardware vollständig auszunutzen)}
 	\end{center}
-	\pause
+%	\pause
 	\noindent\rule[0.5ex]{\linewidth}{1pt}
 	Probleme:
 	\begin{itemize}
@@ -235,6 +248,7 @@ Otto von Guericke Universität Magdeburg
 	\begin{itemize}
 		\item 2012 von Mozilla Research vorgestellt \cite{bib:rust_lang}
 		\item erwiesen memory- und thread-safe \cite{bib:rust_belt} durch \textit{Ownership}-Konzept
+		\item performant da kein Garbage-Collector
 		\item wachsende Popularität \cite{bib:rust_companies}
 		\begin{itemize}
 			\item Amazon Web Services (AWS)
@@ -242,9 +256,8 @@ Otto von Guericke Universität Magdeburg
 			\item 21 \% des Android-Codes
 			\item Mozillas Servo Browser \& Teile von Firefox
 		\end{itemize}
-		\item performant da kein Garbage-Collector
 	\end{itemize}
-	\pause
+%	\pause
 	\begin{center}
 		$\rightarrow$ motiviert Analyse von Parallelisierungsbibliotheken
 	\end{center}
@@ -276,18 +289,18 @@ Otto von Guericke Universität Magdeburg
 	\end{description}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Exkurs}
-	high-level \gls{gls:spp}
-	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Parallel Stream Processing (PSP)}]
-		\item[\gls{gls:psp}] kontinuierlicher Datenfluss, \textit{Pipeline}- (Verarbeitung in \textit{stages}) und \textit{Farm}-Pattern (\textit{emitter} gibt Arbeitspakete an \textit{worker} (parallel), \textit{collector})
-		\item[\gls{gls:dp}] Problem wird in Teile aufgeteilt, diese unabhängig lösen, \textit{Map}- und \textit{Reduce}-Pattern
-	\end{description}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Exkurs}
+%	high-level \gls{gls:spp}
+%	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Parallel Stream Processing (PSP)}]
+%		\item[\gls{gls:psp}] kontinuierlicher Datenfluss, \textit{Pipeline}- (Verarbeitung in \textit{stages}) und \textit{Farm}-Pattern (\textit{emitter} gibt Arbeitspakete an \textit{worker} (parallel), \textit{collector})
+%		\item[\gls{gls:dp}] Problem wird in Teile aufgeteilt, diese unabhängig lösen, \textit{Map}- und \textit{Reduce}-Pattern
+%	\end{description}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
-	Rayon \cite{bib:rayon} (\gls{gls:dp})
+	Rayon \cite{bib:rayon} $\rightarrow$ \gls{gls:dp}
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Threadpool}]
 		\item[Vorteile] nutzt vorhandene Iteratorsyntax $\rightarrow$ \texttt{.iter()} mit \texttt{.par\_iter()} ersetzen, nutzt Threadpool
 		\item[Spawning] indirekt über parallele Iteratoren, auch \texttt{rayon::spawn} und \texttt{rayon::scope}
@@ -298,7 +311,7 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Parallelisierung mit Rust}
-	rust-ssp \cite{bib:rust_ssp} (\gls{gls:psp}) - \gls{gls:ssp}
+	rust-ssp \cite{bib:rust_ssp} (\gls{gls:ssp}) $\rightarrow$ \gls{gls:psp}
 	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Spawning}]
 		\item[Vorteile] oft einfach in Streams und Channels zu denken, Makros um Code einfacher zu gestalten, niedrige Anzahl \gls{gls:loc}
 		\item[Spawning] indirekt über \texttt{parallel!}, \texttt{sequential!}, \texttt{sequential\_ordered!} Stages im \texttt{pipeline!} Makro
@@ -545,55 +558,55 @@ Otto von Guericke Universität Magdeburg
 %\end{frame}
 
 
-\section{Metriken \& Profiling}
-\label{sec:metrics_profiling}
+%\section{Metriken \& Profiling}
+%\label{sec:metrics_profiling}
 
-\begin{frame}
-	\navframetitle{Metriken}
-	\begin{table}
-		\centering
-		\begin{tabular}{ c|c }
-			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
-			\hline\hline
-			\multicolumn{2}{c}{Ausführungszeit}\\
-			\hline
-			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
-			\hline
-			\multicolumn{2}{c}{Speicherverbrauch}\\
-			\hline
-			\gls{gls:loc} & Lösungsqualität\\
-			\hline
-			Implementierungszeit & Konvergenzgeschwindigkeit\\
-			\hline
-			Community-Rankings & \\
-		\end{tabular}
-	\end{table}
-	
-%	\begin{columns}
-%		\begin{column}{0.49\columnwidth}
-%			\textbf{Rust Parallelization Libraries}
-%			
-%		\end{column}
-%		\begin{column}{0.49\columnwidth}
-%			\textbf{Parallel \gls{gls:aco} Algorithms}
-%		\end{column}
-%	\end{columns}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Tools für Profiling}
-	\textbf{valgrind} \cite{bib:valgrind}: Speicher-Profiling via Simulation
-	\begin{itemize}
-		\item \texttt{valgrind --tool=massif <program> [program\_params]}
-		\item \texttt{ms\_print <output\_file>}
-		\item[$\rightarrow$] daraus u.a. \textit{Peak Memory Usage}
-	\end{itemize}
-	\textbf{perf stat} \cite{bib:perf}: Zähler für performanz-relevante Events
-	\begin{itemize}
-		\item \texttt{perf stat [perf\_options] <program> [program\_params]}
-		\item u.a. Branches, Cache, Page Faults, Cycles, Instructions
-	\end{itemize}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Metriken}
+%	\begin{table}
+%		\centering
+%		\begin{tabular}{ c|c }
+%			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
+%			\hline\hline
+%			\multicolumn{2}{c}{Ausführungszeit}\\
+%			\hline
+%			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
+%			\hline
+%			\multicolumn{2}{c}{Speicherverbrauch}\\
+%			\hline
+%			\gls{gls:loc} & Lösungsqualität\\
+%			\hline
+%			Implementierungszeit & Konvergenzgeschwindigkeit\\
+%			\hline
+%			Community-Rankings & \\
+%		\end{tabular}
+%	\end{table}
+%	
+%%	\begin{columns}
+%%		\begin{column}{0.49\columnwidth}
+%%			\textbf{Rust Parallelization Libraries}
+%%			
+%%		\end{column}
+%%		\begin{column}{0.49\columnwidth}
+%%			\textbf{Parallel \gls{gls:aco} Algorithms}
+%%		\end{column}
+%%	\end{columns}
+%\end{frame}
+%
+%\begin{frame}
+%	\navframetitle{Tools für Profiling}
+%	\textbf{valgrind} \cite{bib:valgrind}: Speicher-Profiling via Simulation
+%	\begin{itemize}
+%		\item \texttt{valgrind --tool=massif <program> [program\_params]}
+%		\item \texttt{ms\_print <output\_file>}
+%		\item[$\rightarrow$] daraus u.a. \textit{Peak Memory Usage}
+%	\end{itemize}
+%	\textbf{perf stat} \cite{bib:perf}: Zähler für performanz-relevante Events
+%	\begin{itemize}
+%		\item \texttt{perf stat [perf\_options] <program> [program\_params]}
+%		\item u.a. Branches, Cache, Page Faults, Cycles, Instructions
+%	\end{itemize}
+%\end{frame}
 
 
 \section{Methodik}
@@ -940,7 +953,7 @@ Otto von Guericke Universität Magdeburg
 
 \begin{frame}
 	\navframetitle{Implementierung Cellular Model}
-	\textbf{\textit{Rayon}}: Nutzen von \texttt{ParallelIterator} zum Parallelisieren der Schleifen
+	am Beispiel \textbf{\textit{Rayon}}: Parallelisieren der Schleifen mit \texttt{ParallelIterator}
 	\begin{itemize}
 		\item[(1)] auf frühzeitiges Stoppen überprüfen
 		\item[(2)] Lösungen konstruieren \& beste Lösung ggf. aktualisieren 
@@ -969,35 +982,41 @@ Otto von Guericke Universität Magdeburg
 %	\lstinputlisting[caption={Parallelisierte Schleife für das Pheromonupdate im \textit{Cellular Model} mit \textit{Rayon}}, label=lst:cellular_rayon_update]{cellular_rayon_update.rs}
 \end{frame}
 
-\begin{frame}
-	\navframetitle{Implementierung Cellular Model}
-	
-	\textit{\textbf{Splitting-Variants} (std, tokio, ssp-split)}
-    \begin{itemize}
-    	\item \texttt{\&mut} war mit \textit{Rayon} möglich
-    	\item[$\rightarrow$] \texttt{RwLock} zum Teilen von veränderbaren Variablen
-    	\item für \textit{tokio} und \textit{ssp-split}: \texttt{Arc} anstatt \texttt{\&}
-    \end{itemize}
-
-	\textit{\textbf{Restliche} (ssp-checked, ssp-unchecked-simple, ssp-unchecked)}:
-	\begin{itemize}
-		\item \textit{ssp-checked}: parallele Lösungskonstruktion in Pipeline, auf alle Ameisen warten, sequentieller Austausch
-		\item \textit{ssp-unchecked-simple}: wie \textit{ssp-checked} aber ohne zu warten
-		\item \textit{ssp-unchecked}: parallele Lösungskonstruktion \& Austausch $\rightarrow$ in verschiedenen Iterationen während Austausch
-	\end{itemize}
-\end{frame}
+%\begin{frame}
+%	\navframetitle{Implementierung Cellular Model}
+%	
+%	\textit{\textbf{Splitting-Variants} (std, tokio, ssp-split)}
+%    \begin{itemize}
+%    	\item \texttt{\&mut} war mit \textit{Rayon} möglich
+%    	\item[$\rightarrow$] \texttt{RwLock} zum Teilen von veränderbaren Variablen
+%    	\item für \textit{tokio} und \textit{ssp-split}: \texttt{Arc} anstatt \texttt{\&}
+%    \end{itemize}
+%
+%	\textit{\textbf{Restliche} (ssp-checked, ssp-unchecked-simple, ssp-unchecked)}:
+%	\begin{itemize}
+%		\item \textit{ssp-checked}: parallele Lösungskonstruktion in Pipeline, auf alle Ameisen warten, sequentieller Austausch
+%		\item \textit{ssp-unchecked-simple}: wie \textit{ssp-checked} aber ohne zu warten
+%		\item \textit{ssp-unchecked}: parallele Lösungskonstruktion \& Austausch $\rightarrow$ in verschiedenen Iterationen während Austausch
+%	\end{itemize}
+%\end{frame}
 
 \begin{frame}
 	\navframetitle{Implementierung \gls{gls:cgms}}
 	\begin{itemize}
-		\item geteilte Pheromonmatrix, $n$ Kolonien mit \texttt{colony\_best} $\rightarrow$ \texttt{iter\_best} oder \texttt{colony\_best} zum Pheromonupdate
-		\item \textit{std}: $n$ Threads mit \texttt{std::thread::scope}
-		\item \textit{rayon-simple}: \texttt{(0..nthreads).into\_par\_iter()}
-		\item \textit{rayon-flattened}: iteriere über \texttt{0..(nthreads * niters)}, immer noch $n$ separate \texttt{colony\_best} die $iteration$ modulo $n$ genutzt werden
-		\item \textit{ssp}: konzeptionell wie \textit{rayon-flattened}
+		\item geteilte Pheromonmatrix (\texttt{RwLock})
+		\item $n$ Kolonien mit \texttt{colony\_best} 
+		\item[$\rightarrow$] \texttt{iter\_best} oder \texttt{colony\_best} zum Pheromonupdate
 	\end{itemize}
 
-	\lstinputlisting[caption={Basiskonzept für \gls{gls:cgms}}, label=lst.cgms_base_concept]{cgms_base_concept.rs}
+	\lstinputlisting{cgms_base_concept.rs}
+%	\lstinputlisting[caption={Basiskonzept für \gls{gls:cgms}}, label=lst.cgms_base_concept]{cgms_base_concept.rs}
+
+%	\begin{itemize}
+%		\item \textit{std}: $n$ Threads mit \texttt{std::thread::scope}
+%		\item \textit{rayon-simple}: \texttt{(0..nthreads).into\_par\_iter()}
+%		\item \textit{rayon-flattened}: iteriere über \texttt{0..(nthreads * niters)}, immer noch $n$ separate \texttt{colony\_best} die $iteration$ modulo $n$ genutzt werden
+%		\item \textit{ssp}: konzeptionell wie \textit{rayon-flattened}
+%	\end{itemize}
 \end{frame}
 
 
@@ -1127,6 +1146,43 @@ Otto von Guericke Universität Magdeburg
 %\end{frame}
 
 \begin{frame}
+	\navframetitle{Speicherverbrauch}
+	\begin{figure}
+		\centering
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{mem_prof/plot-tm_cellular_lin318.svg}
+		\end{subfigure}
+		\begin{subfigure}{0.49\textwidth}
+			\includesvg[width=\textwidth]{mem_prof/plot-tm_cgms_lin318.svg}
+		\end{subfigure}
+		\caption{Peak-Speicherverbrauch der einzelnen Implementierungen (\textit{ermittelt mit \texttt{massif}})}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Speicherverbrauch}
+	\begin{columns}
+		\begin{column}{0.45\columnwidth}
+			Theoretischer Speicherverbrauch:
+			\begin{itemize}
+				\item Distanzmatrix: $D = \frac{(n-1)n}{2} \times B_{usize}$
+				\item Pheromonmatrizen: $P = \frac{(n-1)n}{2} \times B_{f64} \times N_P$
+				\item Nachbarschaftslisten: $C = n \times L \times B_{usize} \times N_C$
+				\item Tour-Konstruktion unbeachtet
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.54\columnwidth}
+			\begin{figure}
+				\centering
+				\includesvg[width=0.85\textheight]{mem_prof/summary-plot-tm_lin318.svg}
+				\caption{Gemittelter und theoretischer Peak-Speicherverbrauch aller \gls{gls:aco} Modelle}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+\begin{frame}
 	\navframetitle{Lösungsqualität}
 	\begin{figure}
 		\centering
@@ -1164,42 +1220,6 @@ Otto von Guericke Universität Magdeburg
 \end{frame}
 
 \begin{frame}
-	\navframetitle{Speicherverbrauch}
-	\begin{figure}
-		\centering
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{mem_prof/plot-tm_cellular_lin318.svg}
-		\end{subfigure}
-		\begin{subfigure}{0.49\textwidth}
-			\includesvg[width=\textwidth]{mem_prof/plot-tm_cgms_lin318.svg}
-		\end{subfigure}
-		\caption{Peak-Speicherverbrauch der einzelnen Implementierungen (\textit{ermittelt mit \texttt{massif}})}
-	\end{figure}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Speicherverbrauch}
-	\begin{columns}
-		\begin{column}{0.45\columnwidth}
-			Theoretischer Speicherverbrauch:
-			\begin{itemize}
-				\item Distanzmatrix: $D = \frac{(n-1)n}{2} \times B_{usize}$
-				\item Pheromonmatrizen: $P = \frac{(n-1)n}{2} \times B_{f64} \times N_P$
-				\item Nachbarschaftslisten: $C = n \times L \times B_{usize} \times N_C$
-				\item Tour-Konstruktion unbeachtet
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.54\columnwidth}
-			\begin{figure}
-				\centering
-				\includesvg[width=0.85\textheight]{mem_prof/summary-plot-tm_lin318.svg}
-				\caption{Gemittelter und theoretischer Peak-Speicherverbrauch aller \gls{gls:aco} Modelle}
-			\end{figure}
-		\end{column}
-	\end{columns}
-\end{frame}
-
-\begin{frame}
 	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
 	\begin{table}
 		\centering
@@ -1218,17 +1238,6 @@ Otto von Guericke Universität Magdeburg
 		\end{tabular}
 		\caption{\gls{gls:loc} (\textit{Kommentare, leere Zeilen, Zeilen mit nur Klammern und Semikola nicht gezählt}) und Implementierungszeit aller Implementierungen}
 	\end{table}
-\end{frame}
-
-\begin{frame}
-	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
-	\begin{table}
-		\centering
-		\begin{tabular}{p{17em} p{17em}}
-			\textbf{std}: flexibel, \texttt{std::thread::scope} erlaubt Referenzen, keine unerwarteten Fehler, alles dabei & \textbf{rayon}: einfach, forciert Struktur, Parallelisierung fast wie mit OpenMP Pragmas, Referenzen (auch \texttt{\&mut}) nutzbar \\
-			\textbf{rust-ssp}: unklare Fehlermeldungen, teilweise SEGFAULT wenn nicht auf Zielmaschine kompiliert, unübersichtlicherer Code, schlechte Dokumentation, \texttt{Arc} nötig & \textbf{tokio}: steile Lernkurve, gut dokumentiert, extra Aufwand für asynchrone Runtime, \texttt{Arc} nötig, manchmal unklare Fehlermeldungen, API ähnlich zu \textit{std}
-		\end{tabular}
-	\end{table}
 %	\pause
 	\begin{table}
 		\centering
@@ -1238,6 +1247,25 @@ Otto von Guericke Universität Magdeburg
 		\end{tabular}
 	\end{table}
 \end{frame}
+
+%\begin{frame}
+%	\navframetitle{Nutzerfreundlichkeit der Bibliotheken}
+%	\begin{table}
+%		\centering
+%		\begin{tabular}{p{17em} p{17em}}
+%			\textbf{std}: flexibel, \texttt{std::thread::scope} erlaubt Referenzen, keine unerwarteten Fehler, alles dabei & \textbf{rayon}: einfach, forciert Struktur, Parallelisierung fast wie mit OpenMP Pragmas, Referenzen (auch \texttt{\&mut}) nutzbar \\
+%			\textbf{rust-ssp}: unklare Fehlermeldungen, teilweise SEGFAULT wenn nicht auf Zielmaschine kompiliert, unübersichtlicherer Code, schlechte Dokumentation, \texttt{Arc} nötig & \textbf{tokio}: steile Lernkurve, gut dokumentiert, extra Aufwand für asynchrone Runtime, \texttt{Arc} nötig, manchmal unklare Fehlermeldungen, API ähnlich zu \textit{std}
+%		\end{tabular}
+%	\end{table}
+%%	\pause
+%	\begin{table}
+%		\centering
+%		\begin{tabular}{p{20em} p{14em}}
+%			\url{https://crates.io/crates} - recent downloads: & Tokio (79), Rayon (195)\\
+%			\url{https://lib.rs/std} - community ranking: & Tokio (7), Rayon (41) 
+%		\end{tabular}
+%	\end{table}
+%\end{frame}
 
 
 \section{Zusammenfassung \& Ausblick}
@@ -1318,6 +1346,7 @@ Otto von Guericke Universität Magdeburg
 	\end{itemize}
 \end{frame}
 
+\appendix
 
 \section*{Literatur}
 \label{sec:literature}
@@ -1347,6 +1376,16 @@ Otto von Guericke Universität Magdeburg
 	\end{center}
 \end{frame}
 
+\begin{frame}{Einführung}
+	\begin{figure}[h]
+		\centering
+		\includegraphics[height=0.7\textheight]{NAND_scaling_timeline.png}
+		%		\captionsetup{justification=centering}
+		\caption{Entwicklung des ``half pitch'' \tiny{(By Guiding light at English Wikipedia, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=17259218)}}
+		\label{fig:nand_scaling}
+	\end{figure}
+\end{frame}
+
 \begin{frame}
 	\navframetitle{Serielles Rust}
 	\begin{itemize}
@@ -1358,6 +1397,15 @@ Otto von Guericke Universität Magdeburg
 \begin{frame}
 	\navframetitle{Serielles Rust}
 	\lstinputlisting[caption={Beispiel, um zu zeigen, dass mehrere \textit{mutable borrows} nicht simultan möglich sind \\$\rightarrow$ verhindert \textit{race conditions}}, label=lst:ex_rust_mult_mut]{ex\_rust\_mult\_mut.rs}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Exkurs: Parallelisierungsschemata}
+	high-level \gls{gls:spp}
+	\begin{description}[leftmargin=!,labelwidth=\widthof{\bfseries Parallel Stream Processing (PSP)}]
+		\item[\gls{gls:psp}] kontinuierlicher Datenfluss, \textit{Pipeline}- (Verarbeitung in \textit{stages}) und \textit{Farm}-Pattern (\textit{emitter} gibt Arbeitspakete an \textit{worker} (parallel), \textit{collector})
+		\item[\gls{gls:dp}] Problem wird in Teile aufgeteilt, diese unabhängig lösen, \textit{Map}- und \textit{Reduce}-Pattern
+	\end{description}
 \end{frame}
 
 \begin{frame}
@@ -1431,6 +1479,54 @@ Otto von Guericke Universität Magdeburg
 		\label{fig:toroidal_grid}
 	\end{figure}
 \end{frame}
+
+\begin{frame}
+	\navframetitle{Metriken}
+	\begin{table}
+		\centering
+		\begin{tabular}{ c|c }
+			\textbf{Rusts Parallelisierungsbibliotheken} & \textbf{Parallele \gls{gls:aco} Algorithmen}\\
+			\hline\hline
+			\multicolumn{2}{c}{Ausführungszeit}\\
+			\hline
+			\multicolumn{2}{c}{Speedup \& Effizienz (\textit{bezogen auf eine Kolonie})}\\
+			\hline
+			\multicolumn{2}{c}{Speicherverbrauch}\\
+			\hline
+			\gls{gls:loc} & Lösungsqualität\\
+			\hline
+			Implementierungszeit & Konvergenzgeschwindigkeit\\
+			\hline
+			Community-Rankings & \\
+		\end{tabular}
+	\end{table}
+	
+	%	\begin{columns}
+		%		\begin{column}{0.49\columnwidth}
+			%			\textbf{Rust Parallelization Libraries}
+			%			
+			%		\end{column}
+		%		\begin{column}{0.49\columnwidth}
+			%			\textbf{Parallel \gls{gls:aco} Algorithms}
+			%		\end{column}
+		%	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\navframetitle{Tools für Profiling}
+	\textbf{valgrind} \cite{bib:valgrind}: Speicher-Profiling via Simulation
+	\begin{itemize}
+		\item \texttt{valgrind --tool=massif <program> [program\_params]}
+		\item \texttt{ms\_print <output\_file>}
+		\item[$\rightarrow$] daraus u.a. \textit{Peak Memory Usage}
+	\end{itemize}
+	\textbf{perf stat} \cite{bib:perf}: Zähler für performanz-relevante Events
+	\begin{itemize}
+		\item \texttt{perf stat [perf\_options] <program> [program\_params]}
+		\item u.a. Branches, Cache, Page Faults, Cycles, Instructions
+	\end{itemize}
+\end{frame}
+
 
 \begin{frame}
 	\navframetitle{Laden und Speichern der \gls{gls:tsp}-Instanzen}
